@@ -75,8 +75,10 @@ def _try_load_sqlite_vec(conn: sqlite3.Connection):
         return None
     try:
         conn.enable_load_extension(True)
-        sqlite_vec.load(conn)
-        conn.enable_load_extension(False)
+        try:
+            sqlite_vec.load(conn)
+        finally:
+            conn.enable_load_extension(False)
     except Exception:
         return None
     return sqlite_vec
@@ -123,6 +125,7 @@ class SQLiteStore:
             sqlite_vec = _try_load_sqlite_vec(self._conn)
             if sqlite_vec is None:
                 if use_sqlite_vec is True:
+                    self.close()
                     raise RuntimeError(
                         "use_sqlite_vec=True but the sqlite-vec extension "
                         "could not be loaded — either the 'sqlite-vec' "
@@ -136,9 +139,15 @@ class SQLiteStore:
             else:
                 self._sqlite_vec = sqlite_vec
                 self._init_vec_index(dim)
+                if use_sqlite_vec is True and not self._vec_enabled:
+                    self.close()
+                    raise RuntimeError("Cannot initialize sqlite-vec. Check the database and embedding dimensions.")
 
     def _init_vec_index(self, dim: int) -> None:
+        # The base table is authoritative. Other installations can write to
+        # this same file without loading sqlite-vec, even reusing rowids.
         try:
+            self._conn.execute("BEGIN IMMEDIATE")
             self._conn.execute(
                 f"""
                 CREATE VIRTUAL TABLE IF NOT EXISTS {_VEC_TABLE} USING vec0(
@@ -148,9 +157,27 @@ class SQLiteStore:
                 )
                 """
             )
+            stale = self._conn.execute(
+                f"""
+                SELECT 1 FROM memories m LEFT JOIN {_VEC_TABLE} v ON v.rowid = m.rowid
+                WHERE v.rowid IS NULL OR v.namespace != m.namespace
+                   OR v.status != m.status OR v.embedding != m.embedding
+                LIMIT 1
+                """
+            ).fetchone()
+            if stale or self._conn.execute(
+                f"SELECT (SELECT count(*) FROM memories) != (SELECT count(*) FROM {_VEC_TABLE})"
+            ).fetchone()[0]:
+                self._conn.execute(f"DELETE FROM {_VEC_TABLE}")
+                self._conn.execute(
+                    f"INSERT INTO {_VEC_TABLE}(rowid, namespace, status, embedding) "
+                    "SELECT rowid, namespace, status, embedding FROM memories"
+                )
+            self._index_version = self._conn.execute("PRAGMA data_version").fetchone()[0]
             self._conn.commit()
             self._vec_enabled = True
         except sqlite3.OperationalError:
+            self._conn.rollback()
             self._vec_enabled = False
 
     def close(self) -> None:
@@ -382,6 +409,10 @@ class SQLiteStore:
 
         with self._lock:
             try:
+                # Another connection may have written without maintaining the index.
+                if self._conn.execute("PRAGMA data_version").fetchone()[0] != self._index_version:
+                    self._vec_enabled = False
+                    return None
                 rows = self._conn.execute(sql, params).fetchall()
             except sqlite3.OperationalError:
                 self._vec_enabled = False
@@ -392,7 +423,9 @@ class SQLiteStore:
                 record_row = self._conn.execute(
                     "SELECT * FROM memories WHERE rowid = ?", (rowid,)
                 ).fetchone()
-                if record_row is None:
+                if record_row is None or record_row["namespace"] != namespace:
+                    continue
+                if not include_superseded and record_row["status"] != MemoryStatus.ACTIVE:
                     continue
                 results.append((_row_to_record(record_row), l2_distance_to_cosine(distance)))
         return results

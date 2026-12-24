@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import threading
 import uuid
 from pathlib import Path
 
@@ -46,6 +47,7 @@ class Memory:
         self.store = SQLiteStore(
             path, dim=self.embedder.dim, use_sqlite_vec=use_sqlite_vec
         )
+        self._write_lock = threading.Lock()
         self.namespace = namespace
         self.dedup_threshold = dedup_threshold
         self.keyword_boost = keyword_boost
@@ -89,6 +91,14 @@ class Memory:
         if not facts:
             return []
 
+        # The lookup and subsequent insert/supersession form one logical
+        # write. A store lock per SQL statement alone permits duplicate races.
+        with self._write_lock:
+            return self._remember_facts(facts, ns, key, metadata)
+
+    def _remember_facts(
+        self, facts: list[str], ns: str, key: str | None, metadata: dict | None
+    ) -> list[MemoryRecord]:
         results: list[MemoryRecord] = []
         for fact in facts:
             embedding = normalize(self.embedder([fact])[0])
@@ -135,6 +145,8 @@ class Memory:
     ) -> list[RecallResult]:
         """Hybrid semantic + keyword-overlap search over stored memories."""
         ns = namespace or self.namespace
+        if k <= 0:
+            return []
         query_vec = normalize(self.embedder([query])[0])
         query_tokens = set(tokenize(query))
 

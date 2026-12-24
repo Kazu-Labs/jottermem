@@ -13,7 +13,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import shlex
 import shutil
+from importlib.util import find_spec
 from pathlib import Path
 
 from .store import PortableStore
@@ -73,7 +75,7 @@ def _mcp_config_snippet(store_path: Path) -> dict:
         "mcpServers": {
             "jottermem": {
                 "command": _resolve_command("jottermem-portable-mcp"),
-                "env": {"JOTTERMEM_PORTABLE_PATH": str(store_path)},
+                "env": {"JOTTERMEM_PORTABLE_PATH": str(store_path.resolve())},
             }
         }
     }
@@ -87,7 +89,7 @@ def _connect_markdown(store_path: Path, backend: str) -> str:
         f"Memory folder: `{store_path}`",
         f"Backend: {'Google Drive (synced folder)' if backend == 'drive' else 'local folder'}",
         "",
-        "Every file in this folder is plain markdown — open, read, or hand-edit",
+        "Each topic is a plain Markdown file. Open, read or hand-edit",
         "any of them at any time. `index.json` just lists what topics exist so",
         "an assistant doesn't have to read every file to see what's there.",
         "",
@@ -104,10 +106,13 @@ def _connect_markdown(store_path: Path, backend: str) -> str:
         "an existing one), or run:",
         "",
         "```",
-        f"claude mcp add jottermem {command} -e JOTTERMEM_PORTABLE_PATH={store_path}",
+        f"claude mcp add --env JOTTERMEM_PORTABLE_PATH={shlex.quote(str(store_path))} jottermem -- {shlex.quote(command)}",
         "```",
         "",
         "## ChatGPT",
+        "",
+        "In jottermem-app, use Copy context and paste the details you choose",
+        "into any chat. For automatic access, check client compatibility first.",
         "",
     ]
     if backend == "drive":
@@ -118,16 +123,14 @@ def _connect_markdown(store_path: Path, backend: str) -> str:
             "",
             "Deploy `jottermem-relay` once (see `src/jottermem/relay/README.md` —",
             "it needs a Google Cloud OAuth app and somewhere to host the process),",
-            "then in ChatGPT go to Settings -> Connectors -> Advanced -> Add custom",
-            "connector, and paste in the relay's URL and access token.",
+            "and use a client that accepts a manually supplied bearer token.",
+            "Clients requiring full OAuth negotiation cannot use this scaffold.",
         ]
     else:
         lines += [
-            "Not supported yet for a local folder — ChatGPT's custom connectors",
-            "require a remote HTTPS server, and this folder only lives on this",
-            "machine. If you want ChatGPT to share this memory, switch to the",
-            "Google Drive backend (`jottermem-setup --backend drive`) and deploy",
-            "`jottermem-relay` — see `src/jottermem/relay/README.md`.",
+            "Automatic access: Not supported yet for a local folder.",
+            "Remote connectors require a hosted service. The experimental",
+            "Drive relay needs a client that accepts a manual bearer token.",
         ]
     lines += [
         "",
@@ -213,21 +216,22 @@ def run_wizard(*, backend: str | None = None, path: str | None = None) -> Path:
             "to other devices the way the Drive backend is supposed to. Proceeding anyway.\n"
         )
 
-    store = PortableStore(store_path)
+    store = PortableStore(store_path.resolve())
     print(f"\nMemory folder ready at: {store.root}")
 
     connect_dir = _write_connect_files(store, backend)
     print(f"Connection instructions written to: {connect_dir / 'CONNECT.md'}\n")
     print(_connect_markdown(store.root, backend))
-    print("Tip: run `jottermem-app` any time to browse or hand-edit these files in your browser.\n")
+    print(f"Open this folder in your browser: jottermem-app --path {shlex.quote(str(store.root))}\n")
 
     if shutil.which("jottermem-portable-mcp") is None:
         print(
             "Note: `jottermem-portable-mcp` isn't on your PATH yet, so the config just\n"
             "written won't work until you install it — run `pip install \"jottermem[mcp]\"`\n"
-            "(needs Python >=3.10), then restart whichever assistant you connected.\n"
+            "(Python 3.11+ recommended), then restart whichever assistant you connected.\n"
         )
-
+    elif find_spec("mcp") is None:
+        print('Install the MCP tools with pip install "jottermem[mcp]" before connecting a client.')
     return store.root
 
 

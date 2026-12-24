@@ -10,7 +10,16 @@ from __future__ import annotations
 import io
 import json
 
-from ..portable.format import INDEX_FILENAME, INDEX_VERSION, append_fact, fact_texts, new_file, now, slugify
+from ..portable.format import (
+    INDEX_FILENAME,
+    INDEX_VERSION,
+    append_fact,
+    fact_texts,
+    new_file,
+    now,
+    single_line,
+    slugify,
+)
 
 MIME_FOLDER = "application/vnd.google-apps.folder"
 MEMORY_FOLDER_NAME = "jottermem"
@@ -110,7 +119,7 @@ class DriveStore:
         self._write_text(INDEX_FILENAME, json.dumps(index, indent=2, sort_keys=True) + "\n", file_id)
 
     def write(self, topic: str, text: str) -> bool:
-        text = text.strip()
+        topic, text = single_line(topic), single_line(text)
         if not text:
             raise ValueError("text must not be empty")
 
@@ -127,7 +136,8 @@ class DriveStore:
 
         index = self._read_index()
         topics = index.setdefault("topics", {})
-        count = topics.get(slug, {}).get("count", 0) + 1
+        count = len(fact_texts(existing)) + 1
+        topic = topics.get(slug, {}).get("topic", topic)
         topics[slug] = {"file": filename, "topic": topic, "updated": timestamp, "count": count}
         self._write_index(index)
         return True

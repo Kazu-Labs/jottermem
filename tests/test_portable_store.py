@@ -157,3 +157,39 @@ def test_rename_topic_refuses_to_clobber_existing_different_topic(store):
     assert store.rename_topic("work", "preferences") is False
     assert "Work fact." in store.read("work")
     assert "Preferences fact." in store.read("preferences")
+
+
+def test_independent_store_instances_serialize_updates(store):
+    from concurrent.futures import ThreadPoolExecutor
+
+    def save(i):
+        PortableStore(store.root).write("shared", f"Memory {i}")
+
+    with ThreadPoolExecutor(8) as workers:
+        list(workers.map(save, range(32)))
+    assert store.list_topics()[0].count == 32
+    assert len(store.search("Memory")) == 32
+
+
+def test_rename_preserves_other_files_and_handwritten_headers(store):
+    store.write("work", "Original.")
+    other = store.root / "other.md"
+    other.write_text("# Keep this")
+    assert not store.rename_topic("work", "Other")
+    assert other.read_text() == "# Keep this"
+    assert store.rename_topic("work", "Work")
+    assert store.read("work").startswith("# Work\n")
+    store.overwrite("work", "# Project notes\n\n- First\n- Second\n")
+    assert store.rename_topic("Work", "Projects")
+    assert store.read("Projects").startswith("# Project notes")
+    assert store.list_topics()[0].count == 2
+
+
+def test_corrupt_index_is_not_overwritten(store):
+    index = store.root / "index.json"
+    for broken in ("{", "[]", '{"topics": null}'):
+        index.write_text(broken)
+        with pytest.raises(ValueError):
+            store.write("work", "new")
+        assert index.read_text() == broken
+        assert store.read("work") is None

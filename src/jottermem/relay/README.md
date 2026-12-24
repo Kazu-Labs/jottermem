@@ -1,16 +1,15 @@
-# jottermem-relay
+# Jottermem Drive relay
 
-The piece that makes ChatGPT able to read/write the same memory folder as
-Claude. It exists because of one hard constraint: ChatGPT's custom
-connectors only accept a remote HTTPS MCP server — they cannot reach a
-process running only on your laptop. Claude can already talk to your local
-memory folder directly via `jottermem-portable-mcp` (see `jottermem-setup`);
-you only need this if you want ChatGPT (or another remote-only MCP client)
-in the loop too.
+This optional, self-hosted service connects a remote MCP client to Google
+Drive. Use it only with clients that support a manually supplied bearer
+token. Clients that require OAuth discovery and registration need additional
+work. To use saved memories with any chat today, open the local editor and
+choose **Copy context**.
 
-**This is a working scaffold, not a deployed service.** It won't run until
-you provide the pieces below — none of which this repo can create for you,
-since they're your accounts and your hosting choice.
+The relay is an experimental scaffold for personal use. It has no hosted
+instance. A locally synced Drive folder with the same name may be a
+different folder because Google's `drive.file` scope limits which files
+the app can see. Verify the contents before relying on sharing.
 
 ## What it does
 
@@ -18,10 +17,9 @@ since they're your accounts and your hosting choice.
 2. The relay finds-or-creates a folder named `jottermem` in your Drive, and
    requests only the `drive.file` OAuth scope — it can see files it created
    itself, never the rest of your Drive.
-3. It hands you back a one-time access token and an MCP URL
+3. It hands you back a persistent access token displayed once and an MCP URL
    (`<your-relay-url>/mcp`).
-4. You paste both into ChatGPT (Settings → Connectors → Advanced → Add
-   custom connector) or any other remote-MCP-capable client.
+4. Configure both values in your compatible MCP client.
 5. From then on, the same four tools as the local server —
    `read_memory` / `write_memory` / `search_memory` / `list_memory` — read
    and write files in your Drive folder, byte-for-byte compatible with the
@@ -125,5 +123,5 @@ than you are relying on it:
   read/write their memory folder. Treat `RELAY_SECRET_KEY` and the SQLite
   file (or its replacement) with the same care as any credential store.
 
-See the PRD's own risk list (`jottermem-prd.md`, section 10) for the
+See the PRD's own risk list ([section 10](../../../docs/design/portable.md)) for the
 broader trust/security questions worth a real review before public launch.

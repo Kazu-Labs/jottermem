@@ -152,7 +152,7 @@ def test_app_boots_and_gates_mcp_endpoint(monkeypatch, tmp_path):
 
     from jottermem.relay.app import app
 
-    with TestClient(app) as client:
+    with TestClient(app, base_url="https://testserver") as client:
         health = client.get("/health")
         assert health.status_code == 200
         assert health.json() == {"status": "ok"}
@@ -163,3 +163,28 @@ def test_app_boots_and_gates_mcp_endpoint(monkeypatch, tmp_path):
 
         unauthenticated = client.get("/mcp")
         assert unauthenticated.status_code == 401
+
+        from types import SimpleNamespace
+        from urllib.parse import parse_qs, urlparse
+
+        from jottermem.relay import app as relay
+
+        state = parse_qs(urlparse(login.headers["location"]).query)["state"][0]
+        assert client.get("/oauth/callback?code=test&state=invalid").status_code == 400
+        verifier = client.cookies.get("__Host-jotter-verifier")
+
+        class FakeFlow:
+            credentials = SimpleNamespace(refresh_token="test-refresh")
+
+            def fetch_token(self, code):
+                assert code == "test"
+                assert self.code_verifier == verifier
+
+        monkeypatch.setattr(relay, "build_flow", lambda *_: FakeFlow())
+        monkeypatch.setattr(relay.DriveStore, "get_or_create_folder", lambda *_: "folder-id")
+        monkeypatch.setattr(relay.DriveStore, "get_account_email", lambda *_: None)
+        callback = client.get("/oauth/callback", params={"code": "test", "state": state})
+        assert callback.status_code == 200
+        assert callback.headers["cache-control"] == "no-store"
+        assert "__Host-jotter-state" not in client.cookies
+        assert "__Host-jotter-verifier" not in client.cookies

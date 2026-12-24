@@ -140,3 +140,31 @@ def test_no_dim_never_enables_acceleration():
     # regardless of use_sqlite_vec.
     store = SQLiteStore(":memory:")
     assert store._vec_enabled is False
+
+
+@requires_vec
+def test_enabling_acceleration_indexes_existing_memories(tmp_path):
+    db = tmp_path / "memory.db"
+    with Memory(db, use_sqlite_vec=False) as mem:
+        [first] = mem.remember("I like strawberries.")
+    with Memory(db, use_sqlite_vec=True) as mem:
+        assert mem.recall("strawberries")[0].memory.id == first.id
+        assert mem.remember(first.text)[0].id == first.id
+        assert mem.store._vec_enabled
+
+
+@requires_vec
+def test_acceleration_reconciles_reused_rowids_and_superseded_facts(tmp_path):
+    db = tmp_path / "memory.db"
+    with Memory(db, use_sqlite_vec=True) as mem:
+        mem.remember("I live in Lisbon.", key="city")
+        [old] = mem.remember("I like tea.")
+    with Memory(db, use_sqlite_vec=False) as mem:
+        mem.forget(old.id)
+        mem.remember("I like jazz.", namespace="other")
+        mem.remember("I moved to Amsterdam.", key="city")
+    with Memory(db, use_sqlite_vec=True) as mem:
+        assert [r.memory.text for r in mem.recall("city")] == ["I moved to Amsterdam."]
+        assert mem.recall("jazz", namespace="other")[0].memory.text == "I like jazz."
+        assert len(mem.recall("city", include_superseded=True)) == 2
+        assert mem.store._vec_enabled

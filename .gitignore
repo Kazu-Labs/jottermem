@@ -223,3 +223,9 @@ __marimo__/
 # TraceMeter local data
 *.db
 .tracemeter/
+
+# Local relay credentials and SQLite sidecars
+.env.relay
+*.db-wal
+*.db-shm
+*.db-journal

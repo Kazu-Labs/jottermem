@@ -1,6 +1,3 @@
-from jottermem import Memory
-
-
 def test_remember_and_recall_roundtrip(memory):
     memory.remember("I live in Boston. I love hiking on weekends.")
     results = memory.recall("Where does the user live?", k=1)
@@ -86,3 +83,9 @@ def test_recall_excludes_superseded_by_default(memory):
     results = memory.recall("Where does the user work?", k=5)
     texts = [r.memory.text for r in results]
     assert not any("Acme" in t for t in texts)
+
+
+def test_nonpositive_result_limits_return_no_memories(memory):
+    memory.remember("I work at Acme. I enjoy gardening.")
+    assert memory.recall("Acme", k=0) == []
+    assert memory.recall("Acme", k=-1) == []

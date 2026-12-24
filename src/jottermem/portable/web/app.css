@@ -1,0 +1,200 @@
+* { box-sizing: border-box }
+:root {
+  color-scheme: light;
+  --bg: #fcfbf8;
+  --side: #f4f2ed;
+  --card: #fffefa;
+  --ink: #292824;
+  --muted: #716f68;
+  --line: #e4e1da;
+  --hover: #ebe8e1;
+  --accent: #b44e30;
+  --active: #f2e3da;
+  --danger: #b33434;
+  --shadow: 0 5px 16px #47270008, 0 2px 4px #47270005;
+  --rail: 254px;
+  --serif: Georgia, "Times New Roman", serif;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #21211f;
+  --side: #1b1b19;
+  --card: #2b2b28;
+  --ink: #f2efe6;
+  --muted: #b1afa7;
+  --line: #40403b;
+  --hover: #363632;
+  --active: #433029;
+  --accent: #f29b78;
+  --danger: #ff9087;
+  --shadow: 0 5px 14px #0001;
+}
+body { margin: 0; color: var(--ink); background: var(--bg); font: 15px/1.55 system-ui, sans-serif; overflow-wrap: anywhere }
+input, textarea, button { color: inherit; font: inherit; background: none; border: 0; min-width: 0 }
+input, textarea, pre, code { border: 1px solid var(--line); border-radius: 10px; padding: 11px; width: 100%; background: var(--bg) }
+textarea { display: block; resize: vertical }
+::placeholder { color: var(--muted); opacity: 1 }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+a { color: var(--accent); text-underline-offset: 3px }
+button, nav a, .primary, .brand, .row, header, .label, .modes, .tools, .actions, .meta, .meta a, .badge, [role=search] {
+  display: flex; align-items: center; gap: 9px;
+}
+button, nav a, .primary {
+  font-size: 14px; font-weight: 500; cursor: pointer; text-decoration: none;
+  padding: 9px 12px; border-radius: 9px; color: inherit; text-align: left;
+  transition: background-color .15s, border-color .15s;
+}
+button:hover, nav a:hover { background: var(--hover) }
+svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
+.icon { padding: 8px; justify-content: center; color: var(--muted) }
+.icon:hover { color: var(--ink) }
+.primary, .danger {
+  background: #b75133; color: white; font-weight: 600; padding: 10px 17px; border-radius: 11px;
+  box-shadow: inset 0 0 0 1px #0001, 0 1px 2px #0001; width: fit-content; flex: none;
+}
+.primary:hover { background: #a1462a }
+.danger { background: #ac3434 }
+.danger:hover { background: #942525 }
+aside {
+  width: var(--rail); position: fixed; inset: 0 auto 0 0; background: var(--side); border-right: 1px solid var(--line);
+  display: flex; flex-direction: column; padding: 0 16px; z-index: 3;
+}
+.brand { text-decoration: none; color: var(--ink); font: bold 25px var(--serif); letter-spacing: -.95px; padding: 25px 10px 32px }
+.brand svg { color: #cb603d; width: 29px; height: 29px }
+[role=search] { background: var(--bg); border-radius: 10px; border: 1px solid var(--line); color: var(--muted); padding: 0 11px; margin-bottom: 17px }
+[role=search] input { padding: 10px 0; border: 0; outline: none; background: none; font-size: 14px; color: var(--ink) }
+[role=search]:focus-within, #composer:focus-within { border-color: var(--accent) }
+kbd { padding: 0 6px; border-radius: 5px; border: 1px solid var(--line); font: 12px/1.6 system-ui; color: var(--muted); background: var(--card) }
+nav { overflow-y: auto; flex: 1; padding-bottom: 20px }
+nav a, footer button { gap: 12px; font-size: 14px; padding: 10px 12px; margin-bottom: 2px; width: 100% }
+nav a svg, footer svg { color: var(--muted) }
+nav a[aria-current], nav a[aria-current] svg { background: var(--active); color: var(--accent); font-weight: 600 }
+.label { justify-content: space-between; margin: 22px 0 6px; padding-left: 12px; text-transform: uppercase; font-size: 11px; font-weight: 650; color: var(--muted); letter-spacing: 1.2px }
+.hint { color: var(--muted); font-size: 13px; margin: 0 12px; max-width: 170px }
+footer { border-top: 1px solid var(--line); padding: 12px 0 16px }
+.page { margin-left: var(--rail) }
+#shade, .collapsed aside { display: none }
+.collapsed .page { margin: 0 }
+.bar { padding: 20px 30px; color: var(--muted); gap: 14px }
+.bar .location { font-size: 13px; padding: 6px 8px; gap: 6px; margin-left: auto }
+.location svg { width: 15px }
+.modes { background: var(--side); padding: 3px; gap: 1px; border: 1px solid var(--line); border-radius: 20px }
+.modes button { border-radius: 20px; padding: 6px 9px }
+.modes svg { width: 16px; height: 16px }
+.modes [aria-pressed=true] { color: var(--ink); background: var(--card); box-shadow: 0 1px 4px #0002 }
+main { width: min(800px, 100% - 96px); margin: clamp(32px, 9vh, 128px) auto 70px }
+.hero { position: relative; isolation: isolate; padding: 26px 0 32px; min-height: 144px }
+.hero::before {
+  content: ""; position: absolute; z-index: -1; right: 0; bottom: 0; width: 49%; height: 110%;
+  background: url(/hills.svg) no-repeat right bottom / contain;
+}
+[data-theme=dark] .hero::before { filter: brightness(.84) saturate(.85) }
+h1, h2, h3, p { margin: 0 }
+h1, h2 { font: 500 48px/1.15 var(--serif); letter-spacing: -1.7px }
+h1, .hero p { max-width: 56% }
+h2 { font-size: 26px; letter-spacing: -.65px }
+h3 { font-size: 16px; margin-top: 20px }
+.hero p { margin-top: 9px; font-size: 15px; color: var(--muted) }
+.actions { margin-top: 12px; gap: 2px; color: var(--muted) }
+.actions button:first-child { border: 1px solid var(--line); padding: 6px 10px }
+#composer {
+  padding: 20px 18px 16px; border-radius: 20px; border: 1px solid var(--line);
+  background: var(--card); box-shadow: var(--shadow); transition: border-color .2s;
+}
+#composer textarea {
+  font-size: 17px; resize: none; border: none; outline: none; background: none; padding: 0 4px;
+  min-height: 72px; max-height: 40vh; field-sizing: content;
+}
+.row { justify-content: space-between; gap: 10px }
+.picker { gap: 8px; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--line); font-size: 13px }
+.picker svg:last-child { width: 14px }
+.picker span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+section { margin-top: 46px }
+.cards { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-top: 19px }
+.sample {
+  display: block; position: relative; background: var(--card); padding: 18px 19px 22px;
+  border: 1px solid var(--line); border-radius: 15px; font-weight: 400; color: var(--muted); align-content: start;
+}
+.sample:hover { border-color: var(--accent); background: var(--card); box-shadow: var(--shadow) }
+.sample > svg { position: absolute; right: 16px; top: 19px; width: 17px }
+.badge { width: 34px; height: 34px; border-radius: 10px; justify-content: center }
+.Personal { color: #53705c; background: #e3ede1 }
+.Work { color: #52648c; background: #e4e9f6 }
+.Preferences { color: #a3563d; background: #fae6da }
+[data-theme=dark] .badge { filter: invert(.87) hue-rotate(180deg) }
+.sample strong { display: block; margin: 15px 0 5px; color: var(--ink); font-size: 15px; font-weight: 600 }
+.list-head { padding-bottom: 10px }
+.list-head button, .meta, .empty { color: var(--muted); font-size: 13px }
+article { position: relative; border-top: 1px solid var(--line); padding: 19px 0 22px }
+.meta { gap: 14px; margin-right: 106px }
+.meta a { text-decoration: none; gap: 6px; font-weight: 550 }
+.meta a:hover { text-decoration: underline }
+.meta svg, .tools svg { width: 16px; height: 16px }
+time { white-space: nowrap }
+article p { font-size: 16px; margin-top: 8px; white-space: pre-wrap }
+.tools { position: absolute; right: 0; top: 13px; gap: 1px }
+[data-open=remove]:hover, [data-open=delete]:hover { color: var(--danger) }
+mark { background: #ffe4a4; color: #35230e; border-radius: 3px }
+.empty { margin: 36px 0 }
+.empty button { display: inline-flex; color: var(--accent) }
+dialog {
+  width: min(480px, 94%); padding: 24px; border: 1px solid var(--line); border-radius: 18px;
+  background: var(--card); color: var(--ink); box-shadow: 0 18px 90px #0002;
+}
+dialog::backdrop, #shade { background: #15151160; backdrop-filter: blur(3px) }
+dialog header { justify-content: space-between; margin-bottom: 17px }
+dialog p { color: var(--muted); font-size: 14px; margin: 12px 0 }
+dialog .primary, dialog .danger { margin: 20px 0 0 auto }
+dialog input { margin-top: 6px }
+.choices { max-height: 32vh; overflow-y: auto; margin-bottom: 15px; border-bottom: 1px solid var(--line); padding-bottom: 10px }
+.choices button { width: 100% }
+#markdown { width: min(800px,94%) }
+pre, code, #markdown textarea { display: block; font: 13px/1.6 monospace; white-space: pre-wrap; margin: 10px 0 }
+#toast {
+  pointer-events: none; z-index: 4; position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%);
+  background: var(--ink); color: var(--bg); padding: 10px 20px; border-radius: 28px; font-size: 14px; text-align: center;
+}
+#toast:empty, .drawer #toast { display: none }
+@media(max-width:1050px) {
+  :root { --rail: 234px }
+  [role=search] kbd { display: none }
+  main { width: calc(100% - 56px); margin-top: 40px }
+  .cards { gap: 10px }
+  .sample { padding: 14px }
+  h1 { font-size: 41px }
+}
+@media(max-width:820px) {
+  aside { display: none; width: min(290px,85vw) }
+  .drawer aside { display: flex }
+  .drawer #shade { display: block; position: fixed; inset: 0; z-index: 2; border-radius: 0 }
+  .page { margin: 0 }
+  .bar { padding: 15px 18px }
+  main { margin-top: 28px }
+}
+@media(max-width:620px) {
+  main { width: calc(100% - 36px); margin-top: 10px }
+  .hero { padding: 14px 0 20px; min-height: 125px }
+  h1 { font-size: 36px; max-width: 100%; letter-spacing: -1px }
+  .hero p { font-size: 14px; max-width: 62% }
+  .hero::before { width: 42%; height: 70% }
+  .actions { flex-wrap: wrap; max-width: 65% }
+  .actions button:first-child { font-size: 12px; padding: 6px }
+  h2 { font-size: 22px }
+  #composer { padding: 16px 12px 12px }
+  .primary { padding: 10px 12px; font-size: 13px; gap: 5px }
+  .picker { padding: 7px; gap: 4px }
+  section { margin-top: 30px }
+  .cards { grid-template-columns: 1fr; margin-top: 14px }
+  .sample { padding: 14px 36px 14px 62px }
+  .sample strong { margin: 0 0 2px }
+  .badge { position: absolute; left: 14px; top: 15px }
+  .list-head button { padding: 8px 0; gap: 5px }
+  .meta { flex-wrap: wrap; gap: 4px 10px }
+  dialog { padding: 18px }
+  input, textarea, [role=search] input { font-size: 16px }
+}
+@media(max-width:380px) {
+  .picker svg:first-child, .list-head svg, .actions button:first-child svg { display: none }
+  .hero::before { width: 36% }
+  .list-head h2 { font-size: 19px }
+}

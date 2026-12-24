@@ -1,6 +1,5 @@
 import json
 
-import pytest
 
 from jottermem.portable.setup import (
     _find_drive_folders,
@@ -160,3 +159,12 @@ def test_run_wizard_no_install_warning_when_mcp_server_found(tmp_path, monkeypat
     run_wizard(backend="local", path=str(tmp_path / "mem"))
     out = capsys.readouterr().out
     assert "isn't on your PATH yet" not in out
+
+
+def test_custom_path_works_from_another_directory(monkeypatch, tmp_path, capsys):
+    monkeypatch.chdir(tmp_path)
+    root = run_wizard(backend="local", path="my memories")
+    assert root == tmp_path / "my memories"
+    config = json.loads((root / "connect" / "mcp.json").read_text())
+    assert config["mcpServers"]["jottermem"]["env"]["JOTTERMEM_PORTABLE_PATH"] == str(root)
+    assert f"jottermem-app --path '{root}'" in capsys.readouterr().out

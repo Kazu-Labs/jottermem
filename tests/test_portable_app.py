@@ -141,7 +141,7 @@ def test_search_finds_matching_fact(server):
 
     status, body = _get(server.url + "/search?" + urllib.parse.urlencode({"q": "Acme"}))
     assert status == 200
-    assert "Acme Corp" in body
+    assert "<mark>Acme</mark> Corp" in body
     assert "in work" in body
 
 
@@ -194,3 +194,56 @@ def test_rename_topic_onto_existing_topic_is_a_no_op(server):
     assert "Work fact." in body
     status, body = _get(server.url + "/topic/preferences")
     assert "Prefs fact." in body
+
+
+def test_app_serves_offline_assets_and_protects_private_pages(server):
+    with urllib.request.urlopen(server.url) as page:
+        assert page.headers["Cache-Control"] == "no-store"
+        assert "frame-ancestors 'none'" in page.headers["Content-Security-Policy"]
+        body = page.read().decode()
+        for mode in ("system", "light", "dark"):
+            assert f'data-mode="{mode}"' in body
+    for asset in ("app.js", "app.css", "icons.svg", "hills.svg", "favicon.svg"):
+        assert _get(f"{server.url}/{asset}")[0] == 200
+    request = urllib.request.Request(server.url, headers={"Host": "other.example"})
+    with pytest.raises(urllib.error.HTTPError) as err:
+        urllib.request.urlopen(request)
+    assert err.value.code == 403
+
+
+def test_add_default_topic_duplicate_and_highlight(server):
+    fields = {"text": "Read <books>\nwith friends", "csrf_token": server.csrf}
+    _, body = _post(server.url + "/add", fields)
+    assert "Read &lt;books&gt; with friends" in body
+    assert "General" in body
+    _, body = _post(server.url + "/add", fields)
+    assert "Already saved" in body
+    assert body.count("<article ") == 1
+    _, body = _get(server.url + "/search?q=%3Cbooks%3E")
+    assert "<mark>&lt;books&gt;</mark>" in body
+
+
+def test_edit_and_delete_one_memory_reject_stale_revision(server, tmp_path):
+    import re
+
+    fields = {"text": "One", "csrf_token": server.csrf}
+    _, body = _post(server.url + "/add", fields)
+    line, version = re.search(r'data-line="(\d+)" data-revision="(\w+)"', body).groups()
+    edit = dict(fields, line=line, revision=version, text="Edited")
+    _, body = _post(server.url + "/topic/general/edit", edit)
+    assert "Edited" in body
+    current = re.search(r'data-revision="(\w+)"', body)[1]
+    for action in ("edit", "remove", "save", "delete"):
+        with pytest.raises(urllib.error.HTTPError) as err:
+            _post(server.url + "/topic/general/" + action, dict(edit, content="stale"))
+        assert err.value.code == 409
+    assert "Edited" in (tmp_path / "mem" / "general.md").read_text()
+    _, body = _post(server.url + "/topic/general/remove", dict(edit, revision=current))
+    assert "<article " not in body
+
+
+def test_invalid_topic_path_does_not_write(server, tmp_path):
+    with pytest.raises(urllib.error.HTTPError) as err:
+        _post(server.url + "/topic/a/b/save", {"csrf_token": server.csrf, "content": "bad"})
+    assert err.value.code == 404
+    assert not list((tmp_path / "mem").glob("*.md"))

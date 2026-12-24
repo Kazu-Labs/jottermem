@@ -83,3 +83,12 @@ def test_concurrent_recall_from_multiple_threads():
 
     assert errors == []
     assert all("blue" in r.lower() for r in results)
+
+
+def test_concurrent_identical_writes_share_one_record():
+    from concurrent.futures import ThreadPoolExecutor
+
+    with Memory(":memory:") as mem, ThreadPoolExecutor(8) as pool:
+        results = list(pool.map(mem.remember, ["A favorite book."] * 32))
+        assert len({rows[0].id for rows in results}) == 1
+        assert len(mem.list_memories()) == 1

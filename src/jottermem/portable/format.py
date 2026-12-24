@@ -8,12 +8,13 @@ from __future__ import annotations
 
 import re
 from datetime import datetime, timezone
+from typing import Iterator, NamedTuple
 
 INDEX_FILENAME = "index.json"
 INDEX_VERSION = 1
 
 _SLUG_RE = re.compile(r"[^a-z0-9]+")
-_LINE_RE = re.compile(r"^- \[.*?\]\s*(.*)$")
+_LINE_RE = re.compile(r"^-\s+(?:\[([0-9]{4}-[0-9]{2}-[0-9]{2}[^\]]*)\]\s+)?(.+)$")
 
 
 def slugify(topic: str) -> str:
@@ -25,18 +26,31 @@ def now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+class Fact(NamedTuple):
+    line: int
+    timestamp: str
+    text: str
+
+
+def iter_facts(content: str) -> Iterator[Fact]:
+    """Read timestamped entries and plain Markdown bullets added by hand."""
+    for number, line in enumerate(content.splitlines()):
+        match = _LINE_RE.match(line.strip())
+        if match:
+            yield Fact(number, match[1] or "", match[2])
+
+
 def fact_texts(content: str) -> list[str]:
-    """Every fact already recorded in a topic file's markdown content."""
-    facts = []
-    for line in content.splitlines():
-        m = _LINE_RE.match(line.strip())
-        if m:
-            facts.append(m.group(1))
-    return facts
+    return [fact.text for fact in iter_facts(content)]
+
+
+def single_line(text: str) -> str:
+    """A memory occupies exactly one bullet, even for pasted paragraphs."""
+    return " ".join(part.strip() for part in text.splitlines() if part.strip())
 
 
 def append_fact(content: str, text: str, timestamp: str | None = None) -> str:
-    if not content.endswith("\n"):
+    if content and not content.endswith("\n"):
         content += "\n"
     return content + f"- [{timestamp or now()}] {text}\n"
 

@@ -2,9 +2,9 @@
 
 ## Staleness benchmark
 
-**What it tests:** the specific failure mode section 1.2 of the [PRD](PRD.md) calls out — "a fact like 'works at Company X' is correct until it isn't, and naive memory systems retrieve stale facts with the same confidence as current ones."
+**What it tests:** the specific failure mode section 1.2 of the [PRD](docs/design/sqlite.md) calls out — "a fact like 'works at Company X' is correct until it isn't, and naive memory systems retrieve stale facts with the same confidence as current ones."
 
-**What it is not:** the LoCoMo dataset, or any other external long-term-memory benchmark. It's a small, self-contained, fully reproducible synthetic scenario (`benchmarks/staleness_benchmark.py`) built to exercise that one failure mode directly, and it's pinned by a regression test (`tests/test_benchmark.py`) so the numbers below can't silently drift. A LoCoMo-style external benchmark is still on the roadmap (see PRD milestone 4) — this is the first, narrower proof point.
+**What it is not:** the LoCoMo dataset, or any other external long-term-memory benchmark. It's a small, self-contained, fully reproducible synthetic scenario (`benchmarks/staleness_benchmark.py`) built to exercise that one failure mode directly, and it's pinned by a regression test (`tests/test_benchmark.py`) so the numbers below can't silently drift. See the independent LoCoMo retrieval benchmark below.
 
 **Setup:** an 8-line synthetic conversation where three facts evolve over time (employer changes twice, city changes once, favorite drink changes once) and one line is a verbatim repeat. Both sides use jottermem's own `HashingEmbedder`, so the comparison isolates the memory-layer logic — dedup, key-based staleness, hybrid recall — from embedding quality.
 
@@ -48,9 +48,9 @@ python benchmarks/staleness_benchmark.py
 | 5 | 18.9% | **31.7%** |
 | 10 | 24.9% | **37.7%** |
 
-jottermem roughly **doubles** naive top-K's Recall@k at every k on real conversational data. The absolute numbers are modest by design — `HashingEmbedder` is lexical, not semantic, so this isn't state-of-the-art retrieval — but the *relative* improvement is the point: splitting turns into atomic facts (directly addressing the chunk-boundary problem from [PRD §1.2](PRD.md)) plus hybrid keyword scoring measurably improves what gets retrieved, using the exact same embedder on both sides. Swapping in `SentenceTransformerEmbedder` would likely raise the absolute numbers further on both sides; that comparison isn't run here yet.
+jottermem roughly **doubles** naive top-K's Recall@k at every k on real conversational data. The absolute numbers are modest by design — `HashingEmbedder` is lexical, not semantic, so this isn't state-of-the-art retrieval — but the *relative* improvement is the point: splitting turns into atomic facts (directly addressing the chunk-boundary problem from [PRD §1.2](docs/design/sqlite.md)) plus hybrid keyword scoring measurably improves what gets retrieved, using the exact same embedder on both sides. Swapping in `SentenceTransformerEmbedder` would likely raise the absolute numbers further on both sides; that comparison isn't run here yet.
 
-**Acceleration speedup, same data:** brute-force cosine scanning is the bottleneck at this scale — on `conv-26` (419 turns, 69 questions), `remember()` + `recall()` for the whole conversation took **14.8s** brute-force versus **0.39s** with `sqlite-vec` acceleration (`use_sqlite_vec=True`), a **~38x** speedup with identical results. This is what the [sqlite-vec acceleration](README.md#accelerating-search-with-sqlite-vec) is for.
+**Acceleration speedup, same data:** brute-force cosine scanning is the bottleneck at this scale — on `conv-26` (419 turns, 69 questions), `remember()` + `recall()` for the whole conversation took **14.8s** brute-force versus **0.39s** with `sqlite-vec` acceleration (`use_sqlite_vec=True`), a **~38x** speedup with identical results. This is what the [sqlite-vec acceleration](docs/python.md#accelerating-search-with-sqlite-vec) is for.
 
 Run it yourself (downloads ~2.7MB on first run):
 
