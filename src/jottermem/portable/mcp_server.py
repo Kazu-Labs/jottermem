@@ -2,8 +2,8 @@
 local or Google-Drive-synced) as tools: read_memory, write_memory,
 search_memory, list_memory.
 
-Optional — requires `pip install jottermem[mcp]` (needs Python >=3.10, the
-`mcp` SDK's own requirement). Run with `jottermem-portable-mcp` after
+Install with `python -m pip install "jottermem[mcp]"` (Python 3.11+
+recommended for the current SDK). Run with `jottermem-portable-mcp` after
 installing, or `python -m jottermem.portable.mcp_server`.
 
 Configure the backing folder with an environment variable:

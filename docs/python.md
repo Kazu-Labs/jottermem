@@ -2,23 +2,36 @@
 
 Install the library with `python -m pip install jottermem`, or use `python -m pip install -e .` from a checkout. The default setup uses only the standard library. See [the editor guide](../README.md) for the separate Markdown store.
 
-## Remember, recall and forget
+## Work with the editor’s Markdown files
+
+Use `PortableStore` to read or update the same topics as the browser. The example uses a temporary folder. To use your own folder, pass the path shown under **Local folder** to `PortableStore`.
+
+```python
+from tempfile import TemporaryDirectory
+from jottermem.portable import PortableStore
+
+with TemporaryDirectory() as folder:
+    notes = PortableStore(folder)
+    notes.write("Learning", "Show a short example first.")
+    print(notes.search("example")[0].topic)  # learning
+```
+
+## Remember, recall and forget with SQLite
 
 ```python
 from jottermem import Memory
 
-with Memory("agent.db", namespace="alex") as mem:
+with Memory(":memory:", namespace="alex") as mem:
     mem.remember("I work at Acme.", metadata={"topic": "work"})
     results = mem.recall("Where do I work?", k=3, filter={"topic": "work"})
     for hit in results:
         print(hit.score, hit.memory.text)
 
-    records = mem.list_memories(filter={"topic": "work"})
-    if records:
-        mem.forget(records[0].id)
+    for record in mem.list_memories(filter={"topic": "work"}):
+        mem.forget(record.id)
 ```
 
-- Use `":memory:"` for temporary storage. Closing that connection discards the database.
+- The demo uses `":memory:"` for temporary storage. To persist records, pass a file path such as `"agent.db"` and omit the deletion loop. Closing an in-memory connection discards its data.
 - A namespace scopes writes and searches in a shared file. You can pass it at construction or per call. Enforce user permissions separately. In particular, `forget(id)` removes a record by ID across namespaces.
 - A rule-based extractor splits text into facts. Each write returns a list of records. A close match to an active fact in the same namespace reuses the record. The default cosine threshold is 0.92.
 - Recall ranks by cosine similarity with a keyword overlap boost. Results can be empty or have low scores. The default hashing embedder works best when queries share vocabulary with the stored facts.
@@ -65,7 +78,7 @@ The accelerated path applies the keyword boost within the closest `max(50, 10 * 
 
 ## SQLite MCP server
 
-Install `python -m pip install "jottermem[mcp]"` and configure a client that runs local commands. Set absolute paths to the installed executable and your database. The defaults are `jottermem.db` in the server's working directory and the namespace `default`.
+Use Python 3.11+ for the current SDK. Run `python -m pip install "jottermem[mcp]"` and configure a client that runs local commands. Set absolute paths to the installed executable and your database. The defaults are `jottermem.db` in the server's working directory and the namespace `default`.
 
 ```json
 {
@@ -81,4 +94,4 @@ Install `python -m pip install "jottermem[mcp]"` and configure a client that run
 }
 ```
 
-This server exposes `remember`, `recall`, `forget` and `list_memories`. The Markdown editor uses `jottermem-portable-mcp` instead.
+This server exposes `remember`, `recall`, `forget` and `list_memories`. To share topics with the Markdown editor, use the [folder server](assistants.md).

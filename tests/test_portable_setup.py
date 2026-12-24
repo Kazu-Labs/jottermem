@@ -168,3 +168,13 @@ def test_custom_path_works_from_another_directory(monkeypatch, tmp_path, capsys)
     config = json.loads((root / "connect" / "mcp.json").read_text())
     assert config["mcpServers"]["jottermem"]["env"]["JOTTERMEM_PORTABLE_PATH"] == str(root)
     assert f"jottermem-app --path '{root}'" in capsys.readouterr().out
+
+
+def test_connection_guide_describes_folder_access_and_verification(tmp_path):
+    root = run_wizard(backend="local", path=str(tmp_path / "My notes"))
+    guide = (root / "connect" / "CONNECT.md").read_text(encoding="utf-8")
+    assert "Copy context" in guide
+    assert "Only connect clients you trust" in guide
+    assert "Check the connection" in guide
+    assert "JOTTERMEM_PORTABLE_PATH" in guide
+    assert "separate database" in guide

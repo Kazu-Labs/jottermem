@@ -1,12 +1,11 @@
 """Interactive setup wizard for a jottermem memory folder.
 
-Run with `jottermem-setup` after installing (`pip install jottermem[mcp]`
+Run with `jottermem-setup` after installing (`python -m pip install "jottermem[mcp]"`
 gets you the MCP server this wizard wires up). Walks through choosing a
 backend (a local folder, or a folder inside your own Google Drive),
 creates the folder, and writes ready-to-use connection config for Claude
-Desktop, Claude Code, and any other MCP-aware assistant — plus an explainer
-for ChatGPT, which needs the separate `jottermem-relay` service (see
-`jottermem/relay/README.md`) since it can't reach a local server directly.
+Desktop, Claude Code and other clients that support local MCP servers.
+For any chat, use Copy context in the editor to share selected details.
 """
 
 from __future__ import annotations
@@ -95,15 +94,15 @@ def _connect_markdown(store_path: Path, backend: str) -> str:
         "",
         "## Claude Desktop",
         "",
-        "1. Open Claude Desktop -> Settings -> Developer -> Edit Config.",
-        "2. Merge the contents of `connect/claude_desktop_config.json` into",
+        "1. Open Claude Desktop -> Settings -> Developer -> Edit Config. Back up the file.",
+        "2. Copy the `jottermem` entry from `connect/claude_desktop_config.json` into",
         "   that file, under `mcpServers` (alongside any servers you already have).",
         "3. Restart Claude Desktop.",
         "",
         "## Claude Code",
         "",
         "Copy `connect/mcp.json` to `.mcp.json` in a project (or merge it into",
-        "an existing one), or run:",
+        "an existing one). Keep personal paths out of Git. In a POSIX shell you can also run:",
         "",
         "```",
         f"claude mcp add --env JOTTERMEM_PORTABLE_PATH={shlex.quote(str(store_path))} jottermem -- {shlex.quote(command)}",
@@ -111,26 +110,20 @@ def _connect_markdown(store_path: Path, backend: str) -> str:
         "",
         "## ChatGPT",
         "",
-        "In jottermem-app, use Copy context and paste the details you choose",
-        "into any chat. For automatic access, check client compatibility first.",
+        "In the editor, choose Copy context. Review the preview and paste it into a chat.",
         "",
     ]
     if backend == "drive":
         lines += [
-            "ChatGPT's custom connectors only accept a remote HTTPS server, not a",
-            "local command — so this local config won't work for ChatGPT directly,",
-            "even though the folder itself is in Drive.",
-            "",
-            "Deploy `jottermem-relay` once (see `src/jottermem/relay/README.md` —",
-            "it needs a Google Cloud OAuth app and somewhere to host the process),",
-            "and use a client that accepts a manually supplied bearer token.",
-            "Clients requiring full OAuth negotiation cannot use this scaffold.",
+            "A synced folder alone does not connect a remote client. The experimental",
+            "jottermem-relay requires HTTPS hosting, Google OAuth and a client that",
+            "accepts a manually supplied bearer token. Check compatibility first.",
+            "[Drive relay guide](https://github.com/Kazu-Labs/jottermem/blob/main/src/jottermem/relay/README.md)",
         ]
     else:
         lines += [
-            "Automatic access: Not supported yet for a local folder.",
-            "Remote connectors require a hosted service. The experimental",
-            "Drive relay needs a client that accepts a manual bearer token.",
+            "Automatic access from a remote-only client: Not supported yet for a local folder.",
+            "Keep the editor local. Its browser address is not an MCP endpoint.",
         ]
     lines += [
         "",
@@ -138,7 +131,14 @@ def _connect_markdown(store_path: Path, backend: str) -> str:
         "",
         "Point it at the same command and env var as the Claude Code snippet",
         "above — any MCP client that supports local (stdio) servers can read",
-        "and write this same folder.",
+        "and write this same folder. Only connect clients you trust.",
+        "",
+        "## Check the connection",
+        "",
+        "Ask the assistant to save “Show a short example first.” under Learning,",
+        "then search for “example”. Refresh the editor and check the Learning topic.",
+        "If the topic is missing, compare the Local folder path with JOTTERMEM_PORTABLE_PATH.",
+        "The SQLite server (jottermem-mcp) uses a separate database.",
         "",
     ]
     return "\n".join(lines)
@@ -151,7 +151,7 @@ def _write_connect_files(store: PortableStore, backend: str) -> Path:
 
     (connect_dir / "mcp.json").write_text(json.dumps(snippet, indent=2) + "\n")
     (connect_dir / "claude_desktop_config.json").write_text(json.dumps(snippet, indent=2) + "\n")
-    (connect_dir / "CONNECT.md").write_text(_connect_markdown(store.root, backend))
+    (connect_dir / "CONNECT.md").write_text(_connect_markdown(store.root, backend), encoding="utf-8")
     return connect_dir
 
 
@@ -200,9 +200,9 @@ def _choose_path(backend: str) -> Path:
 def run_wizard(*, backend: str | None = None, path: str | None = None) -> Path:
     print("jottermem setup")
     print("================\n")
-    print("This sets up a memory folder that any MCP-aware AI assistant can")
-    print("read from and write to. Files stay on your disk (or your own")
-    print("Google Drive) the whole time — nothing is uploaded to us.\n")
+    print("This sets up a folder that assistants with local MCP support can")
+    print("read from and write to. Your client may share retrieved details")
+    print("with its AI provider. Only connect clients you trust.\n")
 
     if backend is None:
         backend = _choose_backend()

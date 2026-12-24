@@ -1,47 +1,21 @@
 # Jottermem
 
-Local memory with two independent storage formats. The default install needs only Python 3.9+.
+> Local Markdown notes for AI chats and a separate SQLite memory library for Python. The editor and library require Python 3.9+ and use the standard library by default.
 
-- The browser editor (`python -m jottermem` from an installed checkout) and `jottermem-portable-mcp` share Markdown files in `~/jottermem`. Set `JOTTERMEM_PORTABLE_PATH` to choose a folder. Use `list_memory`, `search_memory`, `read_memory` and `write_memory` with this server.
-- The Python `Memory` API and `jottermem-mcp` use SQLite. Retrieval uses lexical embeddings by default. Use a stable key for changing facts.
+Install with `python -m pip install --upgrade jottermem`. Launch with `python -m jottermem`. Use **Copy context** to review and paste a topic or search result into any chat. The editor does not automatically connect to a chat.
 
-## Core API
+## Choose a store
 
-```python
-from jottermem import Memory
+- The editor and `jottermem-portable-mcp` share a Markdown folder. The default is `~/jottermem`. Choose a folder with `JOTTERMEM_PORTABLE_PATH` or the editor’s `--path` option. MCP tools are `list_memory`, `search_memory`, `read_memory` and `write_memory`.
+- The Python `Memory` API and `jottermem-mcp` use SQLite. Configure this server with `JOTTERMEM_DB_PATH` and `JOTTERMEM_NAMESPACE`. Tools are `remember`, `recall`, `forget` and `list_memories`. Use a stable key to supersede an old value. Default retrieval is lexical.
 
-mem = Memory("agent.db")
-mem.remember("The user's favorite color is blue.")
-mem.remember("Works at Acme Corp.", key="employer")   # key-based staleness: a later
-mem.remember("Works at Globex.", key="employer")       # remember() with the same key
-                                                          # supersedes the prior fact
-results = mem.recall("What color does the user like?", k=5)
-mem.forget(results[0].memory.id)
-mem.list_memories()
-```
+## Guides
 
-## Docs
-
-- [README](https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/README.md): Local editor and setup
-- [Python guide](https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/docs/python.md): API, custom embedding and extraction, sqlite-vec acceleration
-- [BENCHMARKS.md](https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/BENCHMARKS.md): Published results — jottermem vs. naive top-K retrieval, on a synthetic staleness scenario and on the real LoCoMo long-term-memory dataset
-- [PRD.md](https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/docs/design/sqlite.md): Full product rationale, target users, and explicit non-goals
-- [examples/quickstart.py](https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/examples/quickstart.py): Runnable end-to-end tour (remember, recall, dedup, staleness, forget)
-
-## Install
-
-```
-pip install jottermem                        # zero dependencies
-pip install "jottermem[sqlite-vec]"             # ~38x faster search on real data (see BENCHMARKS.md)
-pip install "jottermem[sentence-transformers]"  # semantic embeddings instead of the lexical default
-pip install "jottermem[mcp]"                    # MCP server (Python 3.11+ recommended) — remember/recall as agent tools
-```
-
-## MCP server
-
-`pip install "jottermem[mcp]"` then run `jottermem-mcp` to expose `remember`, `recall`, `forget`, and `list_memories` as MCP tools — the direct way for Claude Code and other MCP-aware agents to use jottermem as their own memory, not just as a library to write Python against. Configure the backing SQLite file with the `JOTTERMEM_DB_PATH` environment variable. Implementation: [src/jottermem/mcp_server.py](https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/src/jottermem/mcp_server.py).
-
-## Links
-
-- [PyPI package](https://pypi.org/project/jottermem/)
-- [Source](https://github.com/Kazu-Labs/jottermem)
+- [Quickstart](https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/README.md)
+- [Install, back up and troubleshoot](https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/docs/getting-started.md)
+- [Local MCP setup and connection check](https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/docs/assistants.md)
+- [Python API and SQLite MCP server](https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/docs/python.md)
+- [Runnable Python tour](https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/examples/quickstart.py)
+- [Benchmarks](https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/BENCHMARKS.md)
+- [Experimental Drive relay](https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/src/jottermem/relay/README.md)
+- [PyPI](https://pypi.org/project/jottermem/)

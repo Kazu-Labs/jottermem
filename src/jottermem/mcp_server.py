@@ -1,8 +1,8 @@
 """MCP server exposing jottermem as tools for MCP-aware agents (Claude Code
 and others): remember, recall, forget, list_memories.
 
-Optional — requires `pip install jottermem[mcp]` (needs Python 3.10+, the
-`mcp` SDK's own requirement). Run with `jottermem-mcp` after installing, or
+Install with `python -m pip install "jottermem[mcp]"` (Python 3.11+
+recommended for the current SDK). Run with `jottermem-mcp` after installing, or
 `python -m jottermem.mcp_server`.
 
 Configure the backing store with environment variables:

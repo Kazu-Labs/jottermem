@@ -1,44 +1,36 @@
-"""End-to-end tour of the jottermem API: remember, recall, dedup,
-key-based staleness, and forget. Run with:
+"""Run `python examples/quickstart.py` from a checkout after installation.
 
-    python examples/quickstart.py
+This demo creates a temporary SQLite database and removes it on exit.
 """
+
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from jottermem import Memory
 
-with Memory("example_agent.db") as mem:
-    print("== remember() extracts atomic facts and stores each one ==")
-    for record in mem.remember(
-        "I live in Boston. I work at Acme Corp. My favorite drink is coffee."
-    ):
-        print(f"  stored: {record.text!r} (id={record.id[:8]})")
 
-    print("\n== recall() does hybrid semantic + keyword search ==")
-    for result in mem.recall("Where does the user live?", k=2):
-        print(f"  {result.score:.3f}  {result.memory.text!r}")
+def demo(path: Path) -> None:
+    with Memory(path) as mem:
+        records = mem.remember("I live in Boston. I work at Acme.")
+        print("Saved:", [record.text for record in records])
+        mem.remember("I work at Acme.")
+        print("After repeating the employer:", len(mem.list_memories()), "memories")
 
-    print("\n== remembering the same fact again is a no-op (dedup) ==")
-    before = len(mem.list_memories())
-    mem.remember("I work at Acme Corp.")
-    after = len(mem.list_memories())
-    print(f"  memory count before={before} after={after} (unchanged)")
+        mem.remember("I like coffee.", key="drink")
+        mem.remember("I prefer green tea.", key="drink")
 
-    print("\n== facts tagged with a key supersede their prior value ==")
-    mem.remember("My favorite drink is coffee.", key="drink")
-    mem.remember("My favorite drink is green tea now.", key="drink")
-    print("  active:", [r.text for r in mem.list_memories(filter=None) if r.key == "drink"])
-    print(
-        "  history:",
-        [
-            (r.text, r.status)
-            for r in mem.list_memories(include_superseded=True)
-            if r.key == "drink"
-        ],
-    )
+    # Reopen the file to demonstrate persistence between sessions.
+    with Memory(path) as mem:
+        print("Recalled:", mem.recall("Where do I live?", k=1)[0].memory.text)
+        print("Drink history:")
+        for record in mem.list_memories(include_superseded=True):
+            if record.key == "drink":
+                print(f"  {record.status}: {record.text}")
 
-    print("\n== forget() permanently removes a memory ==")
-    [to_forget] = [r for r in mem.list_memories() if "Boston" in r.text]
-    mem.forget(to_forget.id)
-    print(f"  forgot {to_forget.text!r}; forget() again returns:", mem.forget(to_forget.id))
+        mem.forget(records[0].id)
+        print("After forgetting the city:", [r.text for r in mem.list_memories()])
 
-print("\nDone. Data persisted to example_agent.db in the current directory.")
+
+if __name__ == "__main__":
+    with TemporaryDirectory() as folder:
+        demo(Path(folder) / "example.db")

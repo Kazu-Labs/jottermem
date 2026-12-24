@@ -1,58 +1,61 @@
 # Jottermem
 
-[![CI](https://github.com/Kazu-Labs/jottermem/actions/workflows/ci.yml/badge.svg)](https://github.com/Kazu-Labs/jottermem/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/jottermem.svg)](https://pypi.org/project/jottermem/)
+[![CI](https://github.com/Kazu-Labs/jottermem/actions/workflows/ci.yml/badge.svg)](https://github.com/Kazu-Labs/jottermem/actions/workflows/ci.yml)
+[Public beta](https://github.com/Kazu-Labs/jottermem/releases/latest) · [Apache 2.0](https://github.com/Kazu-Labs/jottermem/blob/main/LICENSE)
 
-Keep details you would otherwise retype in every AI chat. Save preferences, project decisions and personal context in a local Markdown folder. Review what you share before pasting it into a conversation.
+**Save the details you keep retyping into AI chats.** Jottermem keeps preferences and project notes in Markdown files on your computer. Choose what to copy into ChatGPT, Claude or any other chat. The editor runs locally without an account, API key or third-party Python packages.
+
+[Open the editor](#open-the-editor) · [Connect an assistant](#connect-an-assistant) · [Use Python](#add-memory-to-a-python-app) · [Get help](#get-help)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/docs/editor-dark.png">
-  <img alt="Jottermem’s local editor with a memory composer, topic sidebar and editable examples" src="https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/docs/editor-light.png">
+  <img alt="Jottermem editor with a topic sidebar, a Save memory button and three editable examples" src="https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/docs/editor-light.png">
 </picture>
 
 ## Open the editor
 
-Run these commands in a terminal with Python 3.9 or later. The editor uses only the Python standard library.
+Install [Python](https://www.python.org/downloads/) if needed. The editor supports Python 3.9+. We recommend 3.11 or newer, especially for assistant integrations.
+
+In a terminal with Python available, run these two commands. No Git clone is needed.
 
 ```sh
 python -m pip install --upgrade jottermem
 python -m jottermem
 ```
 
-The browser opens automatically. Leave the terminal running and press **Ctrl+C** to stop. You can also start the editor with `jottermem-app`. To install from a source checkout, use `python -m pip install .` in the repository folder.
+On macOS or Linux, try `python3` in both commands. On Windows, try `py`. If your system manages Python or blocks the install, follow the [isolated installation guide](https://github.com/Kazu-Labs/jottermem/blob/main/docs/getting-started.md#install-in-a-private-environment).
 
-1. **Save a memory.** Choose an example to edit or write your own, such as “When explaining code, show a short Python example first.” Choose a topic and press **Save memory**.
-2. **Find it again.** Press **/** to search or open a topic. Use the pencil to edit one memory, or **Edit Markdown** to change the whole file.
-3. **Use it in a chat.** Choose **Copy context** to preview just the visible list. Edit the preview, copy it and paste it into ChatGPT, Claude or another assistant. Try asking “Using these preferences, explain how a cache works.”
+Your browser opens the editor. Leave the terminal running. Press **Ctrl+C** in the terminal to stop it. Next time, run just `python -m jottermem` with the same Python environment.
 
-The editor follows your system appearance. Use the sun or moon to override it. **Ctrl+Enter** or **⌘+Enter** saves a draft.
+### Try it in a chat
+
+1. Type **I’m learning Python. Show a small example before explaining the theory.** Choose **General** or create a topic called **Learning**, then click **Save memory**.
+2. Open the topic or press **/** and search for **learning**. Click **Copy context** to preview the matching memories. Remove anything you want to keep private, then click **Copy to clipboard**.
+3. Paste the text into a new chat and add **How does a Python dictionary work?** You’ve given the assistant your preferences without retyping them. Editing the preview leaves the original memories intact.
 
 ### Where your memories live
 
-The default folder is `~/jottermem`. Select **Local folder** to see its exact location. To use a different folder or port, run the following command.
+Click **Local folder** to see the path. By default, Jottermem uses `~/jottermem` in your home directory. Back up the whole folder, including `index.json`. Use a dedicated folder outside any Git checkout.
 
-```sh
-python -m jottermem --path "my memories" --port 8766
-```
+The files are plain text. Anyone with file access can read them. The editor makes no requests to AI providers. Pasting into a chat, enabling folder sync or connecting an assistant can share data with other services.
 
-Use a dedicated folder. Each topic has a Markdown file with one bullet per memory. The editor also maintains `index.json`. Back up the entire folder before bulk edits. The files are plain text. Anyone with file access can read them, and sync services may upload them. The local editor listens only on this computer. It makes no requests to AI providers.
+[Choose a folder, edit memories or restore a backup →](https://github.com/Kazu-Labs/jottermem/blob/main/docs/getting-started.md#manage-your-memories)
 
 ## Connect an assistant
 
-Copying context works without an account or integration. For automatic access, use a trusted client that runs local [MCP](https://modelcontextprotocol.io/) servers. Python 3.11+ is recommended.
+**Copy context** works with any chat. To let a trusted assistant read and write your Markdown folder directly, use a client that supports local [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) servers.
 
 ```sh
 python -m pip install --upgrade "jottermem[mcp]"
 jottermem-setup
 ```
 
-Select the same folder as the editor. The wizard creates a `connect` directory with client configuration and instructions. You can also choose **Connect AI** in the editor and merge the displayed configuration into your client’s settings. Restart the client and ask it to list your memory topics. Connected clients can read and write this folder.
-
-For remote clients, see the experimental [Drive relay](https://github.com/Kazu-Labs/jottermem/blob/main/src/jottermem/relay/README.md). It needs a host, a Google OAuth app and a client that accepts a manually supplied bearer token.
+Choose the same folder shown in the editor. The wizard writes client configuration files in `connect/`. Follow the [client setup and connection check](https://github.com/Kazu-Labs/jottermem/blob/main/docs/assistants.md) to finish. Installing the package alone doesn’t connect a chat.
 
 ## Add memory to a Python app
 
-The Python library stores data in a separate SQLite file. It supports similarity search, deduplication and a history of changing facts.
+The same package includes a separate SQLite library. Use a stable key for a fact that changes over time.
 
 ```python
 from jottermem import Memory
@@ -64,27 +67,16 @@ with Memory("agent.db") as memory:
     # I live in Oslo.
 ```
 
-| Goal | Entry point | Storage |
+| If you want to… | Use | Data location |
 | --- | --- | --- |
-| Edit memories or copy them to any chat | `jottermem-app` | Markdown folder |
-| Share the editor’s topics with a local MCP client | `jottermem-portable-mcp` | Same Markdown folder |
-| Search facts from Python or an agent | `Memory` or `jottermem-mcp` | SQLite database |
+| Browse, edit and copy memories | `python -m jottermem` | Markdown folder |
+| Let an assistant use those same topics | `jottermem-portable-mcp` | Same Markdown folder |
+| Rank facts and keep a history of changes | `Memory` or `jottermem-mcp` | Separate SQLite file |
 
-The folder and database are independent. See the [Python guide](https://github.com/Kazu-Labs/jottermem/blob/main/docs/python.md), [runnable example](https://github.com/Kazu-Labs/jottermem/blob/main/examples/quickstart.py) and [benchmarks](https://github.com/Kazu-Labs/jottermem/blob/main/BENCHMARKS.md).
+The two stores do not sync. See the [Python guide](https://github.com/Kazu-Labs/jottermem/blob/main/docs/python.md), [runnable example](https://github.com/Kazu-Labs/jottermem/blob/main/examples/quickstart.py) and [benchmarks](https://github.com/Kazu-Labs/jottermem/blob/main/BENCHMARKS.md).
 
-## Development
+## Get help
 
-Use a virtual environment with Python 3.12 to run the full suite. The tests use temporary stores and simulated services. No Google credentials are needed.
-
-```sh
-python -m venv .venv
-source .venv/bin/activate  # Windows PowerShell uses .venv\Scripts\Activate.ps1
-python -m pip install -e ".[dev,mcp,relay]"
-python -m pytest -q
-mypy src/jottermem
-python -m jottermem --path .venv/demo
-```
-
-The editor lives in [portable](https://github.com/Kazu-Labs/jottermem/tree/main/src/jottermem/portable). Restart the server after changing its Python, CSS, JavaScript or SVG files. The [SQLite](https://github.com/Kazu-Labs/jottermem/blob/main/docs/design/sqlite.md) and [portable memory](https://github.com/Kazu-Labs/jottermem/blob/main/docs/design/portable.md) plans record the original product ideas. See the [license](https://github.com/Kazu-Labs/jottermem/blob/main/LICENSE) for Apache 2.0 terms.
-
-Maintainers publish through the [release workflow](https://github.com/Kazu-Labs/jottermem/blob/main/.github/workflows/publish.yml) by updating the version in `pyproject.toml` and `src/jottermem/__init__.py` and creating a matching GitHub Release.
+- **Browser didn’t open?** Copy the local address printed in the terminal into a browser on the same computer. See [troubleshooting](https://github.com/Kazu-Labs/jottermem/blob/main/docs/getting-started.md#troubleshooting) for other common issues.
+- **Found a bug?** [Open an issue](https://github.com/Kazu-Labs/jottermem/issues/new) with your OS, Python version and steps using fictional data. Remove private memories, credentials and personal paths.
+- **Want to contribute?** See the [development guide](https://github.com/Kazu-Labs/jottermem/blob/main/CONTRIBUTING.md).
