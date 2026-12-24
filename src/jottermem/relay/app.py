@@ -1,7 +1,7 @@
-"""jottermem-relay: exposes a Google-Drive-backed jottermem memory folder as
-a remote, HTTPS MCP endpoint — the piece that makes ChatGPT (whose custom
-connectors can only reach a remote server, never a local one) able to share
-the same memory folder as Claude.
+"""Experimental HTTPS MCP endpoint for a Google Drive memory folder.
+
+Clients must accept a manually supplied bearer token. Use the editor's
+Copy context feature for chats without compatible MCP support.
 
 This does not run anywhere by default. To actually use it you need your own
 Google Cloud OAuth app and somewhere to host this process behind HTTPS —
