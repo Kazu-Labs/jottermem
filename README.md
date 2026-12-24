@@ -9,9 +9,13 @@
 [Open the editor](#open-the-editor) · [Connect an assistant](#connect-an-assistant) · [Use Python](#add-memory-to-a-python-app) · [Get help](#get-help)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/docs/editor-dark.png">
-  <img alt="Jottermem editor with a topic sidebar, a Save memory button and three editable examples" src="https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/docs/editor-light.png">
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/docs/editor-dark.png">
+  <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/docs/editor-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/docs/demo-dark.gif">
+  <img alt="Jottermem demo showing how to save a Python learning preference, preview the Learning topic and copy it to the clipboard." src="https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/docs/demo-light.gif">
 </picture>
+
+In the [18-second demo (MP4)](https://github.com/Kazu-Labs/jottermem/raw/refs/heads/main/docs/jottermem-demo.mp4), **Copy context** puts only the open **Learning** topic on the clipboard. The travel note stays private.
 
 ## Open the editor
 
