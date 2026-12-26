@@ -17,6 +17,7 @@ import shutil
 from importlib.util import find_spec
 from pathlib import Path
 
+from .access import Access
 from .store import PortableStore
 
 
@@ -69,28 +70,35 @@ def _looks_drive_synced(path: Path) -> bool:
     return any(marker in part for part in resolved.parts for marker in markers)
 
 
-def _mcp_config_snippet(store_path: Path) -> dict:
+def _mcp_config_snippet(store_path: Path, access: Access = Access()) -> dict:
     return {
         "mcpServers": {
             "jottermem": {
                 "command": _resolve_command("jottermem-portable-mcp"),
-                "env": {"JOTTERMEM_PORTABLE_PATH": str(store_path.resolve())},
+                "env": {
+                    "JOTTERMEM_PORTABLE_PATH": str(store_path.resolve()),
+                    **access.variables(),
+                },
             }
         }
     }
 
 
-def _connect_markdown(store_path: Path, backend: str) -> str:
+def _connect_markdown(store_path: Path, backend: str, access: Access = Access()) -> str:
     command = _resolve_command("jottermem-portable-mcp")
+    flags = "".join(
+        f" --env {k}={shlex.quote(v)}" for k, v in access.variables().items()
+    )
+    mode = "Read only" if access.read_only else "Read and write"
+    scope = ", ".join(access.topics) if access.topics else "all topics"
     lines = [
         "# Connect your AI assistants to this memory folder",
         "",
         f"Memory folder: `{store_path}`",
         f"Backend: {'Google Drive (synced folder)' if backend == 'drive' else 'local folder'}",
         "",
-        "Each topic is a plain Markdown file. Open, read or hand-edit",
-        "any of them at any time. `index.json` just lists what topics exist so",
-        "an assistant doesn't have to read every file to see what's there.",
+        f"Access: {mode} ({scope}).",
+        "Each topic is a Markdown file. Back up the entire folder, including index.json.",
         "",
         "## Claude Desktop",
         "",
@@ -105,7 +113,7 @@ def _connect_markdown(store_path: Path, backend: str) -> str:
         "an existing one). Keep personal paths out of Git. In a POSIX shell you can also run:",
         "",
         "```",
-        f"claude mcp add --env JOTTERMEM_PORTABLE_PATH={shlex.quote(str(store_path))} jottermem -- {shlex.quote(command)}",
+        f"claude mcp add{flags} --env JOTTERMEM_PORTABLE_PATH={shlex.quote(str(store_path))} jottermem -- {shlex.quote(command)}",
         "```",
         "",
         "## ChatGPT",
@@ -129,14 +137,11 @@ def _connect_markdown(store_path: Path, backend: str) -> str:
         "",
         "## Any other MCP-aware assistant",
         "",
-        "Point it at the same command and env var as the Claude Code snippet",
-        "above — any MCP client that supports local (stdio) servers can read",
-        "and write this same folder. Only connect clients you trust.",
+        "Use the command and all environment variables in mcp.json. Only connect clients you trust.",
         "",
         "## Check the connection",
         "",
-        "Ask the assistant to save “Show a short example first.” under Learning,",
-        "then search for “example”. Refresh the editor and check the Learning topic.",
+        "Ask the assistant to list available topics and search for a known example.",
         "If the topic is missing, compare the Local folder path with JOTTERMEM_PORTABLE_PATH.",
         "The SQLite server (jottermem-mcp) uses a separate database.",
         "",
@@ -144,14 +149,20 @@ def _connect_markdown(store_path: Path, backend: str) -> str:
     return "\n".join(lines)
 
 
-def _write_connect_files(store: PortableStore, backend: str) -> Path:
+def _write_connect_files(
+    store: PortableStore, backend: str, access: Access = Access()
+) -> Path:
     connect_dir = store.root / "connect"
     connect_dir.mkdir(exist_ok=True)
-    snippet = _mcp_config_snippet(store.root)
+    snippet = _mcp_config_snippet(store.root, access)
 
     (connect_dir / "mcp.json").write_text(json.dumps(snippet, indent=2) + "\n")
-    (connect_dir / "claude_desktop_config.json").write_text(json.dumps(snippet, indent=2) + "\n")
-    (connect_dir / "CONNECT.md").write_text(_connect_markdown(store.root, backend), encoding="utf-8")
+    (connect_dir / "claude_desktop_config.json").write_text(
+        json.dumps(snippet, indent=2) + "\n"
+    )
+    (connect_dir / "CONNECT.md").write_text(
+        _connect_markdown(store.root, backend, access), encoding="utf-8"
+    )
     return connect_dir
 
 
@@ -160,7 +171,9 @@ def _choose_backend() -> str:
     print("Where should your memory folder live?")
     print("  1) A local folder on this computer")
     if drive_folders:
-        print(f"  2) A folder inside your Google Drive (found {len(drive_folders)} on this Mac)")
+        print(
+            f"  2) A folder inside your Google Drive (found {len(drive_folders)} on this Mac)"
+        )
     else:
         print("  2) A folder inside your Google Drive (you'll enter the path)")
     choice = _prompt("Choose 1 or 2", default="1")
@@ -182,7 +195,9 @@ def _choose_path(backend: str) -> Path:
                     raise ValueError
                 selected = drive_folders[choice_num - 1]
             except (ValueError, IndexError):
-                selected = Path(_prompt("Path to your Google Drive folder")).expanduser()
+                selected = Path(
+                    _prompt("Path to your Google Drive folder")
+                ).expanduser()
         else:
             selected = Path(
                 _prompt(
@@ -194,14 +209,19 @@ def _choose_path(backend: str) -> Path:
     else:
         default_path = Path.home() / "jottermem"
 
-    return Path(_prompt("Folder to store your memory in", default=str(default_path))).expanduser()
+    return Path(
+        _prompt("Folder to store your memory in", default=str(default_path))
+    ).expanduser()
 
 
-def run_wizard(*, backend: str | None = None, path: str | None = None) -> Path:
+def run_wizard(
+    *, backend: str | None = None, path: str | None = None, access: Access = Access()
+) -> Path:
     print("jottermem setup")
     print("================\n")
-    print("This sets up a folder that assistants with local MCP support can")
-    print("read from and write to. Your client may share retrieved details")
+    print(
+        "This sets up a local MCP connection. Your client may share retrieved details"
+    )
     print("with its AI provider. Only connect clients you trust.\n")
 
     if backend is None:
@@ -219,19 +239,23 @@ def run_wizard(*, backend: str | None = None, path: str | None = None) -> Path:
     store = PortableStore(store_path.resolve())
     print(f"\nMemory folder ready at: {store.root}")
 
-    connect_dir = _write_connect_files(store, backend)
+    connect_dir = _write_connect_files(store, backend, access)
     print(f"Connection instructions written to: {connect_dir / 'CONNECT.md'}\n")
-    print(_connect_markdown(store.root, backend))
-    print(f"Open this folder in your browser: jottermem-app --path {shlex.quote(str(store.root))}\n")
+    print(_connect_markdown(store.root, backend, access))
+    print(
+        f"Open this folder in your browser: jottermem-app --path {shlex.quote(str(store.root))}\n"
+    )
 
     if shutil.which("jottermem-portable-mcp") is None:
         print(
             "Note: `jottermem-portable-mcp` isn't on your PATH yet, so the config just\n"
-            "written won't work until you install it — run `pip install \"jottermem[mcp]\"`\n"
+            'written won\'t work until you install it — run `pip install "jottermem[mcp]"`\n'
             "(Python 3.11+ recommended), then restart whichever assistant you connected.\n"
         )
     elif find_spec("mcp") is None:
-        print('Install the MCP tools with pip install "jottermem[mcp]" before connecting a client.')
+        print(
+            'Install the MCP tools with pip install "jottermem[mcp]" before connecting a client.'
+        )
     return store.root
 
 
@@ -239,8 +263,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Set up a jottermem memory folder.")
     parser.add_argument("--backend", choices=["local", "drive"], default=None)
     parser.add_argument("--path", default=None)
+    parser.add_argument("--read-only", action="store_true", help="Omit the write tool")
+    parser.add_argument(
+        "--topics", help="Comma-separated topic slugs, e.g. work,learning"
+    )
     args = parser.parse_args()
-    run_wizard(backend=args.backend, path=args.path)
+    try:
+        access = Access.parse("1" if args.read_only else "0", args.topics)
+    except ValueError as exc:
+        parser.error(str(exc))
+    run_wizard(backend=args.backend, path=args.path, access=access)
 
 
 if __name__ == "__main__":

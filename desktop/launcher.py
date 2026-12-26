@@ -42,15 +42,23 @@ def show_controller(url, root):
     frame = ttk.Frame(window, padding=24)
     frame.pack(fill="both", expand=True)
     ttk.Label(frame, text="Jottermem", font=("Georgia", 22, "bold")).pack(anchor="w")
-    ttk.Label(frame, text="Your editor is running on this computer.").pack(anchor="w", pady=(8, 12))
+    ttk.Label(frame, text="Your editor is running on this computer.").pack(
+        anchor="w", pady=(8, 12)
+    )
     address = tk.StringVar(value=url)
     ttk.Entry(frame, textvariable=address, state="readonly", width=38).pack(fill="x")
-    ttk.Label(frame, text=f"Local folder\n{root}", wraplength=350).pack(anchor="w", pady=15)
-    ttk.Label(frame, text="Close this window to stop the editor.").pack(anchor="w", pady=(0, 16))
+    ttk.Label(frame, text=f"Local folder\n{root}", wraplength=350).pack(
+        anchor="w", pady=15
+    )
+    ttk.Label(frame, text="Close this window to stop the editor.").pack(
+        anchor="w", pady=(0, 16)
+    )
     buttons = ttk.Frame(frame)
     buttons.pack(fill="x")
     ttk.Button(buttons, text="Quit", command=window.destroy).pack(side="left")
-    ttk.Button(buttons, text="Open editor", command=lambda: webbrowser.open(url)).pack(side="right")
+    ttk.Button(buttons, text="Open editor", command=lambda: webbrowser.open(url)).pack(
+        side="right"
+    )
     window.after(150, lambda: webbrowser.open(url))
     window.mainloop()
 

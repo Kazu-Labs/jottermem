@@ -198,3 +198,74 @@ pre, code, #markdown textarea { display: block; font: 13px/1.6 monospace; white-
   .hero::before { width: 36% }
   .list-head h2 { font-size: 19px }
 }
+
+/* Library, selection and recovery */
+[hidden] { display: none !important }
+button:disabled { opacity: .5; cursor: default }
+aside { overflow-y: auto }
+nav { min-height: 165px }
+nav .label a { width: auto; padding: 8px; margin: 0 }
+nav .profile-start { font-size: 14px; color: var(--muted) }
+footer a, .actions a, .file-pick { display: flex; align-items: center; text-decoration: none; color: inherit; gap: 9px; font-size: 14px; font-weight: 500; padding: 9px 12px; border-radius: 9px }
+footer a { gap: 12px; margin-bottom: 2px; padding: 10px 12px }
+footer a:hover, .actions a:hover, .file-pick:hover, .choice:hover { background: var(--hover) }
+footer a[aria-current] { background: var(--active); color: var(--accent) }
+.actions a { border: 1px solid var(--line); padding: 6px 10px }
+.tools [aria-pressed=true], [data-purge], #reset-preview, #choose-all { color: var(--accent) }
+.tools [aria-pressed=true] svg { fill: var(--active) }
+.meta { margin-right: 140px }
+.guide, .count, #summary, small { color: var(--muted); font-size: 13px }
+.guide { margin-top: 8px; font-size: 14px }
+.next { margin: 16px 0 -19px }
+input[type=checkbox] { width: 17px; height: 17px; padding: 0; margin: 0; accent-color: var(--accent); flex: none; cursor: pointer }
+.check, .semantic, .choice { display: flex; align-items: center; gap: 12px; padding: 10px 0; cursor: pointer; font-size: 14px }
+[role=search]:has(.semantic) { flex-wrap: wrap; gap: 0 9px }
+[role=search] input[type=search] { flex: 1 }
+.semantic { width: 100%; border-top: 1px solid var(--line); font-size: 13px }
+#scope { padding-left: 18px; max-height: 150px; overflow: auto }
+#context { width: min(590px, 94%) }
+#context header { margin-bottom: 7px }
+#context .primary { margin: 0 }
+#context .selection { max-height: 31vh }
+#context .selection[inert] { opacity: .6 }
+.selection { border: 1px solid var(--line); background: var(--card); border-radius: 13px; overflow: auto; margin: 6px 0 18px }
+.choice { padding: 13px 15px; border-bottom: 1px solid var(--line); line-height: 1.45 }
+.choice:last-child { border-bottom: 0 }
+.choice span { flex: 1 }
+.choice small { max-width: 28%; font-size: 12px }
+.choice:has(:not(:checked)[type=checkbox]) { color: var(--muted) }
+.preview, .check-form label:not(.choice), #import label, #save-profile label { font-weight: 550; font-size: 14px }
+.preview textarea { margin: 7px 0 18px; font-weight: 400; font-size: 14px }
+#reset-preview { display: inline-flex; padding: 0 3px }
+#edit-hint { margin-top: -8px }
+.share-actions button { padding-inline: 10px }
+.file-pick { cursor: pointer; width: fit-content; margin-bottom: 14px; border: 1px solid var(--line); position: relative }
+.file-pick input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; width: 100% }
+.file-pick:focus-within { outline: 2px solid var(--accent) }
+#import textarea { margin-bottom: 12px }
+.review .brand { padding-left: 0 }
+.review h1 { max-width: none }
+.review p { margin-top: 12px }
+.check-form { margin-top: 20px }
+.check-form input[name=name] { margin: 6px 0 10px; font-weight: 400; background: var(--card) }
+.check-form .selection { max-height: 48vh }
+.check-form .row { flex-wrap: wrap }
+.discard { padding: 20px 0; border-top: 1px solid var(--line) }
+.discard p { margin-top: 8px; white-space: pre-wrap; max-height: 160px; overflow: auto }
+#toast { display: flex; align-items: center; width: max-content; max-width: 95vw; gap: 14px }
+#toast button { pointer-events: auto; padding: 0; color: inherit; text-decoration: underline }
+#toast button:hover { background: transparent }
+@media(max-width:620px) {
+  .tools { gap: 0 }
+  .tools .icon { padding: 7px 6px }
+  .meta { margin-right: 116px }
+  .choice { padding: 12px 9px; gap: 8px }
+  .share-actions { flex-wrap: wrap }
+  .share-actions button { justify-content: center; flex: auto; font-size: 13px; padding-inline: 6px }
+  .share-actions .primary { flex: auto }
+  .preview textarea { font-size: 16px }
+  .hero h1 { max-width: 78% }
+  .list-head h2 { font-size: 20px }
+  .list-head button { flex: none }
+  #toast { bottom: 16px }
+}

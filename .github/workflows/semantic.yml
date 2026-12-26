@@ -1,0 +1,33 @@
+name: Local semantic search
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/jottermem/portable/semantic.py'
+      - 'src/jottermem/embeddings/sentence_transformers.py'
+      - '.github/workflows/semantic.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install ".[sentence-transformers]"
+      - name: Check paraphrase retrieval with the default model
+        run: |
+          python - <<'PY'
+          from jottermem.embeddings import SentenceTransformerEmbedder
+          from jottermem.portable.semantic import SemanticSearch
+          search = SemanticSearch(SentenceTransformerEmbedder())
+          results = search.rank("How do I commute?", {
+              "food": "My favorite fruit is mango.",
+              "travel": "I ride my bike to work every morning."
+          })
+          assert next(iter(results), None) == "travel", results
+          PY

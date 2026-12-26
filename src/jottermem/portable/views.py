@@ -6,16 +6,23 @@ import json
 import re
 from html import escape as esc
 
-from .format import iter_facts
+from .format import iter_facts, slugify
 from .setup import _mcp_config_snippet
+from .library import profile_revision, reference
+from .semantic import SemanticSearch
 from .store import PortableStore, revision
 
 NOTICES = {
     "added": "Memory saved",
     "duplicate": "Already saved in this topic",
     "saved": "Changes saved",
-    "removed": "Memory deleted",
-    "deleted": "Topic deleted",
+    "profile": "Profile saved",
+    "unlinked": "Profile removed",
+    "restored": "Restored",
+    "purged": "Permanently deleted",
+    "imported": "Imported",
+    "removed": "Memory moved to Trash",
+    "deleted": "Topic moved to Trash",
     "renamed": "Topic renamed",
     "taken": "Choose a different name. This name is already in use.",
 }
@@ -60,7 +67,14 @@ def error_page(message: str) -> str:
     )
 
 
-def sidebar(topics: dict[str, str], active: str, query: str) -> str:
+def sidebar(
+    topics: dict[str, str],
+    active: str,
+    query: str,
+    profiles: dict,
+    semantic: bool,
+    related: bool,
+) -> str:
     links = ""
     for slug, name in topics.items():
         current = 'aria-current="page"' if active == slug else ""
@@ -68,18 +82,39 @@ def sidebar(topics: dict[str, str], active: str, query: str) -> str:
           {icon("folder")}<span>{esc(name)}</span></a>"""
     if not links:
         links = '<p class="hint">Group memories by topic as you save them.</p>'
-    current = 'aria-current="page"' if not active else ""
+
+    def link(key: str, url: str, symbol: str, label: str) -> str:
+        selected = 'aria-current="page"' if key == active else ""
+        return f'<a href="{url}" {selected}>{icon(symbol)}<span>{esc(label)}</span></a>'
+
+    profile_links = "".join(
+        link("/profiles/" + uid, "/profiles/" + uid, "profile", profile["name"])
+        for uid, profile in sorted(
+            profiles.items(), key=lambda x: x[1]["name"].casefold()
+        )
+    )
+    toggle = ""
+    if semantic:
+        checked = "checked" if related else ""
+        toggle = f'<label class="semantic"><input type="checkbox" name="related" value="1" {checked}>Search by meaning</label>'
+
     return f"""<aside id="sidebar" aria-label="Library">
       <a href="/" class="brand">{icon("logo")}Jottermem</a>
       <form action="/search" role="search">{icon("search")}
         <input name="q" type="search" aria-label="Search memories" placeholder="Search memories"
                value="{esc(query)}" required><kbd>/</kbd>
+        {toggle}
       </form>
-      <nav><a href="/" {current}>{icon("stack")}All memories</a>
+      <nav>{link("", "/", "stack", "All memories")}
+        {link("/pinned", "/pinned", "pin", "Pinned")}
+        <div class="label">Profiles<a class="icon" href="/profiles/new" aria-label="New profile" title="New profile">{icon("plus")}</a></div>
+        {profile_links or '<a class="profile-start" href="/profiles/new">Create a profile</a>'}
         <div class="label">Topics {control("plus", "New topic", 'data-open="choose"')}</div>
         {links}
       </nav>
       <footer>
+        <button data-open="import">{icon("import")}Import memories</button>
+        {link("/trash", "/trash", "trash", "Trash")}
         <button data-open="connect">{icon("connect")}Connect AI</button>
         <button data-open="help">{icon("help")}Help &amp; shortcuts</button>
       </footer>
@@ -117,37 +152,69 @@ def examples() -> str:
           <span class="badge {name}">{icon(name.lower())}</span>{icon("arrow")}
           <strong>{name}</strong><span>{sample}</span></button>"""
     return f"""<section class="starters" aria-label="No memories yet">
-        <h2>Try an example</h2><div class="cards">{cards}</div></section>"""
+        <h2>Try an example</h2>
+        <p class="guide">Choose a card, make it yours, then save. You decide what to copy into a chat.</p><div class="cards">{cards}</div></section>"""
 
 
-def render_entries(contents: dict[str, str], names: dict[str, str], query: str) -> str:
+def render_entries(
+    contents: dict[str, str],
+    names: dict[str, str],
+    query: str,
+    pins: set[str],
+    members: set[str] | None,
+    scores: dict[str, float] | None,
+) -> str:
     entries = []
     pattern = re.compile(re.escape(query), re.IGNORECASE) if query else None
     for slug, content in contents.items():
         version = revision(content)
         for fact in iter_facts(content):
-            if pattern and not (pattern.search(fact.text) or pattern.search(names[slug])):
+            key = reference(slug, fact.text)
+            if members is not None and key not in members:
+                continue
+            if scores is not None and key not in scores:
+                continue
+            if (
+                scores is None
+                and pattern
+                and not (pattern.search(fact.text) or pattern.search(names[slug]))
+            ):
                 continue
             text = esc(fact.text)
             if pattern:
                 parts = []
                 pos = 0
                 for match in pattern.finditer(fact.text):
-                    parts.extend([esc(fact.text[pos : match.start()]), f"<mark>{esc(match[0])}</mark>"])
+                    parts.extend(
+                        [
+                            esc(fact.text[pos : match.start()]),
+                            f"<mark>{esc(match[0])}</mark>",
+                        ]
+                    )
                     pos = match.end()
                 text = "".join(parts) + esc(fact.text[pos:])
             name = esc(names[slug])
             date = esc(fact.timestamp)
-            item = f"""<article data-slug="{slug}" data-line="{fact.line}" data-revision="{version}">
+            pinned = key in pins
+            label = "Unpin memory" if pinned else "Pin memory"
+            item = f"""<article data-ref="{key}" data-slug="{slug}" data-line="{fact.line}" data-revision="{version}">
               <div class="meta"><a href="/topic/{slug}" aria-label="in {name}">{icon("folder")}{name}</a>
               <time datetime="{date}">{date[:10]}</time></div>
               <p>{text}</p><div class="tools">
+              <button class="icon" type="button" title="{label}" aria-label="{label}" aria-pressed="{str(pinned).lower()}" data-pin>{icon("pin")}</button>
               {control("copy", "Copy memory", "data-copy")}
               {control("edit", "Edit memory", 'data-open="edit"')}
               {control("trash", "Delete memory", 'data-open="remove"')}</div></article>"""
-            entries.append((fact.timestamp, fact.line, item))
-    entries.sort(key=lambda entry: entry[:2], reverse=True)
-    return "".join(item for _, _, item in entries)
+            entries.append(
+                (
+                    scores[key] if scores is not None else float(pinned),
+                    fact.timestamp,
+                    fact.line,
+                    item,
+                )
+            )
+    entries.sort(key=lambda entry: entry[:-1], reverse=True)
+    return "".join(entry[-1] for entry in entries)
 
 
 def topic_dialogs(slug: str, name: str, content: str, token: str) -> str:
@@ -173,11 +240,11 @@ def topic_dialogs(slug: str, name: str, content: str, token: str) -> str:
         )
         + dialog(
             "delete",
-            "Delete topic?",
+            "Move topic to Trash?",
             f"""
           <form action="{path}/delete" method="post">{token}{version}
-          <p>This permanently deletes <strong>{esc(name)}</strong> and its entire Markdown file.</p>
-          <button class="danger">Delete topic</button></form>""",
+          <p>You can restore <strong>{esc(name)}</strong> and its Markdown file from Trash.</p>
+          <button class="danger">Move to Trash</button></form>""",
         )
     )
 
@@ -190,6 +257,19 @@ def dialogs(store: PortableStore, names: dict[str, str], token: str) -> str:
         for n in {"general": "General", **names}.values()
     )
     result = dialog(
+        "import",
+        "Import memories",
+        f"""
+       <form method="post" action="/import/preview" id="import-form">{token}
+       <p>Choose a Markdown or text file, or paste notes below. Review them before saving.</p>
+       <label class="file-pick">{icon("file")}Choose file<input type="file" accept=".txt,.md,.markdown,text/plain,text/markdown"></label>
+       <textarea name="raw" rows="5" placeholder="One memory per line" aria-label="Notes to import" required></textarea>
+       <label>Save to topic<input name="topic" required maxlength="100" list="topics" value="General"></label>
+       <datalist id="topics">{"".join(f'<option value="{esc(n)}"></option>' for n in names.values())}</datalist>
+       <p class="guide">Up to 500 notes · 256 KB · Duplicates skipped</p>
+       <button class="primary">Review import</button></form>""",
+    )
+    result += dialog(
         "choose",
         "Choose a topic",
         f"""
@@ -214,7 +294,10 @@ def dialogs(store: PortableStore, names: dict[str, str], token: str) -> str:
         <h3>Connect a local MCP client</h3>
         <p>Install <code>pip install "jottermem[mcp]"</code> in this environment. Merge this configuration into your client’s MCP settings, then restart the client.</p>
         <pre>{snippet}</pre><button data-copy="pre">{icon("copy")}Copy config</button>
-        <p>Connected clients can read and write this folder. Only connect clients you trust.</p>""",
+        <label class="check"><input type="checkbox" id="readonly">Read only</label>
+        <label class="check"><input type="checkbox" id="restrict">Limit topics</label>
+        <div id="scope" hidden>{"".join(f'<label class="check"><input type="checkbox" value="{s}">{esc(n)}</label>' for s, n in names.items())}</div>
+        <p>By default clients can read and write all topics. Select permissions before copying. Only connect clients you trust.</p>""",
     )
     result += dialog(
         "help",
@@ -229,9 +312,23 @@ def dialogs(store: PortableStore, names: dict[str, str], token: str) -> str:
         "context",
         "Copy context",
         f"""
-        <p>Review and edit what you want to share. This won’t change your saved memories.</p>
-        <textarea rows="10" aria-label="Context to copy"></textarea>
-        <button class="primary" data-copy="textarea">{icon("copy")}Copy to clipboard</button>""",
+        <div class="row"><span id="summary" aria-live="polite"></span><button id="choose-all" type="button">Clear all</button></div>
+        <div class="selection"></div>
+        <label class="preview">Clipboard preview<textarea rows="3" aria-label="Context to copy"></textarea></label>
+        <p id="edit-hint" hidden>Edits only affect this copy. <button id="reset-preview">Reset preview</button></p>
+        <div class="row share-actions">
+          <button data-open="save-profile">{icon("profile")}Save as profile</button>
+          <button class="primary" data-copy="textarea">{icon("copy")}Copy to clipboard</button>
+        </div>""",
+    )
+    result += dialog(
+        "save-profile",
+        "Save as profile",
+        f"""
+      <form action="/profile/save" method="post">{token}
+      <p>Reuse this selection across chats. Editing a memory in the editor also updates it in your profile.</p>
+      <label>Profile name<input name="name" placeholder="e.g. Coding" maxlength="60" required autofocus></label>
+      <div id="profile-refs"></div><button class="primary">Save profile</button></form>""",
     )
     for action, title, body in [
         (
@@ -240,7 +337,11 @@ def dialogs(store: PortableStore, names: dict[str, str], token: str) -> str:
             '<textarea name="text" aria-label="Memory" rows="4" required autofocus></textarea>'
             '<button class="primary">Save changes</button>',
         ),
-        ("remove", "Delete memory?", '<p></p><button class="danger">Delete permanently</button>'),
+        (
+            "remove",
+            "Move memory to Trash?",
+            '<p></p><button class="danger">Move to Trash</button>',
+        ),
     ]:
         result += dialog(
             action,
@@ -251,28 +352,162 @@ def dialogs(store: PortableStore, names: dict[str, str], token: str) -> str:
     return result
 
 
-def render(store: PortableStore, csrf: str, path: str, params: dict[str, list[str]]) -> str:
+def check_row(field: str, key: str, text: str, topic: str, checked: bool) -> str:
+    return f"""<label class="choice"><input type="checkbox" name="{field}" value="{esc(key)}" {"checked" if checked else ""}>
+       <span>{esc(text)}</span><small>{esc(topic)}</small></label>"""
+
+
+def import_preview(
+    store: PortableStore, csrf: str, topic: str, notes: list[str]
+) -> str:
+    existing = {f.text.casefold() for f in iter_facts(store.read(topic) or "")}
+    rows = "".join(
+        check_row("note", n, n, "", True) for n in notes if n.casefold() not in existing
+    )
+    destination = next(
+        (t.topic for t in store.list_topics() if t.slug == slugify(topic)), topic
+    )
+    if not rows:
+        return error_page("These memories already exist in this topic.")
+    return layout(
+        "Review import",
+        f"""<main class="review"><a class="brand" href="/">{icon("logo")}Jottermem</a>
+    <h1>Review import</h1><p>Choose what to add to <strong>{esc(destination)}</strong>. Duplicates are hidden.</p>
+    <form method="post" action="/import" class="check-form">
+    <input type="hidden" name="csrf_token" value="{csrf}"><input type="hidden" name="topic" value="{esc(topic)}">
+    <div class="selection">{rows}</div>
+    <div class="row"><a href="/">Cancel</a><span class="count"></span><button class="primary">Import memories</button></div>
+    </form></main>""",
+    )
+
+
+def profile_form(
+    token: str, uid: str, profile: dict, names: dict, contents: dict
+) -> str:
+    members = set(profile.get("members", []))
+    rows = ""
+    for slug, content in contents.items():
+        for fact in iter_facts(content):
+            key = reference(slug, fact.text)
+            rows += check_row("member", key, fact.text, names[slug], key in members)
+    if not rows:
+        return '<p class="empty">Save a memory first, then build a profile from your notes. <a href="/">Add a memory</a></p>'
+    return f"""<form action="/profile/save" method="post" class="check-form">{token}
+    <input type="hidden" name="uid" value="{uid}"><input type="hidden" name="version" value="{profile_revision(profile)}">
+    <label>Profile name<input name="name" required maxlength="60" value="{esc(profile.get("name", ""))}" placeholder="e.g. Coding"></label>
+    <div class="selection">{rows}</div>
+    <div class="row"><a href="{("/profiles/" + uid) if uid else "/"}">Cancel</a>
+    <span class="count"></span><button class="primary">Save profile</button></div></form>"""
+
+
+def trash_list(trash: dict, token: str) -> str:
+    rows = ""
+    for uid, item in sorted(trash.items(), key=lambda p: p[1]["date"], reverse=True):
+        topic = esc(item["topic"])
+        label = "Topic" if item["kind"] == "topic" else "Memory"
+        text = (
+            item["content"]
+            if item["kind"] == "topic"
+            else next(iter_facts(item["content"])).text
+        )
+        rows += f"""<div class="discard"><small>{label} · {topic} · {esc(item["date"][:10])}</small>
+        <p>{esc(text)}</p><form class="actions" action="/restore" method="post">{token}
+        <input type="hidden" name="uid" value="{uid}"><button>{icon("undo")}Restore</button>
+        <button formaction="/purge" data-purge>Delete forever</button></form></div>"""
+    return rows or '<p class="empty">Trash is empty.</p>'
+
+
+def render(
+    store: PortableStore,
+    csrf: str,
+    path: str,
+    params: dict[str, list[str]],
+    semantic: SemanticSearch | None = None,
+) -> str:
     names = {info.slug: info.topic for info in store.list_topics()}
+    library = store.library()
+    profiles = library["profiles"]
+    pins = set(library["pins"])
     search = path == "/search"
     slug = path.split("/")[-1] if path.startswith("/topic/") else ""
     query = params.get("q", [""])[0].strip() if search else ""
+    related = semantic is not None and params.get("related") == ["1"]
     name = names.get(slug, slug or "General")
-    title = "Search results" if search else name if slug else "Your memories"
     token = f"<input type='hidden' name='csrf_token' value='{csrf}'>"
     if slug:
         token += '<input type="hidden" name="scoped" value="1">'
-    contents = {key: store.read(key) or "" for key in names if not slug or key == slug}
-    entries = render_entries(contents, names, query) if not search or query else ""
-    notice = NOTICES.get(params.get("notice", [""])[0], "")
+    contents = {
+        key: store.read(key) or ""
+        for key in names
+        if path != "/trash" and (not slug or key == slug)
+    }
+    active = slug or ("" if path == "/" else path)
     body = (
-        sidebar(names, slug or ("/search" if search else ""), query) + '<div class="page">' + toolbar()
+        sidebar(names, active, query, profiles, semantic is not None, related)
+        + '<div class="page">'
+        + toolbar()
     )
-    heading = f"<h1>{esc(title)}</h1>"
-    if search:
-        heading += f'<p>Results for “{esc(query)}” · <a href="/">Clear search</a></p>'
+    title = "Your memories"
+    intro = "<p>Keep the details that matter across AI conversations.</p>"
+    main = ""
+    members = None
+    scores = None
+    heading = "Recent memories"
+    if path == "/trash":
+        title = "Trash"
+        intro = (
+            "<p>Deleted notes stay in this folder until you delete them forever.</p>"
+        )
+        main = trash_list(library["trash"], token)
+    elif path == "/pinned":
+        title = "Pinned"
+        intro = "<p>Your go-to memories, ready to reuse.</p>"
+        members = pins
+        heading = "Pinned memories"
+    elif path.startswith("/profiles/"):
+        uid = path.split("/")[2]
+        if uid == "new":
+            uid = ""
+        elif uid not in profiles:
+            return error_page("This profile no longer exists.")
+        profile = profiles.get(uid, {})
+        if not uid or path.endswith("/edit"):
+            title = "Edit profile" if uid else "New profile"
+            intro = "<p>Pick memories from any topic to reuse together.</p>"
+            main = profile_form(token, uid, profile, names, contents)
+        else:
+            title = profile["name"]
+            members = set(profile["members"])
+            heading = "Profile memories"
+            intro = f"""<div class="actions"><a href="{path}/edit">{icon("edit")}Edit profile</a>
+            {control("trash", "Remove profile", 'data-open="drop-profile"')}</div>"""
+            body += dialog(
+                "drop-profile",
+                "Remove profile?",
+                f"""<form action="/profile/delete" method="post">
+            {token}<input type="hidden" name="uid" value="{uid}">
+            <input type="hidden" name="version" value="{profile_revision(profile)}">
+            <p>Only this selection will be removed. Your memories will stay in their topics.</p>
+            <button class="danger">Remove profile</button></form>""",
+            )
+    elif search:
+        title = "Search results"
+        intro = f'<p>Results for “{esc(query)}” · <a href="/">Clear search</a></p>'
+        heading = "Matches"
+        if related and semantic:
+            scores = semantic.rank(
+                query,
+                {
+                    reference(s, f.text): f.text
+                    for s, c in contents.items()
+                    for f in iter_facts(c)
+                },
+            )
+            heading = "Related memories"
     elif slug:
+        title = name
         if slug in contents:
-            heading += (
+            intro = (
                 f'<div class="actions"><button data-open="markdown">{icon("file")}Edit Markdown</button>'
                 + control("edit", "Rename topic", 'data-open="rename"')
                 + control("trash", "Delete topic", 'data-open="delete"')
@@ -280,19 +515,50 @@ def render(store: PortableStore, csrf: str, path: str, params: dict[str, list[st
             )
             body += topic_dialogs(slug, name, contents[slug], token)
         else:
-            heading += "<p>No memories yet. Save one to create this topic.</p>"
-    else:
-        heading += "<p>Keep the details that matter across AI conversations.</p>"
-    body += f'<main><div class="hero">{heading}</div>{composer(token, name)}'
-    if entries:
-        body += f"""<section><div class="row list-head"><h2>{"Matches" if search else "Recent memories"}</h2>
+            intro = "<p>Save a memory to create this topic.</p>"
+    if not main:
+        if path == "/" or slug:
+            main += composer(token, name)
+        entries = (
+            render_entries(contents, names, query, pins, members, scores)
+            if not search or query
+            else ""
+        )
+        if entries:
+            if (
+                path == "/"
+                and sum(1 for c in contents.values() for _ in iter_facts(c)) == 1
+            ):
+                main += '<p class="guide next">Next, choose <strong>Copy context</strong> to review your note and paste it into a chat.</p>'
+            main += f"""<section><div class="row list-head"><h2>{heading}</h2>
             <button data-open="context">{icon("copy")}Copy context</button></div>{entries}</section>"""
-    elif search:
-        message = "No matches. Try a different word or topic." if query else "Enter a search term."
-        body += f'<p class="empty">{message} <button id="retry">Search again</button></p>'
-    elif not slug:
-        body += examples()
-    elif slug in contents:
-        body += '<p class="empty">No memories yet. Add one above or open the Markdown file.</p>'
-    body += f'</main></div>{dialogs(store, names, token)}<div id="toast" role="status">{notice}</div>'
+        elif search:
+            message = (
+                "No matches. Try a different word or topic."
+                if query
+                else "Enter a search term."
+            )
+            main += f'<p class="empty">{message} <button id="retry">Search again</button></p>'
+        elif path == "/":
+            main += examples()
+        elif path == "/pinned":
+            main = '<p class="empty">Select the pin beside a memory to keep it here. <a href="/">See all memories</a></p>'
+        elif members is not None:
+            main = '<p class="empty">No matching memories. Edit this profile to choose new ones.</p>'
+        else:
+            main += '<p class="empty">No memories yet. Add one above or open the Markdown file.</p>'
+    body += (
+        f'<main><div class="hero"><h1>{esc(title)}</h1>{intro}</div>{main}</main></div>'
+    )
+    code = params.get("notice", [""])[0]
+    notice = NOTICES.get(code, "")
+    count = params.get("count", [""])[0]
+    if code == "imported" and re.fullmatch(r"[0-9]{1,3}", count):
+        notice += f" {count} " + ("memory" if count == "1" else "memories")
+    undo = params.get("undo", [""])[0]
+    if code in ("removed", "deleted") and undo in library["trash"]:
+        notice += f'<form action="/restore" method="post">{token}<input type="hidden" name="uid" value="{undo}"><button>Undo</button></form>'
+    body += (
+        dialogs(store, names, token) + f'<div id="toast" role="status">{notice}</div>'
+    )
     return layout(title, body)
