@@ -1,6 +1,8 @@
 from tempfile import TemporaryDirectory
 from threading import Thread
+
 from playwright.sync_api import sync_playwright
+
 from jottermem.portable.app import serve
 
 
@@ -97,16 +99,19 @@ def run(page, url):
     assert not errors, errors
 
 
-with sync_playwright() as pw, TemporaryDirectory(dir=".") as tmp:
-    with serve(tmp, port=0, open_browser=False) as server:
-        Thread(target=server.serve_forever, daemon=True).start()
-        b = pw.chromium.launch(channel="chromium")
-        pg = b.new_page(
-            viewport={"width": 1100, "height": 830},
-            permissions=["clipboard-read", "clipboard-write"],
-        )
-        try:
-            run(pg, f"http://127.0.0.1:{server.server_port}/")
-        finally:
-            b.close()
-            server.shutdown()
+with (
+    sync_playwright() as pw,
+    TemporaryDirectory() as tmp,
+    serve(tmp, port=0, open_browser=False) as server,
+):
+    Thread(target=server.serve_forever, daemon=True).start()
+    b = pw.chromium.launch(channel="chromium")
+    pg = b.new_page(
+        viewport={"width": 1100, "height": 830},
+        permissions=["clipboard-read", "clipboard-write"],
+    )
+    try:
+        run(pg, f"http://127.0.0.1:{server.server_port}/")
+    finally:
+        b.close()
+        server.shutdown()

@@ -2,11 +2,11 @@
 
 > Local Markdown notes for AI chats and a separate SQLite memory library for Python. The editor and library require Python 3.9+ and use the standard library by default.
 
-Install with `python -m pip install --upgrade jottermem`. Launch with `python -m jottermem`. Use **Copy context** to review and paste a topic or search result into any chat. The editor does not automatically connect to a chat.
+Install with `python -m pip install --upgrade jottermem`. Launch with `python -m jottermem`. Use **Copy context** to review and paste a profile, topic or selected search results into any chat. The editor does not automatically connect to a chat.
 
 ## Choose a store
 
-- The editor and `jottermem-portable-mcp` share a Markdown folder. The default is `~/jottermem`. Choose a folder with `JOTTERMEM_PORTABLE_PATH` or the editor’s `--path` option. MCP tools are `list_memory`, `search_memory`, `read_memory` and `write_memory`.
+- The editor and `jottermem-portable-mcp` share a Markdown folder. The default is `~/jottermem`. Choose a folder with `JOTTERMEM_PORTABLE_PATH` or the editor’s `--path` option. MCP tools are `list_memory`, `search_memory`, `read_memory` and `write_memory`. Use `jottermem-setup --read-only --topics learning,work` to omit writes and scope the portable MCP server. Profiles only affect manual sharing. Optional local semantic search uses `jottermem[sentence-transformers]` and `python -m jottermem --semantic`.
 - The Python `Memory` API and `jottermem-mcp` use SQLite. Configure this server with `JOTTERMEM_DB_PATH` and `JOTTERMEM_NAMESPACE`. Tools are `remember`, `recall`, `forget` and `list_memories`. Use a stable key to supersede an old value. Default retrieval is lexical.
 
 ## Guides

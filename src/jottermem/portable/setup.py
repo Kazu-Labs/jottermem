@@ -20,6 +20,8 @@ from pathlib import Path
 from .access import Access
 from .store import PortableStore
 
+DEFAULT_ACCESS = Access()
+
 
 def _prompt(question: str, default: str | None = None) -> str:
     suffix = f" [{default}]" if default else ""
@@ -70,7 +72,7 @@ def _looks_drive_synced(path: Path) -> bool:
     return any(marker in part for part in resolved.parts for marker in markers)
 
 
-def _mcp_config_snippet(store_path: Path, access: Access = Access()) -> dict:
+def _mcp_config_snippet(store_path: Path, access: Access = DEFAULT_ACCESS) -> dict:
     return {
         "mcpServers": {
             "jottermem": {
@@ -84,7 +86,9 @@ def _mcp_config_snippet(store_path: Path, access: Access = Access()) -> dict:
     }
 
 
-def _connect_markdown(store_path: Path, backend: str, access: Access = Access()) -> str:
+def _connect_markdown(
+    store_path: Path, backend: str, access: Access = DEFAULT_ACCESS
+) -> str:
     command = _resolve_command("jottermem-portable-mcp")
     flags = "".join(
         f" --env {k}={shlex.quote(v)}" for k, v in access.variables().items()
@@ -150,7 +154,7 @@ def _connect_markdown(store_path: Path, backend: str, access: Access = Access())
 
 
 def _write_connect_files(
-    store: PortableStore, backend: str, access: Access = Access()
+    store: PortableStore, backend: str, access: Access = DEFAULT_ACCESS
 ) -> Path:
     connect_dir = store.root / "connect"
     connect_dir.mkdir(exist_ok=True)
@@ -215,7 +219,10 @@ def _choose_path(backend: str) -> Path:
 
 
 def run_wizard(
-    *, backend: str | None = None, path: str | None = None, access: Access = Access()
+    *,
+    backend: str | None = None,
+    path: str | None = None,
+    access: Access = DEFAULT_ACCESS,
 ) -> Path:
     print("jottermem setup")
     print("================\n")

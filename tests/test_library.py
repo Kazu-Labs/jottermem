@@ -132,7 +132,7 @@ def test_rank_by_meaning_and_keyword_fallback(store):
     params = {"q": ["commute"], "related": ["1"]}
     assert "By train" not in render(store, "token", "/search", params)
     page = render(store, "token", "/search", params, SemanticSearch(embed))
-    assert "By train" in page and "Python" not in page
+    assert "<p>By train</p>" in page and "<p>Python</p>" not in page
 
 
 def test_scoped_setup(tmp_path):

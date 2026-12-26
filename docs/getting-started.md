@@ -2,6 +2,19 @@
 
 The [quickstart](../README.md#open-the-editor) works if you already manage your Python packages. The steps below keep Jottermem in its own environment and work without administrator access.
 
+## Desktop downloads
+
+Choose a [v0.3.0 release download](https://github.com/Kazu-Labs/jottermem/releases/tag/v0.3.0). Extract the entire archive to a new folder and keep its contents together.
+
+| System | Archive | Open |
+| --- | --- | --- |
+| macOS on Apple silicon | `Jottermem-macos-arm64.zip` | Jottermem.app |
+| macOS on Intel | `Jottermem-macos-x86_64.zip` | Jottermem.app |
+| Windows x64 | `Jottermem-windows-x86_64.zip` | Jottermem.exe |
+| Linux x64, built on Ubuntu 24.04 | `Jottermem-linux-x86_64.tar.gz` | Jottermem inside the extracted directory |
+
+The launcher opens your default browser. Reopen it from **Open editor**. **Quit** stops the local server. Keep notes outside the application directory so you can replace the application safely. These beta builds have no publisher signature or Apple notarization. If your operating system blocks them, use the Python installation below. Optional MCP and semantic search integrations need a separate Python installation.
+
 ## Install in a private environment
 
 Install a current [Python 3](https://www.python.org/downloads/) first. Choose the instructions for your system. You can run them from any folder.
@@ -30,9 +43,32 @@ If Windows can find `python` but not `py`, use `python` on the first line. These
 
 - **Save** one detail at a time. Click the folder button to choose a topic or enter a new one. The new topic appears after you save the first memory. Use **Ctrl+Enter** or **⌘+Enter** to save.
 - **Find** a memory with **/**. Search matches words or parts of words in memories and topic names. A matching topic name can bring up the entire topic. Review the preview before sharing.
-- **Edit** with the pencil beside an individual memory. To rename the topic, open it and use the pencil by **Edit Markdown**. Deletion is permanent.
+- **Edit** with the pencil beside an individual memory. To rename the topic, open it and use the pencil by **Edit Markdown**. Pin a memory to find it again in **Pinned**.
 - **Edit a file** with **Edit Markdown**. Use one line per memory starting with `- `. Keep existing timestamps if you want to preserve dates. Refresh the page after changes from a text editor or assistant.
 - **Change appearance** with the monitor, sun or moon at the top. The monitor follows your system. On a narrow screen, the top-left button opens the sidebar.
+
+### Reuse a selection
+
+In **Copy context**, check the memories to include. The token estimate uses roughly four characters per token and can vary by model and language. **Save as profile** remembers the selection. You can also click **+** beside **Profiles** to select across topics. Deleting a profile leaves the original notes in place.
+
+Editing one memory in the editor updates its profiles. If you edit the clipboard preview, only the copy changes. **Reset preview** discards those edits and re-enables selection and saving. After changing bullets in raw Markdown, review pins and profiles. The editor recognizes notes by topic and text, so changed text may need to be selected again.
+
+### Import and recover
+
+Choose **Import memories**. Paste one note per line or select a UTF-8 text or Markdown file up to 256 KB. Review the destination and check the lines you want. The importer skips Markdown headings, removes bullet markers and Jottermem timestamps, and skips duplicates within the topic. Import up to 500 notes at once, each up to 10,000 characters.
+
+Use **Undo** after deleting a memory or topic, or restore it later in **Trash**. Restoring a single memory appends it to its original topic. If a deleted topic’s name has been reused, rename the new topic before restoring. Trash is plain text in `index.json`. **Delete forever** removes the recovery copy. Direct Markdown edits and external file deletions bypass Trash. Keep backups.
+
+### Search by meaning
+
+Keyword search works out of the box. For local semantic search, install the optional model tools in a Python environment with Python 3.11 or 3.12.
+
+```sh
+python -m pip install --upgrade "jottermem[sentence-transformers]"
+python -m jottermem --semantic
+```
+
+The first run downloads a model from Hugging Face and can take several minutes. To supply a local model, run `python -m jottermem --semantic "/path/to/model"`. Check **Search by meaning** under the search box and try “commute” to find “I ride my bike to work”. The model processes your query and notes on this computer and ranks up to 20 matches. Embeddings are recomputed on each search. Large folders may be slow.
 
 ### Pick a folder
 
@@ -58,7 +94,7 @@ A synced folder can send your files to a cloud provider. Avoid editing the same 
 | --- | --- |
 | `python` is missing | Check `python3 --version` on macOS/Linux or `py --version` on Windows. Use that command consistently. |
 | `externally-managed-environment` | Follow the private environment steps above. On Debian or Ubuntu, install the distribution’s `python3-venv` package if prompted. |
-| `No module named jottermem` or missing launcher | Run `python -m pip show jottermem` with the interpreter you use to launch. Upgrade to 0.2.0 or later in that environment. |
+| `No module named jottermem` or missing launcher | Run `python -m pip show jottermem` with the interpreter you use to launch. Upgrade to 0.3.0 or later in that environment. |
 | Browser stays closed | Run `python -m jottermem --no-browser`, leave the terminal open and visit the printed address on the same computer. Enable JavaScript for editing controls. |
 | Port in use | Check whether the editor is already running. Otherwise try `python -m jottermem --port 8766`. |
 | Memories seem to be missing | Compare **Local folder** with your original path. Check that you opened the Markdown folder and that it still contains `index.json`. A SQLite database won’t appear in this editor. |

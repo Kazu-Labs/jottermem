@@ -7,9 +7,9 @@ import re
 from html import escape as esc
 
 from .format import iter_facts, slugify
-from .setup import _mcp_config_snippet
 from .library import profile_revision, reference
 from .semantic import SemanticSearch
+from .setup import _mcp_config_snippet
 from .store import PortableStore, revision
 
 NOTICES = {
@@ -334,8 +334,10 @@ def dialogs(store: PortableStore, names: dict[str, str], token: str) -> str:
         (
             "edit",
             "Edit memory",
-            '<textarea name="text" aria-label="Memory" rows="4" required autofocus></textarea>'
-            '<button class="primary">Save changes</button>',
+            (
+                '<textarea name="text" aria-label="Memory" rows="4" required autofocus></textarea>'
+                '<button class="primary">Save changes</button>'
+            ),
         ),
         (
             "remove",

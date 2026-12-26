@@ -4,22 +4,24 @@
 [![CI](https://github.com/Kazu-Labs/jottermem/actions/workflows/ci.yml/badge.svg)](https://github.com/Kazu-Labs/jottermem/actions/workflows/ci.yml)
 [Public beta](https://github.com/Kazu-Labs/jottermem/releases/latest) · [Apache 2.0](https://github.com/Kazu-Labs/jottermem/blob/main/LICENSE)
 
-**Save the details you keep retyping into AI chats.** Jottermem keeps preferences and project notes in Markdown files on your computer. Choose what to copy into ChatGPT, Claude or any other chat. The editor runs locally without an account, API key or third-party Python packages.
+**Save the details you keep retyping into AI chats.** Jottermem keeps preferences and project notes in Markdown files on your computer. Pick the details a chat needs, save that selection as a profile and reuse it in ChatGPT, Claude, Gemini or any other assistant. No account or API key required.
 
-[Open the editor](#open-the-editor) · [Connect an assistant](#connect-an-assistant) · [Use Python](#add-memory-to-a-python-app) · [Get help](#get-help)
+[Download the interactive demo](https://github.com/Kazu-Labs/jottermem/releases/download/v0.3.0/Jottermem-demo.html) · [Open the editor](#open-the-editor) · [Connect an assistant](#connect-an-assistant) · [Use Python](#add-memory-to-a-python-app) · [Get help](#get-help)
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/docs/editor-dark.png">
-  <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/docs/editor-light.png">
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/docs/demo-dark.gif">
-  <img alt="Jottermem demo showing how to save a Python learning preference, preview the Learning topic and copy it to the clipboard." src="https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/docs/demo-light.gif">
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Kazu-Labs/jottermem/v0.3.0/docs/editor-dark.png">
+  <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/Kazu-Labs/jottermem/v0.3.0/docs/editor-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Kazu-Labs/jottermem/v0.3.0/docs/demo-dark.gif">
+  <img alt="Jottermem demo showing how to select two memories, save a Python tutor profile and copy its context." src="https://raw.githubusercontent.com/Kazu-Labs/jottermem/v0.3.0/docs/demo-light.gif">
 </picture>
 
-In the [18-second demo (MP4)](https://github.com/Kazu-Labs/jottermem/raw/refs/heads/main/docs/jottermem-demo.mp4), **Copy context** puts only the open **Learning** topic on the clipboard. The travel note stays private.
+The [22-second video](https://github.com/Kazu-Labs/jottermem/raw/refs/tags/v0.3.0/docs/jottermem-demo.mp4) shows how to build a **Python tutor** profile from two topics. The travel note stays private. To try it yourself, open the downloaded [demo HTML file](https://github.com/Kazu-Labs/jottermem/releases/download/v0.3.0/Jottermem-demo.html) in your browser. It uses sample notes and resets on reload.
 
 ## Open the editor
 
-Install [Python](https://www.python.org/downloads/) if needed. The editor supports Python 3.9+. We recommend 3.11 or newer, especially for assistant integrations.
+**Desktop beta** · [Download for macOS, Windows or Linux](https://github.com/Kazu-Labs/jottermem/releases/tag/v0.3.0). Extract the archive and open Jottermem. The launcher opens your browser and runs the editor locally. Close the launcher to stop it. These builds include Python and are unsigned. If your system blocks them, use the Python instructions below.
+
+**Python** · The editor requires Python 3.9+ and has no package dependencies. We recommend [Python 3.11 or newer](https://www.python.org/downloads/) for assistant integrations.
 
 In a terminal with Python available, run these two commands. No Git clone is needed.
 
@@ -34,13 +36,15 @@ Your browser opens the editor. Leave the terminal running. Press **Ctrl+C** in t
 
 ### Try it in a chat
 
-1. Type **I’m learning Python. Show a small example before explaining the theory.** Choose **General** or create a topic called **Learning**, then click **Save memory**.
-2. Open the topic or press **/** and search for **learning**. Click **Copy context** to preview the matching memories. Remove anything you want to keep private, then click **Copy to clipboard**.
-3. Paste the text into a new chat and add **How does a Python dictionary work?** You’ve given the assistant your preferences without retyping them. Editing the preview leaves the original memories intact.
+1. Save **I’m learning Python** under **Learning**. Save **Show an example before explaining the theory** under **Preferences**. You can also use **Import memories** to review a Markdown file or pasted notes.
+2. In **All memories**, click **Copy context**. Check the two notes, look over the preview and choose **Save as profile**. Name it **Python tutor**.
+3. In the profile, choose **Copy context → Copy to clipboard**. Paste into any chat and ask **How does a Python dictionary work?** Next time, open **Python tutor** in the sidebar.
+
+Pin frequently used notes, press **/** to search or open **Trash** to restore a deletion. [See editing, import and optional local semantic search](https://github.com/Kazu-Labs/jottermem/blob/main/docs/getting-started.md#manage-your-memories).
 
 ### Where your memories live
 
-Click **Local folder** to see the path. By default, Jottermem uses `~/jottermem` in your home directory. Back up the whole folder, including `index.json`. Use a dedicated folder outside any Git checkout.
+Click **Local folder** to see the path. By default, Jottermem uses `~/jottermem` in your home directory. Back up the whole folder, including `index.json`, which holds profiles, pins and deleted items until you permanently remove them from Trash. Use a dedicated folder outside any Git checkout.
 
 The files are plain text. Anyone with file access can read them. The editor makes no requests to AI providers. Pasting into a chat, enabling folder sync or connecting an assistant can share data with other services.
 
@@ -48,14 +52,16 @@ The files are plain text. Anyone with file access can read them. The editor make
 
 ## Connect an assistant
 
-**Copy context** works with any chat. To let a trusted assistant read and write your Markdown folder directly, use a client that supports local [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) servers.
+**Copy context** works with any chat. The optional [Chrome and Edge extension](https://github.com/Kazu-Labs/jottermem/blob/main/docs/assistants.md#browser-extension) saves reviewed snapshots in your browser and inserts one into a ChatGPT, Claude or Gemini draft when you click **Insert**.
+
+For direct folder access, use a trusted client that supports local [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) servers.
 
 ```sh
 python -m pip install --upgrade "jottermem[mcp]"
 jottermem-setup
 ```
 
-Choose the same folder shown in the editor. The wizard writes client configuration files in `connect/`. Follow the [client setup and connection check](https://github.com/Kazu-Labs/jottermem/blob/main/docs/assistants.md) to finish. Installing the package alone doesn’t connect a chat.
+Choose the same folder shown in the editor. By default, the server can read and write all topics. Use `jottermem-setup --read-only --topics learning,preferences` to limit access, or select **Connect AI → Read only → Limit topics** in the editor. The wizard writes client configuration files in `connect/`. Follow the [client setup and connection check](https://github.com/Kazu-Labs/jottermem/blob/main/docs/assistants.md) to finish. Installing the package alone doesn’t connect a chat.
 
 ## Add memory to a Python app
 

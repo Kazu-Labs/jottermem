@@ -37,3 +37,16 @@ Use a branch and a pull request against `main`. Include the reason for the chang
 ## Maintainer release checklist
 
 Update both `pyproject.toml` and `src/jottermem/__init__.py`. Check installation instructions, screenshots and links in the README, which also becomes the next release’s PyPI description. Build and test a wheel outside the checkout. After CI passes and the PR is merged, publishing a matching GitHub Release triggers [PyPI Trusted Publishing](.github/workflows/publish.yml). Verify the published version in a fresh environment.
+
+The desktop workflow unpacks each archive, starts its native controller and checks the loopback editor before attaching downloads and checksums. Include the standalone `docs/index.html` as `Jottermem-demo.html` and a ZIP of the contents of `extension/` as `Jottermem-extension.zip` with each release. Keep the extension manifest version and README asset URLs in sync with the release tag.
+
+To run the browser checks on Linux, install Playwright and Chromium in your development environment.
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python scripts/check_editor.py
+python scripts/check_browser.py
+```
+
+The browser tests use temporary data and local chat fixtures. The separate semantic check downloads the default model and verifies retrieval with fictional notes.

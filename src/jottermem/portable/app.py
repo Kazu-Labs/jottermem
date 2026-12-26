@@ -13,11 +13,11 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlparse
 
 from .format import single_line, slugify
-from .mcp_server import DEFAULT_PATH, PATH_ENV
 from .library import parse_import
+from .mcp_server import DEFAULT_PATH, PATH_ENV
 from .semantic import SemanticSearch
 from .store import PortableStore, StaleTopic
-from .views import error_page, render, import_preview
+from .views import error_page, import_preview, render
 
 DEFAULT_PORT = 8765
 

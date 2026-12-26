@@ -19,8 +19,8 @@ import os
 from typing import TYPE_CHECKING, Any
 
 from .access import READ_ONLY, TOPICS, Access
-from .store import PortableStore
 from .format import slugify
+from .store import PortableStore
 
 if TYPE_CHECKING:
     from mcp.server.mcpserver import MCPServer
@@ -46,9 +46,8 @@ def _default_store() -> PortableStore:
     return PortableStore(path)
 
 
-def create_server(store: PortableStore | None = None) -> "MCPServer":
+def create_server(store: PortableStore | None = None) -> MCPServer:
     from mcp.server.mcpserver import MCPServer
-
     from mcp.server.mcpserver.exceptions import ToolError
 
     access = Access.parse(os.environ.get(READ_ONLY, "0"), os.environ.get(TOPICS))

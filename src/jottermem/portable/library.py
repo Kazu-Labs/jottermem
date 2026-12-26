@@ -30,6 +30,7 @@ def validate_library(index: dict) -> None:
         return (
             value.get("kind") in {"memory", "topic"}
             and all(isinstance(value.get(k), str) for k in ("topic", "content", "date"))
+            and (value["kind"] != "memory" or len(fact_texts(value["content"])) == 1)
             and strings(value.get("pins"))
             and isinstance(value.get("profiles"), dict)
             and all(strings(items) for items in value["profiles"].values())

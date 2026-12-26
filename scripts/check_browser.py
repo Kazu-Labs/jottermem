@@ -1,7 +1,8 @@
+from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
+
 from playwright.sync_api import sync_playwright
-from hashlib import sha256
 
 root = Path(__file__).resolve().parents[1]
 ext = str(root / "extension")
@@ -87,6 +88,6 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
         '<main><h1>Tutor</h1><dialog open id="context"><textarea>Reviewed</textarea></dialog></main>'
     )
     p.add_script_tag(content=code)
-    assert p.evaluate("loadPreview()") == dict(name="Tutor", text="Reviewed")
+    assert p.evaluate("loadPreview()") == {"name": "Tutor", "text": "Reviewed"}
     assert not errors, errors
     c.close()

@@ -6,14 +6,6 @@ from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4
 
-from .library import (
-    archive,
-    profile_revision,
-    reference,
-    update_references,
-    validate_library,
-)
-
 from .files import folder_lock, replace_text
 from .format import (
     INDEX_FILENAME,
@@ -24,6 +16,13 @@ from .format import (
     now,
     single_line,
     slugify,
+)
+from .library import (
+    archive,
+    profile_revision,
+    reference,
+    update_references,
+    validate_library,
 )
 
 
