@@ -1,6 +1,6 @@
 import { privacy, destinations } from "./workspace.mjs";
 import { source, project } from "./insights.mjs";
-import { insertDraft, loadPreview } from "./draft.js";
+import { loadPreview } from "./draft.js";
 import { localOrigin, permission } from "./editor.mjs";
 import { sites } from "./memory.mjs";
 import { request, $, status, syncLabel } from "./ui.mjs";
@@ -27,7 +27,9 @@ async function start() {
     field.rows = field.classList.contains("summary") ? 10 : 4;
     $("review").querySelector("strong").textContent = candidate?.binding
       ? "Review summary"
-      : "Remember this?";
+      : candidate?.selection
+        ? "Save this highlight?"
+        : "Remember this?";
     $("review").querySelector("p").textContent = candidate?.binding
       ? "Edit to keep a fixed copy, or save as shown for ongoing updates."
       : "Edit below before saving, or ignore this suggestion.";
@@ -140,6 +142,12 @@ async function start() {
     }
   };
   if (onChat) {
+    $("panel").hidden = false;
+    $("panel").onclick = () =>
+      chrome.sidePanel
+        .open({ tabId: tab.id })
+        .then(() => window.close())
+        .catch(() => status("Open Jottermem from the browser side panel."));
     const mode = modes[origin];
     $("site").hidden = false;
     $("site").firstElementChild.textContent =
@@ -269,11 +277,12 @@ async function start() {
   }
   $("insert").onclick = async () => {
     if (!field.value.trim()) return status("Choose some context first.");
-    status(
-      (await run(insertDraft, origin, field.value))
-        ? "Added to the draft. Review before sending."
-        : "Couldn’t find an editable chat box. Use Copy and paste manually.",
-    );
+    try {
+      await call("insert", { url: tab.url, text: field.value, ids: editing ? [editing.id] : [] });
+      status("Added to the draft. Review before sending.");
+    } catch (e) {
+      status(e.message);
+    }
   };
 }
 start().catch((e) => status("Couldn’t open memories. " + e.message));

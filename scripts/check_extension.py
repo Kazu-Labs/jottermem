@@ -170,4 +170,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     from check_onboarding import check_onboarding
 
     check_onboarding(b, route, base)
+    from check_panel import check_panel
+
+    check_panel(b, route, base)
     b.close()

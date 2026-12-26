@@ -60,6 +60,9 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
             )
     assert welcome, "First installation did not open Home"
     welcome.wait_for_selector("#welcome")
+    options = welcome.evaluate("chrome.sidePanel.getOptions({})")
+    assert options["enabled"] and options["path"] == "panel.html"
+    assert welcome.evaluate("typeof chrome.contextMenus.create === 'function'")
     assert welcome.is_disabled("#enable")
     welcome.click('a[href="#manual"]')
     welcome.click("#save-first")

@@ -11,8 +11,8 @@
 <main>
 <section id="home" hidden>
   <section id="welcome" hidden>
-    <h1>Pick up a chat in another assistant</h1>
-    <p class="lead">Keep notes in this browser. Choose what goes into each new draft.</p>
+    <h1>Switch AI. <em>Keep your context.</em></h1>
+    <p class="lead">Choose which details to bring into ChatGPT, Claude and Gemini.</p>
     <form id="onboard" class="card">
       <h2>Which assistants do you use?</h2>
       <p id="choice-hint">Choose two to move between chats, or start with one.</p>
@@ -48,7 +48,18 @@
     <div id="feature"></div>
     <div id="projects"></div>
     <div id="recent"></div>
+    <section id="connections">
+      <div class="row"><h3>Connected assistants</h3><a href="settings.html">Manage</a></div>
+      <div id="assistant-list"></div>
+      <div class="row"><a href="#history">Draft history</a><button id="hour" class="quiet">Pause for one hour</button></div>
+      <p id="resume-time" hidden></p>
+    </section>
   </div>
+</section>
+<section id="history" hidden>
+  <div class="row"><h1>Draft history</h1><button id="erase-history">Clear history</button></div>
+  <p class="lead">The last 20 drafts Jottermem inserted in this browser session. A site can read its draft before you send it. Manual pastes aren’t recorded.</p>
+  <div id="entries"></div>
 </section>
 <section id="memories" hidden>
   <div class="row"><h1>Memories</h1><button id="new" class="primary">+ New memory</button></div>
@@ -56,6 +67,7 @@
     <input id="search" type="search" aria-label="Search memories" placeholder="Search projects, topics and saved text…" autocomplete="off">
     <select id="filter" aria-label="Filter by source"><option value="">All sources</option><option>ChatGPT</option><option>Claude</option><option>Gemini</option><option>Notes</option></select>
   </div>
+  <a href="#history">View draft history →</a>
   <div id="conflicts"></div>
   <div id="results"></div>
 </section>

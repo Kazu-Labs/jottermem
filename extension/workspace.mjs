@@ -92,6 +92,7 @@ export function destinations(container, note, modes, from, report = status, same
             type: "handoff",
             destination: origin,
             recap: note.recap,
+            lines: note.lines,
             id: note.id,
             writer: note.writer,
             version: note.version,

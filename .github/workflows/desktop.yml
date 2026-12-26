@@ -44,8 +44,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Package the standalone demo and extension
+        env:
+          CHROME_ID: ${{ vars.JOTTERMEM_CHROME_ID }}
+          EDGE_ID: ${{ vars.JOTTERMEM_EDGE_ID }}
         run: |
-          python3 scripts/build_extension.py
+          python3 scripts/build_extension.py --chrome-id "$CHROME_ID" --edge-id "$EDGE_ID"
           unzip -t dist/Jottermem-extension.zip
       - uses: actions/upload-artifact@v4
         with:

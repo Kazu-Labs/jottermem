@@ -84,3 +84,5 @@ body:has(#continue:not([hidden])) #related:not([hidden]) ~ label textarea.summar
 #review p { overflow-wrap:anywhere }
 #previous { margin-top:10px; overflow-wrap:anywhere; font-size:13px }
 #previous summary { cursor:pointer; color:var(--accent); margin-bottom:6px }
+
+footer { flex-wrap:wrap }

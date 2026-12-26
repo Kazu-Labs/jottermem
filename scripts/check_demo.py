@@ -1,7 +1,9 @@
 """Exercise the standalone demo in Chromium, with no external requests."""
 
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
+from build_extension import build_extension
 from playwright.sync_api import Page
 
 demo = Path(__file__).resolve().parents[1] / "docs/index.html"
@@ -219,6 +221,36 @@ def check_demo(page: Page):
     assert edit.evaluate(
         "el => el.selectionEnd - el.selectionStart === el.value.length"
     )
+    # Test the distribution links without visiting either store.
+    with TemporaryDirectory() as tmp:
+        output = Path(tmp)
+        chrome_id, edge_id = "a" * 32, "b" * 32
+        for chrome, edge in ((chrome_id, ""), ("", edge_id), (chrome_id, edge_id)):
+            build_extension(output, chrome, edge)
+            page.unroute(url)
+            page.route(
+                url, lambda route: route.fulfill(path=output / "Jottermem-demo.html")
+            )
+            page.goto(url)
+            click(".get")
+            for site, identifier, base in (
+                ("edge", edge, "https://microsoftedge.microsoft.com/addons/detail/"),
+                ("chrome", chrome, "https://chromewebstore.google.com/detail/"),
+            ):
+                click(f"#{site}-guide")
+                assert loc("#store").is_visible() == bool(identifier)
+                assert loc("#unpacked").is_hidden() == bool(identifier)
+                assert loc("#install .setup").is_hidden() == bool(identifier)
+                if identifier:
+                    assert loc("#store").get_attribute("href") == base + identifier
+                else:
+                    assert loc("#store").get_attribute("href") is None
+        try:
+            build_extension(output, "../invalid")
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Invalid store ID accepted")
     assert not external, external
     assert not errors, errors
     print("Demo checks passed in both themes")

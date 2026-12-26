@@ -38,6 +38,8 @@ Use a branch and a pull request against `main`. Include the reason for the chang
 
 For just the browser extension, run `python scripts/build_extension.py`. It writes `dist/Jottermem-extension.zip` with the manifest at the archive root and `dist/Jottermem-demo.html` with that same ZIP embedded. Use the built HTML for standalone distribution. In Chrome or Edge, extract the ZIP and load the extracted directory. Keep the unpacked path stable when upgrading.
 
+After a store listing is approved and public, pass its 32-letter item ID with `--chrome-id` or `--edge-id` to the demo builder. The release workflow reads the corresponding repository variables `JOTTERMEM_CHROME_ID` and `JOTTERMEM_EDGE_ID`. Each unconfigured browser keeps the unpacked installation guide. Verify both choices with `python scripts/check_demo.py` and check the public listings before distribution.
+
 For the editor and extension together, build the wheel with `python -m build`, then run `python scripts/build_preview.py dist/jottermem-0.5.0a1-py3-none-any.whl dist/Jottermem-0.5-Preview.zip` from this checkout. Use the matching wheel version. Extract the archive before opening **Start here.html**.
 
 ## Maintainer release checklist
@@ -62,7 +64,7 @@ The browser tests use temporary data and local chat fixtures. The separate seman
 For the browser extension, use Node 22+ and the Playwright environment above.
 
 ```sh
-node --test scripts/memory.test.mjs
+node --test scripts/*.test.mjs
 python scripts/check_capture.py
 python scripts/check_extension.py
 python scripts/check_browser.py

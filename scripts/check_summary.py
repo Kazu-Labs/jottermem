@@ -101,7 +101,7 @@ def check_summary(browser, route, base):
       window.sent = false;
       for (const event of ["submit", "keydown"]) document.addEventListener(event, () => sent=true);
       chrome.scripting.executeScript = async ({func, args}) => {
-        const run = new Function("location", "return (" + func.toString() + ")")({origin:"https://claude.ai"});
+        const run = new Function("location", "return (" + func.toString() + ")")(new URL(window.editorURL));
         return [{result: run(...args)}];
       };
     }""")

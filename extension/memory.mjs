@@ -28,6 +28,27 @@ export const canonical = (text) =>
     .trim()
     .replace(/[.!]+$/, "");
 
+// Keep the user's wording. Only equate unqualified answer-length requests.
+// A one-off instruction ("for this answer") must not change a lasting preference.
+export function answerLength(text) {
+  if (/[\r\n]/.test(text)) return "";
+  const clean = text
+    .toLowerCase()
+    .trim()
+    .replace(/[.!?]+$/, "")
+    .replace(/\s+/g, " ");
+  const m = clean.match(
+    /^(?:i (?:now )?prefer (short|brief|concise|long|detailed|in-depth) (?:answers|responses|replies)|(?:(?:could|can|would) you |please )?(?:keep (?:it|(?:the |your )?(?:answers|responses|replies)) |be (?:more )?)(short|brief|concise|detailed))(?:(?:,? please)|(?: (?:going forward|from now on)))?$/,
+  );
+  const value = m?.[1] || m?.[2];
+  return value ? (/short|brief|concise/.test(value) ? "short" : "long") : "";
+}
+
+export function equivalent(a, b) {
+  const length = answerLength(a);
+  return canonical(a) === canonical(b) || (!!length && length === answerLength(b));
+}
+
 export function extract(message) {
   if (
     typeof message !== "string" ||
@@ -39,9 +60,16 @@ export function extract(message) {
   const notes = [];
   for (let sentence of message.split(/(?<=[.!?])\s+|[\n\r]+/)) {
     sentence = sentence.trim().replace(/^(?:please )?remember (?:that )?/i, "");
-    if (sentence.length < 9 || sentence.length > 200 || sentence.includes("?")) continue;
+    if (sentence.length < 9 || sentence.length > 200) continue;
+    if (answerLength(sentence) && !/^i /i.test(sentence)) {
+      if (!notes.some((n) => equivalent(n.text, sentence)))
+        notes.push({ name: "Preferences", text: sentence, inferred: true });
+      if (notes.length === 3) break;
+      continue;
+    }
+    if (sentence.includes("?")) continue;
     const match = patterns.find(([, rule]) => rule.test(sentence.replaceAll("’", "'")));
-    if (!match || notes.some((n) => canonical(n.text) === canonical(sentence))) continue;
+    if (!match || notes.some((n) => equivalent(n.text, sentence))) continue;
     notes.push({ name: match[0], text: sentence });
     if (notes.length === 3) break;
   }

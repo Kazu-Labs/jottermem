@@ -12,7 +12,7 @@
 
 **Start in ChatGPT. Pick up in Claude.** Open [docs/index.html](docs/index.html) locally in a browser. On GitHub, use **Download raw file** first. Choose which details from a sample Kyoto trip to carry over. Toggle **Budget** to see exactly what changes in the draft, then choose **See sample reply**. The conversation is simulated in your tab. No account, installation or chat access is needed.
 
-**Try your own notes** opens a blank profile. Copy the result into a chat or save a Markdown file before reloading. To work with real conversations, [set up the v0.5 extension preview](#connect-an-assistant). The v0.3.1 downloads cover manual notes only.
+**Try your own notes** opens a blank profile. Copy the result into a chat or save a Markdown file before reloading. To work with real conversations, [set up the v0.8 extension preview](#connect-an-assistant). The v0.3.1 downloads cover manual notes only.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Kazu-Labs/jottermem/v0.3.1/docs/editor-dark.png">
@@ -64,7 +64,7 @@ The files are plain text. Anyone with file access can read them. The editor make
 
 **Copy context** works with any chat. The [desktop browser extension](https://github.com/Kazu-Labs/jottermem/blob/main/docs/assistants.md#browser-extension) can insert a saved memory into a ChatGPT, Claude or Gemini draft when you choose.
 
-### Your AI memory, everywhere · v0.5 preview
+### Switch AI. Keep your context. · v0.8 preview
 
 **Start in ChatGPT and pick up in Claude.** The preview works entirely in desktop Chrome or Edge. No Python, terminal or API key is needed for the extension. The published v0.3.1 downloads above support manual snapshots only.
 
@@ -73,6 +73,10 @@ The files are plain text. Anyone with file access can read them. The editor make
 3. Review the saved text. Choose **Continue in Claude** to open it in a new draft, or **Copy draft** to paste it yourself. Jottermem never presses Send.
 
 **Want to continue a real project?** Enable **Summarize conversations** during setup or **Summaries** for ChatGPT in Settings. Try “I’m building Wander. We chose Next.js. We finished the map. Should we add offline mode?” Open the extension and choose **Save summary**. On Home, use **Choose details** to leave anything private out of the next draft.
+
+**Already in Claude?** Type “Continue Wander” in a connected chat. Open the Jottermem button to review the match. Use **Choose details** to leave out lines, then **Add context here** or **Dismiss**. The website can read text as soon as it enters the draft.
+
+**Just one detail?** Highlight text in ChatGPT, Claude or Gemini, right-click and choose **Remember with Jottermem**. Edit the selection before saving. The side panel also lets you [pause a conversation, undo a save or forget linked notes](docs/assistants.md#in-the-chat).
 
 **Switching back?** Once a project has two saved conversations, choose **Build recap** on Home. Pick decisions and progress from both assistants. Check the draft preview before choosing where to continue.
 

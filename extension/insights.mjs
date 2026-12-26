@@ -1,3 +1,4 @@
+import { answerLength } from "./memory.mjs";
 // All indexes are derived on device. A group is a view, never a merged record.
 export const fold = (value) =>
   value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
@@ -67,20 +68,17 @@ const facts = [
   ["Location", /^i (?:(?:now )?live in|(?:just )?moved to) (.+)/i],
   ["Name", /^(?:my name is |i go by )(?:now )?(.+)/i],
   ["Preferred language", /^my preferred language is (?:now )?(.+)/i],
-  [
-    "Answer length",
-    /^i (?:now )?prefer (short|brief|concise|long|detailed|in-depth) (?:answers|responses|replies)$/i,
-  ],
 ];
 function fact(text) {
+  const length = answerLength(text);
+  if (length) return { label: "Answer length", value: length };
   if (/[\n?]/.test(text)) return;
   for (const [label, rule] of facts) {
     const m = fold(text)
       .replace(/[.!]+$/, "")
       .match(rule);
     if (!m) continue;
-    const value = label === "Answer length" ? (/short|brief|concise/.test(m[1]) ? "short" : "long") : m[1];
-    return { label, value };
+    return { label, value: m[1] };
   }
 }
 export function conflicts(item, notes) {

@@ -35,7 +35,7 @@ const listener = evt(),
   site = "https://chatgpt.com";
 const send = (data, url, origin) =>
   new Promise((res) => listener.emit(data, { url, id: "test", frameId: 0, tab: { id: 2 }, origin }, res));
-window.chat = (data, origin = site) => send(data, origin + "/chat", origin);
+window.chat = (data, origin = site) => send(data, window.editorURL?.startsWith(origin) ? window.editorURL : origin + "/chat", origin);
 window.showDirectoryPicker = () => navigator.storage.getDirectory();
 window.chrome = {
   storage: { local: area("disk"), session: area("session"), onChanged: changed },
@@ -47,9 +47,14 @@ window.chrome = {
     sendMessage: (data) => send(data, location.href, location.origin),
     openOptionsPage: () => {},
   },
-  alarms: { get: async () => true, onAlarm: evt() },
+  contextMenus:{onClicked:evt(),create:()=>{}},
+  sidePanel:{open:async()=>{window.panelOpened=true}},
+  alarms: { clear:async()=>true, create:async(name,options)=>{window.alarm={name,...options}}, get: async () => true, onAlarm: evt() },
   tabs: {
     query: async (args) => (args.active ? [{ id: 2, url: window.editorURL || site }] : []),
+    get: async (id)=>({id,url:window.editorURL || site,active:true}),
+    sendMessage:async()=>{},
+    onActivated:evt(),
     onRemoved: evt(),
     onUpdated: evt(),
   },

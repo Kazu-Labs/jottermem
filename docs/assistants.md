@@ -8,7 +8,7 @@ This works with ChatGPT, Claude and other chats. You can stop here if you don’
 
 ## Browser extension
 
-The **v0.5 preview** runs in desktop Chrome or Edge 127+ without Python or an account with Jottermem. The published v0.3.1 packages support manual snapshots only. [How the extension handles your data](extension-privacy.md)
+The **v0.8 preview** runs in desktop Chrome or Edge 127+ without Python or an account with Jottermem. The published v0.3.1 packages support manual snapshots only. [How the extension handles your data](extension-privacy.md)
 
 ### Install and try it
 
@@ -20,6 +20,21 @@ The **v0.5 preview** runs in desktop Chrome or Edge 127+ without Python or an ac
 **Already installed?** Back up your notes. Replace the files in the original extension folder, click **Reload** on the extensions page and refresh open chats. Changing the folder path can create a separate browser library.
 
 **Try capturing from a chat.** Before saving your first memory, expand **Try saving from ChatGPT instead** on Home. Copy the example, open ChatGPT and send it. In **Ask first** mode, open Jottermem in that tab and review the suggestion. If a reply changes the suggestion while you’re editing, choose **Review update**. Check **Your previous edits** before saving. Those edits last only in the open popup. For project handoffs, see [Conversation summaries](#conversation-summaries).
+
+### In the chat
+
+Open the Jottermem button on a connected chat to review suggestions in the browser side panel. To save a specific excerpt, highlight up to 5,000 characters and right-click **Remember with Jottermem**. This also works as a manual action on supported sites without ongoing site access. Check the text, edit it and choose **Save memory**. If a chat summary changes while you edit it, choose **Review changes** to compare the new text with **Your previous edits**.
+
+Try “Keep it brief, please.” Indirect requests still need review with Auto-save on. Jottermem can recognize equivalent preferences and ask you to resolve contradictory ones. Local matching is approximate.
+
+Type a saved project name in a connected chat to look for a match. Use **Choose details** to select lines and check the exact preview. The panel flags notes last changed on this browser more than 90 days ago. **Add context here** appends to your current draft. **Continue in** opens a new draft in another connected assistant. **Dismiss** hides matches for the current draft. The site can read inserted text before you send it.
+
+Open **Privacy & activity** in the panel.
+
+- **Pause this conversation** leaves other chats active. **Pause all sites for one hour** resumes when the browser handles the timer or restarts after the hour. You can resume earlier.
+- **Undo last save** is available while the last saved version is unchanged in this browser session. It removes a new note or restores the previous version.
+- **Forget this conversation** shows the linked memories first. **Confirm and forget** removes those notes, clears pending suggestions and pauses this chat. Deletions propagate to connected libraries. It cannot retract drafts, delete the chat on the assistant’s site or identify every manually copied note. Check **Memories** for older or unlinked copies.
+- **View draft history** shows the last 20 successful insertions in this browser session, including destination, time and exact text. It excludes clipboard copies and cannot tell whether you sent a message. Use **Clear history** to erase the list.
 
 ### Find, correct or pause
 

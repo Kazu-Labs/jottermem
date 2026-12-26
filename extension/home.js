@@ -4,7 +4,9 @@ import { groups, headline, source, search, conflicts, project } from "./insights
 import { navigation, destinations, el, button } from "./workspace.mjs";
 import { $, request, status } from "./ui.mjs";
 
-let notes = [],
+let paused,
+  resumeAt,
+  notes = [],
   modes = {},
   touched = {},
   selected,
@@ -272,8 +274,7 @@ function starter() {
     sites[origin] +
     ". " +
     (modes[origin] === "review"
-      ? "Open Jottermem from the browser’s Extensions menu and choose " +
-        (summary ? "Save summary." : "Save memory.")
+      ? "Open Jottermem in the chat and choose " + (summary ? "Save summary." : "Save memory.")
       : "Matching details save automatically.") +
     " Return here to try a new draft.";
   $("open-chat").textContent = "Open " + sites[origin];
@@ -350,6 +351,26 @@ function renderHome() {
   $("welcome").hidden = !first;
   $("resume").hidden = first;
   if (first) return;
+  $("assistant-list").replaceChildren();
+  for (const [origin, mode] of Object.entries(modes)) {
+    const block = el("div");
+    block.append(
+      el("strong", sites[origin]),
+      el(
+        "span",
+        paused
+          ? "Paused"
+          : (mode === "review" ? "Ask first" : "Auto-save") + (summaries[origin] ? " · Summaries" : ""),
+        "meta",
+      ),
+    );
+    $("assistant-list").append(block);
+  }
+  if (!Object.keys(modes).length)
+    $("assistant-list").append(el("p", "Manual notes only. No sites connected."));
+  $("hour").hidden = !!paused || !Object.keys(modes).length;
+  $("resume-time").hidden = !paused || !resumeAt;
+  if (resumeAt) $("resume-time").textContent = "Resumes at " + new Date(resumeAt).toLocaleTimeString();
   const all = groups(notes);
   const current = all.find((g) => g.key === selected) || all[0];
   const projects = $("projects"),
@@ -358,7 +379,7 @@ function renderHome() {
   recent.replaceChildren();
   $("feature").replaceChildren();
   $("starter").hidden = true;
-  $("home-title").textContent = "Pick up where you left off";
+  $("home-title").textContent = "Continue working";
   if (current) {
     $("lead").textContent = "Review your saved conversation before starting a new draft.";
     feature(
@@ -390,7 +411,7 @@ function renderHome() {
     return;
   }
   const row = el("div", null, "row");
-  row.append(el("h3", current ? "Recent memories" : "Other memories"), link("View all", "#memories"));
+  row.append(el("h3", "Your memories"), link("View all", "#memories"));
   recent.append(
     row,
     ...notes
@@ -398,21 +419,57 @@ function renderHome() {
       .slice(0, 5)
       .map((n) => noteRow(n)),
   );
-  if (recent.childElementCount === 1) recent.replaceChildren(button("+ New memory", () => edit(), "quiet"));
+  if (recent.childElementCount === 1) recent.append(button("+ New memory", () => edit(), "quiet"));
 }
+async function renderHistory() {
+  const { shares = [] } = await chrome.storage.session.get("shares");
+  $("erase-history").disabled = !shares.length;
+  $("entries").replaceChildren();
+  if (!shares.length) $("entries").append(el("p", "No drafts recorded this session."));
+  for (const entry of shares) {
+    const details = el("details", null, "card");
+    details.append(
+      el("summary", entry.site + " · " + new Date(entry.at).toLocaleString()),
+      el("div", entry.text, "saved-text"),
+    );
+    $("entries").append(details);
+  }
+}
+$("erase-history").onclick = async () => {
+  try {
+    await request({ type: "clearShares" });
+    await renderHistory();
+    status("Cleared local history. Existing drafts are unchanged.");
+  } catch (e) {
+    status(e.message);
+  }
+};
+$("hour").onclick = async () => {
+  try {
+    await request({ type: "pause", paused: true, hour: true });
+    status("Capture paused for one hour.");
+  } catch (e) {
+    status(e.message);
+  }
+};
 function render() {
-  const memories = location.hash === "#memories";
-  document.title = "Jottermem · " + (memories ? "Memories" : "Home");
-  $("home").hidden = memories;
-  $("memories").hidden = !memories;
-  if (memories) renderMemories();
+  const page = location.hash === "#history" ? "history" : location.hash === "#memories" ? "memories" : "home";
+  document.title = "Jottermem · " + { home: "Home", memories: "Memories", history: "Draft history" }[page];
+  for (const item of ["home", "history", "memories"]) $(item).hidden = page !== item;
+  if (page === "history") renderHistory().catch((e) => status(e.message));
+  else if (page === "memories") renderMemories();
   else renderHome();
 }
 async function refresh() {
   const data = await request({ type: "list" });
   notes = data.notes;
   touched = data.touched;
-  ({ modes = {}, summaries = {} } = await chrome.storage.local.get(["modes", "summaries"]));
+  ({
+    modes = {},
+    summaries = {},
+    paused,
+    resumeAt,
+  } = await chrome.storage.local.get(["modes", "summaries", "paused", "resumeAt"]));
   render();
 }
 function onboard() {
@@ -436,7 +493,7 @@ function onboard() {
     $("enable").disabled = true;
     try {
       await connect(origins, $("auto").checked, $("summarize").checked);
-      status("Connected. Pin Jottermem in your browser toolbar.");
+      status("Connected. Look for the Jottermem button in your chat.");
     } catch (error) {
       status(error.message);
     } finally {
@@ -475,8 +532,11 @@ window.addEventListener("hashchange", () => {
 });
 let last = "";
 chrome.storage.onChanged.addListener((changes) => {
-  if (changes.snapshots || changes.modes || changes.summaries) {
+  if (changes.shares && !$("history").hidden) renderHistory().catch((e) => status(e.message));
+  if (changes.snapshots || changes.modes || changes.summaries || changes.paused || changes.resumeAt) {
     const next = JSON.stringify([
+      changes.paused?.newValue,
+      changes.resumeAt?.newValue,
       changes.snapshots?.newValue,
       changes.modes?.newValue,
       changes.summaries?.newValue,
