@@ -1,72 +1,55 @@
-name: Desktop builds
-
-# One-time release recovery. Use only artifacts that passed on the exact v0.3.0 tree.
+name: Check published v0.3.0
 on: workflow_dispatch
-
 permissions:
   contents: read
-  actions: read
-
 jobs:
-  recover:
+  verify:
     runs-on: ubuntu-24.04
-    permissions:
-      actions: read
-      contents: write
+    timeout-minutes: 5
     steps:
-      - name: Verify release and tested commit
+      - name: Check all release downloads and checksums
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          test "$GITHUB_REPOSITORY" = Kazu-Labs/jottermem
-          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/51884191866")
-          echo "$run" | jq -e '.conclusion == "success" and .path == ".github/workflows/desktop.yml" and .head_repository.full_name == "Kazu-Labs/jottermem" and .head_sha == "3b95e4d4e6f7328c4503f38f86c12fbc283969fa"'
-          for commit in v0.3.0 3b95e4d4e6f7328c4503f38f86c12fbc283969fa; do
-            test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$commit" --jq .commit.tree.sha)" = 0996f80622c3fc79f99f2ff0c9f0f57a3e974398
-          done
-      - uses: actions/download-artifact@v4
-        with:
-          run-id: 51884191866
-          github-token: ${{ github.token }}
-          pattern: desktop-*
-          merge-multiple: true
-          path: downloads
-      - name: Publish the checked downloads without overwriting any existing assets
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          cd downloads
-          files=(Jottermem-{demo.html,extension.zip,linux-x86_64.tar.gz,windows-x86_64.zip,macos-universal2.zip})
-          for file in "${files[@]}"; do
-            test -s "$file"
-            test ! -L "$file"
-          done
-          sha256sum "${files[@]}" > SHA256SUMS
-          test "$(gh release view v0.3.0 --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets | length')" = 0
-          gh release upload v0.3.0 --repo "$GITHUB_REPOSITORY" "${files[@]}" SHA256SUMS
-          cd ..
-          gh release download v0.3.0 --repo "$GITHUB_REPOSITORY" -D verify
-          cd verify
-          cmp SHA256SUMS ../downloads/SHA256SUMS
+          gh release download v0.3.0 --repo "$GITHUB_REPOSITORY"
           sha256sum --check SHA256SUMS
-  demo:
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Check the animation served by the PyPI image proxy against the release
+          unzip -t Jottermem-extension.zip
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright && python -m playwright install chromium
+      - name: Check GIF playback on PyPI in Chromium
         run: |
           python - <<'PY'
-          from html.parser import HTMLParser
-          from urllib.request import urlopen
-          class Images(HTMLParser):
-              def handle_starttag(self, name, attrs):
-                  data = dict(attrs)
-                  if name == 'img' and 'Jottermem demo' in data.get('alt', ''):
-                      self.src = data['src']
-          page = Images()
-          page.feed(urlopen('https://pypi.org/project/jottermem/0.3.0/', timeout=20).read().decode())
-          assert page.src.startswith('https://pypi-camo.freetls.fastly.net/')
-          gif = urlopen(page.src, timeout=30).read()
-          assert gif == urlopen('https://raw.githubusercontent.com/Kazu-Labs/jottermem/v0.3.0/docs/demo-light.gif', timeout=30).read()
+          from playwright.sync_api import sync_playwright
+          import sys
+          with sync_playwright() as pw:
+              browser = pw.chromium.launch()
+              page = browser.new_page(viewport=dict(width=1360, height=1100))
+              page.set_default_timeout(15000)
+              def report(response):
+                  if "camo." in response.url or response.request.resource_type=="document":
+                      print(f'::notice::{response.url[:50]} {response.status} {response.headers.get("content-type","")}')
+              page.on('response',report)
+              try:
+                  page.goto("https://pypi.org/project/jottermem/0.3.0/", wait_until="domcontentloaded")
+                  print("::notice::Title",page.title())
+                  image=page.locator("img[alt^='Jottermem demo']").first
+                  image.wait_for(state="attached")
+                  image.scroll_into_view_if_needed()
+                  image.evaluate("img=>img.decode()")
+                  dim=image.evaluate("img=>[img.naturalWidth,img.naturalHeight]")
+                  print("::notice::Dimensions",dim)
+                  assert dim == [1040,768],dim
+                  samples=set()
+                  for i in range(7):
+                      samples.add(image.screenshot())
+                      page.wait_for_timeout(750)
+                  print("::notice::Different frames",len(samples))
+                  assert len(samples)>=3
+              except Exception as exc:
+                  print("::error::",str(exc).splitlines()[0],page.title(),page.locator("body").inner_text()[:120].replace("\n"," "))
+                  sys.exit(1)
+              finally:
+                  browser.close()
           PY
