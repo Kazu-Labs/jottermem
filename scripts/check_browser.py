@@ -2,6 +2,7 @@ from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from check_demo import check_demo
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
@@ -21,22 +22,8 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     p = c.new_page()
     errors = []
     p.on("pageerror", lambda e: errors.append(str(e)))
-    p.goto((root / "docs/index.html").as_uri())
-    for theme, w in [("light", 1120), ("dark", 345)]:
-        p.emulate_media(color_scheme=theme)
-        p.set_viewport_size({"width": w, "height": 800})
-        assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
-        assert "Travel" not in p.input_value("textarea")
-        p.locator("label").last.click()
-        assert "Travel" in p.input_value("textarea")
-        p.fill("#note", "<b>Check</b>")
-        p.click("form button")
-        assert "<b>Check</b>" in p.input_value("textarea")
-        assert p.locator("b").count() == 0
-        p.click("#copy")
-        print(p.inner_text("small[role=status]"))
-        p.click("#reset")
-    print("website", errors)
+    check_demo(p)
+    p.context.clear_permissions()
     # Chromium derives the unpacked extension ID from its absolute path on Linux.
     identifier = "".join(
         chr(97 + int(n, 16)) for n in sha256(ext.encode()).hexdigest()[:32]

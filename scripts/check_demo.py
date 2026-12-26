@@ -1,0 +1,135 @@
+"""Exercise the standalone demo in Chromium, with no external requests."""
+
+from pathlib import Path
+
+from playwright.sync_api import Page
+
+demo = Path(__file__).resolve().parents[1] / "docs/index.html"
+
+
+def check_demo(page: Page):
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.set_default_timeout(4500)
+    loc = page.locator
+    click = page.click
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    # Serve the exact standalone file under a secure local origin for clipboard APIs.
+    url = "http://127.0.0.1:3210/"
+    page.route(url, lambda route: route.fulfill(path=demo))
+    page.goto(url)
+    tabs = loc("#profiles button")
+    boxes = loc("#memories input")
+    reply = loc("#reply")
+    edit = loc("#preview textarea")
+
+    for width in (320, 345, 375, 390, 600, 601, 768, 870, 871, 960, 1024, 1280, 1600):
+        page.set_viewport_size({"width": width, "height": 720})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (
+            width
+        )
+        assert page.evaluate(
+            "document.querySelector('#profiles').scrollWidth <= document.querySelector('#profiles').clientWidth"
+        ), width
+        assert page.evaluate(
+            "document.querySelector('#copy').getBoundingClientRect().bottom <= innerHeight"
+        ), width
+    for theme, width in (("light", 1120), ("dark", 345)):
+        page.emulate_media(color_scheme=theme, reduced_motion="reduce")
+        page.set_viewport_size({"width": width, "height": 800})
+        page.reload()
+        assert loc("html").get_attribute("data-theme") == theme
+        click("#theme")
+        assert loc("html").get_attribute("data-theme") != theme
+        for index in range(3):
+            tabs.nth(index).click()
+            click("#without")
+            original = reply.inner_text()
+            click("#with")
+            assert reply.inner_text() != original
+            # Every selection must produce an appropriate response and an exact copy.
+            results = set()
+            for n in range(16):
+                # Successive Gray codes change just one checkbox.
+                mask = n ^ (n >> 1)
+                for i in range(4):
+                    boxes.nth(i).set_checked(bool(mask & (1 << i)))
+                results.add(reply.inner_text())
+                assert loc("#copy").is_disabled() == (mask == 0)
+                if mask == 0:
+                    assert reply.inner_text() == original
+                    continue
+                click("#copy")
+                expected = "\n".join(
+                    "- " + value
+                    for value in loc(".memory label:has(:checked)").all_text_contents()
+                )
+                assert page.evaluate("navigator.clipboard.readText()") == expected
+            assert len(results) == 16
+
+        tabs.first.click()
+        click("#find")
+        page.fill("#filter input", "photo")
+        assert loc(".memory:visible").count() == 1
+        page.keyboard.press("Escape")
+        assert loc(".memory:visible").count() == 4
+        click("#add")
+        page.fill("#note", "<b>Custom</b>")
+        page.keyboard.press("Enter")
+        assert loc(".memory b").count() == 0
+        click("#review")
+        assert "<b>Custom</b>" in edit.input_value()
+        edit.fill("Only this")
+        page.keyboard.press("Escape")
+        boxes.first.focus()
+        page.keyboard.press("Space")
+        assert loc("#confirm").is_visible()
+        page.keyboard.press("Escape")
+        tabs.nth(1).click()
+        tabs.first.click()
+        click("#copy")
+        assert page.evaluate("navigator.clipboard.readText()") == "Only this"
+        boxes.first.click()
+        click("#continue")
+        click("#review")
+        assert "Only this" not in edit.input_value()
+        page.keyboard.press("Escape")
+
+        tabs.last.click()
+        assert loc("#copy").is_disabled()
+        click("#fill")
+        assert "5K" in loc(".paper").inner_text()
+        loc("#mine input").first.fill("My own goal")
+        tabs.first.click()
+        tabs.last.click()
+        click("#copy")
+        copied = page.evaluate("navigator.clipboard.readText()")
+        assert "My own goal" in copied and "Kyoto" not in copied
+        assert copied == loc(".paper").inner_text()
+        click("#reset")
+        click("#continue")
+        assert boxes.count() == 4
+        assert loc(".memory input:checked").count() == 3
+        tabs.last.click()
+        assert loc("#copy").is_disabled()
+
+    page.reload()
+    page.evaluate("Object.defineProperty(navigator,'clipboard',{value:undefined})")
+    click("#copy")
+    assert loc("#fallback").is_visible()
+    assert edit.evaluate(
+        "el => el.selectionEnd - el.selectionStart === el.value.length"
+    )
+    assert not errors, errors
+    print("Demo checks passed in both themes")
+
+
+if __name__ == "__main__":
+    import shutil
+
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+        check_demo(browser.new_page())
+        browser.close()
