@@ -91,6 +91,7 @@ export function destinations(container, note, modes, from, report = status) {
           await request({
             type: "handoff",
             destination: origin,
+            recap: note.recap,
             id: note.id,
             writer: note.writer,
             version: note.version,

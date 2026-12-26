@@ -78,6 +78,38 @@ def check_workspace(browser, route, base, shots=None):
     p.wait_for_selector("#feature select")
     p.select_option("#feature select", index=1)
     capture("home")
+    p.click("text=Build recap")
+    p.wait_for_selector("#recap[open]")
+    assert "Next.js" in p.inner_text("#draft-preview")
+    assert "test on a train" in p.inner_text("#draft-preview")
+    assert "Should we" not in p.inner_text("#draft-preview")
+    p.get_by_label("Progress — We finished the map.", exact=False).uncheck()
+    preview = p.inner_text("#draft-preview")
+    assert "finished the map" not in preview and "Pacific" not in preview
+    capture("recap")
+    p.evaluate("""() => {
+      document.body.insertAdjacentHTML("beforeend",'<textarea id="prompt-textarea"></textarea>');
+      chrome.tabs.create=async ({url})=>{window.opened=url;return {id:5}};
+      chrome.tabs.get=async()=>({active:true,status:"complete",url:window.opened});
+      chrome.scripting.executeScript=async ({func,args})=>{
+        const run=new Function("location","return ("+func.toString()+")")(new URL(opened));
+        return [{result:run(...args)}];
+      };
+    }""")
+    p.locator("#recap-actions").get_by_text("Continue in ChatGPT").click()
+    p.wait_for_selector("text=Added to a new ChatGPT draft", state="attached")
+    assert p.input_value("#prompt-textarea").strip() == preview
+    p.evaluate("document.querySelector('#prompt-textarea').remove()")
+    say(preview, thread="e")
+    assert len(library()) == 4
+    p.emulate_media(color_scheme="dark")
+    capture("recap-dark")
+    p.set_viewport_size({"width": 360, "height": 720})
+    assert p.evaluate(
+        "document.querySelector('#recap').scrollWidth<=document.querySelector('#recap').clientWidth"
+    )
+    p.click("#close-recap")
+    p.set_viewport_size({"width": 1080, "height": 880})
     p.emulate_media(color_scheme="dark")
     capture("dark")
     p.set_viewport_size({"width": 360, "height": 780})

@@ -1,3 +1,4 @@
+import { recapOptions, composeRecap } from "./recap.mjs";
 import { sites } from "./memory.mjs";
 import { groups, headline, source, search, conflicts, project } from "./insights.mjs";
 import { navigation, destinations, el, button } from "./workspace.mjs";
@@ -129,6 +130,46 @@ function renderMemories() {
     );
 }
 
+function reviewRecap(group) {
+  const dialog = $("recap");
+  const details = $("details");
+  const actions = $("recap-actions");
+  const choices = recapOptions(group.notes);
+  const report = (text) => ($("recap-status").textContent = text);
+  function preview() {
+    const recap = choices.filter((c) => c.checked).map((c) => c.ref);
+    $("total").textContent = recap.length + " of " + choices.length + " selected";
+    actions.replaceChildren();
+    $("draft-preview").textContent = "";
+    try {
+      $("draft-preview").textContent = composeRecap(recap, group.notes);
+      destinations(actions, { recap }, modes, "", report);
+      report("Only this draft goes to the selected assistant. You send it.");
+    } catch (e) {
+      report(e.message);
+    }
+  }
+  details.replaceChildren(
+    ...choices.map((choice) => {
+      const label = el("label");
+      const input = el("input");
+      input.type = "checkbox";
+      input.checked = choice.checked;
+      input.onchange = () => {
+        choice.checked = input.checked;
+        preview();
+      };
+      label.append(input, el("span", choice.line), el("span", choice.site, "meta"));
+      return label;
+    }),
+  );
+  $("close-recap").onclick = () => dialog.close();
+  preview();
+  dialog.showModal();
+  dialog.scrollTop = 0;
+  details.scrollTop = 0;
+}
+
 function feature(group, note = group.notes[0]) {
   const card = el("article", null, "card");
   const row = el("div", null, "row");
@@ -136,6 +177,14 @@ function feature(group, note = group.notes[0]) {
     el("span", group.notes.length > 1 ? group.notes.length + " conversations" : meta(note), "meta"),
     button("Edit", () => edit(note), "quiet"),
   );
+  if (group.notes.length > 1 && Object.keys(modes).length && recapOptions(group.notes).length) {
+    const controls = el("div", null, "row");
+    controls.append(
+      button("Build recap", () => reviewRecap(group), "quiet recap-link"),
+      row.lastChild,
+    );
+    row.append(controls);
+  }
   card.append(row, el("h2", group.title));
   if (group.notes.length > 1) {
     const select = el("select");
