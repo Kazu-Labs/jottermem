@@ -8,14 +8,23 @@ This works with ChatGPT, Claude and other chats. You can stop here if you don’
 
 ## Browser extension
 
-The **0.4.0 extension preview** adds optional capture, suggestions and encrypted device sync. It runs on desktop Chrome and Edge 127+ without the local editor or an API key. The published v0.3.1 ZIP supports manual snapshots only.
+The **unified preview** connects the local Markdown editor with the Chrome or Edge extension on desktop (127+). Both components must come from this preview. The published v0.3.1 packages support manual snapshots only.
 
 ### Install and try it
 
-1. Use the `extension/` directory from this checkout or extract the preview ZIP into a permanent folder. In `chrome://extensions` or `edge://extensions`, enable **Developer mode**, choose **Load unpacked** and select the directory containing `manifest.json`. Pin Jottermem in the toolbar. To update an unpacked install, keep the same path and click **Reload** on the extension card.
-2. Open Jottermem → **Settings**. Choose **Ask first** for ChatGPT and Claude and allow each requested site. Gemini works the same way. Permissions and capture choices are separate on each device.
-3. In a new ChatGPT chat, send a fictional example such as “I’m learning Python. I prefer short examples.” Look for **Remember this?** or a number on the toolbar icon. Open the extension to edit, save or ignore each suggestion.
-4. Open Claude and type “Help me with a Python function.” Pause for a moment and open Jottermem. Choose a related memory and click **Insert**. Review the draft before sending. The site can read inserted text immediately.
+1. Extract the preview to a permanent folder. Start the included editor, or run `python -m jottermem` from an environment with the preview installed. It opens a local page at `http://127.0.0.1` with a port number.
+2. Open `chrome://extensions` or `edge://extensions`, enable **Developer mode**, choose **Load unpacked** and select the `extension` folder. Pin Jottermem. If you installed the earlier unpacked preview, update its files in the same location and click **Reload** to keep your browser data.
+3. In the local editor tab, open the Jottermem extension. Choose **Connect library** and allow local access. This merges **all saved notes in both directions**. If you use device sync, editor notes also join your encrypted sync folder. Back up your Markdown and `index.json` before connecting.
+4. In the extension’s **Settings**, choose **Ask first** or **Auto-save** for ChatGPT. Approve site access. Repeat for Claude or Gemini if desired.
+5. Send a test message like “I’m learning Python.” In **Ask first** mode, open the extension when prompted and save the suggestion. Look for it under **Learning** in the editor. Type “Help with a Python function” in another enabled chat, open the extension and choose **Insert** to use the note.
+
+### One library
+
+The extension works while the editor is closed. Run the editor again and open its tab to catch up automatically. The extension checks on saves, when opened and roughly every minute while your browser runs. Reload the editor if the **Library updated** prompt appears. A non-empty draft is never refreshed automatically.
+
+The extension’s topic field maps to a Markdown topic. Saved bullets, edits and deletions travel both ways. Multi-line snapshots appear as a single bullet in Markdown. Unrelated prose stays in the file. Pins, profiles and Trash stay in your editor. A browser deletion of an existing Markdown memory goes to Trash. Restoring it creates a new synced memory. Raw Markdown replacements can appear as a removal and a new memory. The Python SQLite library remains independent.
+
+**Disconnect** in extension settings stops syncing the local library. To revoke all browser links at the editor, choose **Local folder → Disconnect all browsers**. Existing copies remain on each side, including any devices already syncing. If you want to switch libraries, disconnect first. Connecting another folder will merge your existing browser notes into it.
 
 ### What happens automatically
 
@@ -29,7 +38,7 @@ On enabled sites, Jottermem compares draft words and common topics with saved no
 
 Capture checks a send gesture and a matching new user turn. It skips existing history and assistant replies. Short English statements such as “I use TypeScript” are recognized by local rules. Some statements will be missed or misclassified. Filters for likely secrets are imperfect. Keep capture off in sensitive chats. Private browsing is disabled. If a site changes its layout or a send goes undetected, save a note manually in the popup.
 
-Pending suggestions stay in browser session storage for up to about 15 minutes and are cleared on tab close or reload. Drafts are processed in memory. Saved notes are plain text in the local browser profile. The extension sends no text to a model or Jottermem server.
+Pending suggestions stay in browser session storage for up to about 15 minutes and are cleared on tab close or reload. Drafts are processed in memory. Saved notes are plain text in the local browser profile. The extension runs its matching rules locally. Only saved notes go to your connected editor or encrypted folder.
 
 ### Sync computers
 
@@ -38,17 +47,15 @@ Pending suggestions stay in browser session storage for up to about 15 minutes a
 3. Wait for a `jottermem-….jms` file to reach the second computer. Install the preview there, choose **Join another device**, paste the code and select the matching directory. Existing saved memories on both devices will merge.
 4. Save a test note and reopen the extension on the other computer after your provider finishes. Jottermem checks the folder after changes and about once a minute while the browser runs. **Sync now** checks immediately and can restore folder permissions. A successful check confirms local file access. Delivery depends on the provider.
 
-Sync covers all saved extension memories, including older snapshots. Drafts, pending suggestions, site permissions, editor files and the SQLite library stay separate. Each browser writes its own AES-GCM encrypted snapshot with a random nonce. The sync code represents a randomly generated 256-bit key. Device identifiers, file sizes and modification times are visible to the provider. Keep a backup of the code. There is no server recovery.
+Sync includes saved browser memories, older snapshots and notes from connected editors. Connect the editor on each computer where you want local Markdown files. Each device keeps its own drafts, pending suggestions, permissions and profile metadata. Each browser writes its own AES-GCM encrypted snapshot with a random nonce. The sync code represents a randomly generated 256-bit key. Device identifiers, file sizes and modification times are visible to the provider. Keep a backup of the code. There is no server recovery.
 
 Offline changes merge by memory ID. Edits with larger revision counters win. Simultaneous edits at the same revision use a stable device-ID tie break. A removal wins over offline edits to the same ID. Separately created notes can appear twice. Older encrypted copies may remain on disconnected devices or in provider history. **Disconnect** stops syncing on that computer and keeps its local library. To revoke access to future updates, move trusted devices to a fresh folder with a new code.
 
 If the code is wrong or a file is incomplete, sync stops and keeps the local library. Check **Settings**, confirm files are fully downloaded, and retry. Sync snapshots have an 8 MB size limit. Keep backups before changing folders.
 
-### Move notes between the editor and extension
+### Optional manual sharing
 
-Open **Copy context** in the local editor at `http://127.0.0.1`. While the preview is open, open the extension and choose **Load open preview**. Review, name and save it. Alternatively paste text directly into the extension. Use **Copy** for manual sharing.
-
-For the other direction, choose **Export Markdown** and then **Import memories** in the editor. The download is an unencrypted copy. Each extension memory becomes one bullet with line breaks flattened. Names and profile links are not transferred. Changes to either copy stay independent.
+If you prefer separate libraries, skip **Connect library**. Open **Copy context** in the editor and leave the preview open. Choose **Load open preview** in the extension, review the text, choose a topic and save. **Export Markdown** creates an unencrypted file you can review through **Import memories**. No manual transfer is needed when connected.
 
 ## Connect a local MCP client
 

@@ -16,11 +16,16 @@
   <p>Local English patterns look for details like “I prefer short answers.” They can miss private information. Leave capture off for sensitive chats.</p>
 </section>
 <p>While you type, matching memories appear in the extension. Only <b>Insert</b> adds a memory to the site. Jottermem never sends a message.</p>
+<h2>Local library</h2>
+<section class="panel">
+  <p id="editor-info">Open the Jottermem editor on this computer. In that tab, open the extension and choose <b>Connect library</b>.</p>
+  <button id="unlink" hidden>Disconnect library</button>
+</section>
 <h2>Sync devices</h2>
 <p>Use a dedicated folder in Dropbox, Google Drive or another desktop sync service. Keep it available offline on both computers.</p>
 <section class="panel">
   <div id="setup">
-    <p>All saved extension memories sync, including existing snapshots. The files are encrypted. Your code unlocks them, so keep it private.</p>
+    <p>All saved memories sync, including notes from a connected editor. The files are encrypted. Your code unlocks them, so keep it private.</p>
     <div class="actions"><button class="primary" id="create">Choose a new folder</button>
     <button id="join">Join another device</button></div>
     <div id="pair" hidden>
@@ -36,6 +41,6 @@
   <p role="status" aria-live="polite"></p>
 </section>
 <p>Jottermem checks the folder every minute while your browser is running. Your provider controls transfer time. Browser copies stay on each device after disconnecting.</p>
-<p>The local Markdown editor is separate. Use <b>Export Markdown</b> in the extension and <b>Import memories</b> in the editor to transfer a copy.</p>
+
 </main>
 </body></html>

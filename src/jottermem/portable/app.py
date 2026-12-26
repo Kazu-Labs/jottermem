@@ -12,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlparse
 
+from . import bridge
 from .format import single_line, slugify
 from .library import parse_import
 from .mcp_server import DEFAULT_PATH, PATH_ENV
@@ -46,6 +47,8 @@ def make_handler(
     }
 
     class Handler(BaseHTTPRequestHandler):
+        browser_change = secrets.token_hex(16)
+
         server: ThreadingHTTPServer
 
         def log_message(self, format: str, *args: object) -> None:
@@ -59,7 +62,7 @@ def make_handler(
             self.send_header("Content-Type", mime + "; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))
             self.send_header(
-                "Cache-Control", "no-store" if mime == "text/html" else "no-cache"
+                "Cache-Control", "no-cache" if mime in ASSETS.values() else "no-store"
             )
             self.send_header("Referrer-Policy", "no-referrer")
             self.send_header("X-Content-Type-Options", "nosniff")
@@ -92,6 +95,14 @@ def make_handler(
                 parsed = urlparse(self.path)
                 if post:
                     self._post(parsed.path)
+                elif parsed.path == "/extension/status":
+                    state = store._read_index().get("browser", {})
+                    self._json(
+                        {
+                            "identity": state.get("identity"),
+                            "change": Handler.browser_change,
+                        }
+                    )
                 elif parsed.path in assets:
                     self._send(assets[parsed.path], mime=ASSETS[parsed.path])
                 elif parsed.path in {
@@ -106,7 +117,15 @@ def make_handler(
                     parsed.path,
                 ):
                     params = parse_qs(parsed.query)
-                    self._send(render(store, csrf_token, parsed.path, params, semantic))
+                    change = Handler.browser_change
+                    page = render(store, csrf_token, parsed.path, params, semantic)
+                    self._send(
+                        page.replace(
+                            "<head>",
+                            f'<head><meta name="jottermem" content="{change}">',
+                            1,
+                        )
+                    )
                 else:
                     self._send(error_page("Page not found."), 404)
             except StaleTopic as exc:
@@ -127,12 +146,44 @@ def make_handler(
         def do_POST(self) -> None:
             self._dispatch(True)
 
+        def _json(self, data: dict, status: int = 200) -> None:
+            self._send(json.dumps(data, ensure_ascii=False), status, "application/json")
+
+        def _browser(self, path: str, raw: str) -> None:
+            # Browser pages cannot preflight this header. The per-installation
+            # credential and the normal Host check are required independently.
+            origin = self.headers.get("Origin")
+            key = self.headers.get("X-Jottermem-Key", "")
+            if (
+                origin and not re.fullmatch(r"chrome-extension://[a-p]{32}", origin)
+            ) or not re.fullmatch("[a-f0-9]{64}", key):
+                self._json({"error": "Access denied."}, 403)
+                return
+            if path == "/extension/unlink":
+                bridge.unlink(store, key)
+                Handler.browser_change = secrets.token_hex(16)
+                self._json({"ok": True})
+                return
+            try:
+                result = bridge.exchange(store, key, json.loads(raw))
+            except PermissionError:
+                self._json({"error": "Reconnect from the local editor."}, 403)
+            except ValueError as exc:
+                self._json({"error": str(exc)}, 400)
+            else:
+                if result["changed"]:
+                    Handler.browser_change = secrets.token_hex(16)
+                self._json(result)
+
         def _post(self, path: str) -> None:
             length = int(self.headers.get("Content-Length", "0"))
             if not 0 <= length <= 8 * 1024 * 1024:
                 self._send(error_page("Submit a form smaller than 8 MB."), 413)
                 return
             raw = self.rfile.read(length).decode("utf-8")
+            if path in {"/extension/sync", "/extension/unlink"}:
+                self._browser(path, raw)
+                return
             data = parse_qs(raw, keep_blank_values=True, max_num_fields=20000)
             fields = {k: v[0] for k, v in data.items()}
             if not secrets.compare_digest(
@@ -144,6 +195,15 @@ def make_handler(
                 )
                 return
 
+            if path == "/extension/link":
+                self._json(bridge.link(store))
+                Handler.browser_change = secrets.token_hex(16)
+                return
+            if path == "/extension/disconnect":
+                bridge.unlink(store)
+                Handler.browser_change = secrets.token_hex(16)
+                self._redirect("/", "disconnected")
+                return
             uid = fields.get("uid", "")
             if path == "/pin":
                 store.set_pin(fields.get("ref", ""), fields.get("state") == "1")

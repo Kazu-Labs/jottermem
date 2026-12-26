@@ -4,7 +4,7 @@ export const status = (message) => {
 };
 
 export function syncLabel(value) {
-  if (!value) return "Set up sync";
+  if (!value) return "Sync devices";
   if (value.error) return "Sync needs attention";
   return (
     "Folder checked " + new Date(value.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })

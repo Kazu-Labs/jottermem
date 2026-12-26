@@ -56,3 +56,8 @@ body.settings { margin:36px auto 65px; width:min(580px,100% - 40px); font-size:1
 @media (prefers-color-scheme:dark) {
   :root { --line:#484843; --accent:#f29b78; --muted:#b1afa7; --field:#2b2b28; --bg:#21211f; --ink:#f2efe6; --subtle:#353431 }
 }
+#link { padding:12px; background:var(--subtle); border-radius:12px }
+#link p { margin-block:5px 10px }
+#editor-state { text-align:left; white-space:normal; font-size:12px }
+#editor-state:not(.error) { color:var(--accent) }
+body:has(#link:not([hidden])) label, body:has(#link:not([hidden])) > .actions { display:none }

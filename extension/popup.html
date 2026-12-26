@@ -8,6 +8,13 @@
 <header><h1><img src="mark.svg" alt="" width="26">Jottermem</h1>
 <button id="settings" class="quiet">Settings</button></header>
 <div id="site" hidden><span></span><button class="quiet" id="configure">Set up</button></div>
+<section id="link" hidden>
+  <strong>One library for your chats</strong>
+  <p>Merge saved notes with this editor. Changes and deletions go both ways, including to devices you sync.</p>
+  <div class="actions"><button class="primary" id="pair">Connect library</button>
+  <button id="later">Not now</button></div>
+</section>
+<button id="editor-state" class="quiet" hidden></button>
 <button id="load" hidden>Load open preview</button>
 <section id="review" hidden>
   <strong>Remember this?</strong><span id="remaining"></span>
@@ -15,7 +22,7 @@
 </section>
 <section id="related" hidden><strong>Related to your draft</strong><div id="matches"></div></section>
 <label id="library">Memories<select id="snapshots"></select></label>
-<label>Name<input id="name" placeholder="Python tutor" maxlength="60"></label>
+<label>Topic<input id="name" placeholder="Python tutor" maxlength="60"></label>
 <label>Context<textarea id="context" rows="4" placeholder="Paste a note or load an open editor preview…"></textarea></label>
 <div class="actions">
   <button id="save" class="primary">Save</button>
@@ -24,6 +31,6 @@
   <button id="copy">Copy</button>
   <button id="insert" hidden>Insert</button>
 </div>
-<p role="status">Saved in this browser. Set up device sync in Settings.</p>
-<footer><button class="quiet" id="sync">Set up sync</button><button class="quiet" id="export" hidden>Export Markdown</button></footer>
+<p role="status">Open the local editor, then open Jottermem here to connect your library.</p>
+<footer><button class="quiet" id="sync">Sync devices</button><button class="quiet" id="export" hidden>Export Markdown</button></footer>
 </html>

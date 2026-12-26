@@ -38,6 +38,12 @@ async function siteControls() {
 }
 
 async function display() {
+  const { editor, editorStatus } = await chrome.storage.local.get(["editor", "editorStatus"]);
+  $("unlink").hidden = !editor;
+  if (editor)
+    $("editor-info").textContent =
+      editorStatus?.error ||
+      "Connected. Saved notes, edits and deletions sync with your editor. Changes wait here when it’s closed.";
   const config = await connection();
   $("setup").hidden = !!config;
   $("connected").hidden = !config;
@@ -92,6 +98,11 @@ action("copyCode", async () => {
   await navigator.clipboard.writeText(code);
   status("Code copied. Keep it private.");
 });
+action("unlink", async () => {
+  if (!confirm("Stop syncing with the local editor? Existing memories will stay on both sides.")) return;
+  await request({ type: "unlinkEditor" });
+  location.reload();
+});
 action("off", async () => {
   if (
     !confirm(
@@ -103,7 +114,7 @@ action("off", async () => {
   status("Disconnected. Your local memories are still here.");
 });
 chrome.storage.onChanged.addListener((changes) => {
-  if (changes.syncStatus) display();
+  if (changes.syncStatus || changes.editorStatus) display();
 });
 siteControls();
 display();

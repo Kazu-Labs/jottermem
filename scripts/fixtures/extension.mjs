@@ -49,7 +49,7 @@ window.chrome = {
   },
   alarms: { get: async () => true, onAlarm: evt() },
   tabs: {
-    query: async (args) => (args.active ? [{ id: 2, url: site }] : []),
+    query: async (args) => (args.active ? [{ id: 2, url: window.editorURL || site }] : []),
     onRemoved: evt(),
     onUpdated: evt(),
   },
@@ -59,7 +59,11 @@ window.chrome = {
     remove: async () => true,
     onRemoved: evt(),
   },
-  scripting: { getRegisteredContentScripts: async () => [], registerContentScripts: async () => {} },
+  scripting: {
+    executeScript: async ({ func, args }) => [{ result: await func(...args) }],
+    getRegisteredContentScripts: async () => [],
+    registerContentScripts: async () => {},
+  },
   action: { setBadgeText: async () => {} },
 };
 await import("./worker.mjs");

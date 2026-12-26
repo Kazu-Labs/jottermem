@@ -58,7 +58,9 @@ The files are plain text. Anyone with file access can read them. The editor make
 
 **Copy context** works with any chat. The [desktop browser extension](https://github.com/Kazu-Labs/jottermem/blob/main/docs/assistants.md#browser-extension) can insert a saved memory into a ChatGPT, Claude or Gemini draft when you choose.
 
-**Extension preview in this checkout** · Enable **Ask first** or **Auto-save** per site to capture short details from new messages. Relevant memories appear as you type. Connect two computers using an encrypted folder and your existing desktop sync provider. The [setup guide](https://github.com/Kazu-Labs/jottermem/blob/main/docs/assistants.md#browser-extension) covers permissions, privacy and pairing. The published v0.3.1 extension supports manual snapshots only.
+**One library in the 0.4 preview.** Open the preview editor, click the extension in that tab and choose **Connect library**. Set ChatGPT, Claude or Gemini to **Ask first** or **Auto-save**. A note saved in chat then appears in your local Markdown files. Edits and deletions go both ways. If the editor is closed, the browser catches up when you reopen it.
+
+The [setup guide](docs/assistants.md#browser-extension) covers installation, permissions and optional encrypted sync across computers. Connecting a library includes all its notes in any device sync you enable. Both components must come from this preview. The v0.3.1 downloads above support manual snapshots only.
 
 For direct folder access, use a trusted client that supports local [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) servers.
 

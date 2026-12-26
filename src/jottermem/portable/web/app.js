@@ -327,3 +327,25 @@ document.addEventListener("DOMContentLoaded", () => {
     field.oninput = () => field.setCustomValidity(field.value.trim() ? "" : "Enter some text first.");
   });
 });
+
+// Never interrupt an edit, dialog or non-empty draft with a background refresh.
+document.addEventListener("DOMContentLoaded", () => {
+  const stamp = document.querySelector('meta[name="jottermem"]')?.content;
+  const refresh = document.querySelector("#browser-refresh");
+  if (!stamp || !refresh) return;
+  refresh.onclick = () => location.reload();
+  async function check() {
+    if (document.hidden) return;
+    try {
+      const response = await fetch("/extension/status", { cache:"no-store" });
+      if (!response.ok || (await response.json()).change === stamp) return;
+      if (location.pathname === "/" && !document.querySelector("dialog[open],#toast form") &&
+          !document.querySelector("input:focus,textarea:focus") &&
+          !document.querySelector("#composer textarea")?.value && !document.querySelector("input[type=search]")?.value) {
+        location.reload();
+      } else refresh.hidden = false;
+    } catch { /* The launcher may have been closed. */ }
+  }
+  document.addEventListener("visibilitychange", check);
+  setInterval(check, 5000);
+});

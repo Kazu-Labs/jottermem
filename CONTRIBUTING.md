@@ -34,6 +34,10 @@ Tests use temporary stores and simulated services. No Google credentials are nee
 
 Use a branch and a pull request against `main`. Include the reason for the change, the checks you ran and a regression test for a bug fix. For UI changes, check light and dark modes and a narrow viewport. Keep screenshots free of private information.
 
+## Make a local preview bundle
+
+Build the wheel with `python -m build`, then run `python scripts/build_preview.py dist/jottermem-0.4.0a1-py3-none-any.whl dist/Jottermem-Unified-Preview.zip` from this checkout. Use the matching wheel version. Extract the archive before opening **Start here.html**.
+
 ## Maintainer release checklist
 
 Update both `pyproject.toml` and `src/jottermem/__init__.py`. Check installation instructions, screenshots and links in the README, which also becomes the next release’s PyPI description. Build and test a wheel outside the checkout. After CI passes and the PR is merged, publishing a matching GitHub Release triggers [PyPI Trusted Publishing](.github/workflows/publish.yml). Verify the published version in a fresh environment.
@@ -59,4 +63,4 @@ python scripts/check_extension.py
 python scripts/check_browser.py
 ```
 
-The first three checks use synthetic chats, simulated Chrome extension APIs and two isolated Chromium file stores. The final check loads the unpacked extension in Chromium. Keep grants and test memories in disposable profiles.
+The first three checks use synthetic chats, simulated Chrome extension APIs, two isolated Chromium file stores and a real loopback editor running in a temporary folder. The final check loads the unpacked extension in Chromium. Keep grants and test memories in disposable profiles.

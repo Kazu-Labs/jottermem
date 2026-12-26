@@ -1,12 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Jottermem",
-  "version": "0.4.0",
+  "version": "0.4.0.1",
+  "version_name": "0.4.0 preview 2",
   "incognito": "not_allowed",
   "minimum_chrome_version": "127",
   "description": "Remember details across ChatGPT, Claude and Gemini. Choose when to capture notes, share context and sync devices.",
   "permissions": ["activeTab", "scripting", "storage", "alarms"],
   "optional_host_permissions": [
+    "http://127.0.0.1/*",
     "https://chatgpt.com/*",
     "https://claude.ai/*",
     "https://gemini.google.com/*"

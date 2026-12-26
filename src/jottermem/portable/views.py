@@ -14,6 +14,7 @@ from .store import PortableStore, revision
 
 NOTICES = {
     "added": "Memory saved",
+    "disconnected": "Browser access removed",
     "duplicate": "Already saved in this topic",
     "saved": "Changes saved",
     "profile": "Profile saved",
@@ -278,19 +279,30 @@ def dialogs(store: PortableStore, names: dict[str, str], token: str) -> str:
          maxlength="100" required pattern=".*[a-zA-Z0-9].*" title="Include a letter A–Z or number"></label>
          <p>The topic is created when you save a memory.</p><button class="primary">Use topic</button></form>""",
     )
+    connected = bool(store._read_index().get("browser", {}).get("grants"))
+    browser_help = (
+        f"""<h3>Browser connected</h3>
+        <p>Saved memories and deletions sync both ways. Keep the editor running to receive changes. Pins and profiles stay here.</p>
+        <form method="post" action="/extension/disconnect">{token}
+        <button>Disconnect all browsers</button></form>
+        <p>Existing browser and device copies will remain.</p>"""
+        if connected
+        else """<h3>Use one library</h3><p>Open the Jottermem extension on this page and choose <strong>Connect library</strong>. Notes from your chats will appear here automatically.</p>"""
+    )
     result += dialog(
         "folder",
         "Your local folder",
         f"""
         <p>Memories live in plain Markdown files on this computer. Back up the whole folder, including index.json.</p>
         <code>{esc(str(root))}</code><button data-copy="code">{icon("copy")}Copy path</button>
-        <p>Anyone with access to these files can read them. A synced folder may also send them to your cloud provider.</p>""",
+        <p>Anyone with access to these files can read them. A synced folder may also send them to your cloud provider.</p>{browser_help}""",
     )
     result += dialog(
         "connect",
         "Use memories with AI",
         f"""
         <p>For any chat, copy a memory or use <strong>Copy context</strong> to preview the current list before sharing.</p>
+        {browser_help}
         <h3>Connect a local MCP client</h3>
         <p>Run <code>python -m pip install "jottermem[mcp]"</code> with Python 3.11 or newer. Merge this configuration into your client’s MCP settings, then restart the client.</p>
         <pre>{snippet}</pre><button data-copy="pre">{icon("copy")}Copy config</button>
@@ -591,6 +603,7 @@ def render(
     body += (
         f'<main><div class="hero"><h1>{esc(title)}</h1>{intro}</div>{main}</main></div>'
     )
+    body += '<button id="browser-refresh" hidden>Library updated · Refresh</button>'
     code = params.get("notice", [""])[0]
     notice = NOTICES.get(code, "")
     count = params.get("count", [""])[0]

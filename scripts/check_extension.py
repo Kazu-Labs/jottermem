@@ -150,4 +150,7 @@ with sync_playwright() as pw:
     print(
         "Review, edit, ignore, recall, automatic save, deduplication, origin checks, bidirectional encrypted sync and deletion passed"
     )
+    from check_link import check_link
+
+    check_link(b, route)
     b.close()

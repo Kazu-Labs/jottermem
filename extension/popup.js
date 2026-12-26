@@ -1,3 +1,4 @@
+import { localOrigin, permission } from "./editor.mjs";
 import { sites } from "./memory.mjs";
 import { request, $, status, syncLabel } from "./ui.mjs";
 
@@ -50,7 +51,51 @@ async function start() {
   }
   const openSettings = () => chrome.runtime.openOptionsPage();
   $("settings").onclick = $("configure").onclick = $("sync").onclick = openSettings;
-  const { modes = {}, syncStatus } = await chrome.storage.local.get(["modes", "syncStatus"]);
+  const {
+    modes = {},
+    syncStatus,
+    editor,
+    editorStatus,
+  } = await chrome.storage.local.get(["modes", "syncStatus", "editor", "editorStatus"]);
+  function displayEditor(value) {
+    $("editor-state").hidden = !value;
+    $("editor-state").textContent = value?.error || "✓ Library connected";
+    $("editor-state").classList.toggle("error", !!value?.error);
+    if (value && !onChat)
+      status(
+        value.error ||
+          (Object.keys(modes).length
+            ? "Your saved notes sync with the local editor."
+            : "Open Settings to enable capture for your chat sites."),
+      );
+  }
+  displayEditor(editorStatus);
+  $("editor-state").onclick = openSettings;
+  if (!editor && localOrigin(origin)) {
+    const marker = await run(() => !!document.querySelector('meta[name="jottermem"]'));
+    if (marker) {
+      $("link").hidden = false;
+      status("Choose Connect library once on this computer.");
+    }
+  }
+  $("later").onclick = () => {
+    $("link").hidden = true;
+    status("You can connect later by reopening the extension here.");
+  };
+  $("pair").onclick = async () => {
+    $("pair").disabled = true;
+    try {
+      if (!(await chrome.permissions.request({ origins: [permission] })))
+        throw Error("Allow local editor access to connect.");
+      await call("linkEditor");
+      $("link").hidden = true;
+      await refresh();
+    } catch (e) {
+      status(e.message);
+    } finally {
+      $("pair").disabled = false;
+    }
+  };
   if (onChat) {
     const mode = modes[origin];
     $("site").hidden = false;
@@ -63,12 +108,13 @@ async function start() {
   function displaySync(value) {
     $("sync").textContent = syncLabel(value);
     $("sync").classList.toggle("error", !!value?.error);
-    if (value?.at && !onChat && document.querySelector("[role=status]").textContent.startsWith("Saved in")) {
+    if (value?.at && !onChat && !editor && $("link").hidden) {
       status("Changes sync through your connected folder.");
     }
   }
   displaySync(syncStatus);
   chrome.storage.onChanged.addListener((changes) => {
+    if (changes.editorStatus) displayEditor(changes.editorStatus.newValue);
     if (changes.syncStatus) displaySync(changes.syncStatus.newValue);
   });
   await refresh();
@@ -120,7 +166,7 @@ async function start() {
     }
   }
   if (origin.startsWith("http://127.0.0.1:")) {
-    $("load").hidden = false;
+    $("load").hidden = !(await run(() => !!document.querySelector("#context[open] textarea")));
     $("load").onclick = async () => {
       const preview = await run(loadPreview);
       if (!preview) return status("Open Copy context in Jottermem first.");

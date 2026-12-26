@@ -1,5 +1,6 @@
 import { sites, canonical, extract, relevant } from "./memory.mjs";
 import { connection, exchange } from "./sync.mjs";
+import { editorSync, linkEditor, unlinkEditor, localOrigin, permission } from "./editor.mjs";
 
 const local = chrome.storage.local;
 const session = chrome.storage.session;
@@ -29,6 +30,8 @@ async function library() {
 }
 
 async function sync(mode = "sync") {
+  await library();
+  await editorSync();
   const config = mode === "sync" ? await connection() : await connection(undefined, "pending");
   if (!config) {
     if (mode !== "sync") throw Error("Choose your sync folder again.");
@@ -39,6 +42,7 @@ async function sync(mode = "sync") {
     const records = await exchange(config, writer, snapshots, mode);
     if (mode !== "sync") await connection(config);
     await local.set({ snapshots: records, syncStatus: { at: Date.now() } });
+    if (JSON.stringify(records) !== JSON.stringify(snapshots)) await editorSync();
   } catch (error) {
     const message =
       error instanceof DOMException ? "Folder unavailable. Check access in sync settings." : error.message;
@@ -147,6 +151,13 @@ async function configure(origin, mode) {
 }
 
 async function ui(r) {
+  if (r.type === "linkEditor") {
+    if ((await local.get("editor")).editor) throw Error("Disconnect the current library first.");
+    await library();
+    await linkEditor(r.tabId, r.origin);
+    return sync();
+  }
+  if (r.type === "unlinkEditor") return unlinkEditor();
   if (r.type === "configure") return configure(r.origin, r.mode);
   if (r.type === "sync") return sync();
   if (r.type === "connect" && ["join", "create"].includes(r.mode)) {
@@ -162,6 +173,7 @@ async function ui(r) {
     await connection(null, "pending");
     return local.remove("syncStatus");
   }
+  if (r.type === "list") await editorSync();
   const data = await library();
   const state = await tabData(r.tabId, r.origin);
   if (r.type === "list") {
@@ -179,7 +191,7 @@ async function ui(r) {
     throw Error("This memory changed. Reopen Jottermem to review it.");
   }
   const item = r.type === "remove" ? { deleted: true } : { name: r.name.trim(), text: r.text.trim() };
-  if (!item.deleted && (!item.name || !item.text)) throw Error("Add a name and some context first.");
+  if (!item.deleted && (!item.name || !item.text)) throw Error("Add a topic and some context first.");
   if (
     !item.deleted &&
     data.snapshots.some((n) => n.id !== r.id && !n.deleted && canonical(n.text) === canonical(item.text))
@@ -217,11 +229,17 @@ chrome.runtime.onMessage.addListener((r, sender, reply) => {
 });
 
 chrome.tabs.onRemoved.addListener((id) => enqueue(() => session.remove(perTab(id))));
-chrome.tabs.onUpdated.addListener((id, change) => {
+chrome.tabs.onUpdated.addListener((id, change, tab) => {
+  if (change.status === "complete" && localOrigin(tab.url) && tab.title?.endsWith(" · Jottermem")) {
+    enqueue(() => editorSync(localOrigin(tab.url)));
+  }
   if (change.status === "loading") enqueue(() => update(id, { pending: [], ids: [] }));
 });
 chrome.permissions.onRemoved.addListener(() =>
   enqueue(async () => {
+    if (!(await chrome.permissions.contains({ origins: [permission] }))) {
+      await local.remove(["editor", "editorStatus"]);
+    }
     const { modes = {} } = await local.get("modes");
     for (const origin of Object.keys(modes)) if (!(await allowed(origin))) await configure(origin, "off");
   }),

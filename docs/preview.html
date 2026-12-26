@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Get started · Jottermem</title><style>
+:root{color-scheme:light dark;--bg:#faf9f5;--ink:#292824;--accent:#ad4729;--muted:#64645c;--rule:#dedbd3}
+@media(prefers-color-scheme:dark){:root{--bg:#21211f;--ink:#f2efe6;--accent:#f79674;--muted:#bdbbb3;--rule:#41413c}}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif;margin:0 auto;padding:42px 24px;max-width:720px}
+header{font:600 25px Georgia,serif;display:flex;align-items:center;gap:9px}
+h1{font:400 clamp(35px,6vw,52px)/1.1 Georgia,serif;letter-spacing:-.04em;margin:37px 0 14px}
+em,a{color:var(--accent)}p{color:var(--muted);margin:6px 0 15px}
+ol{padding:0;list-style:none;counter-reset:steps;margin-top:28px}
+li{padding:19px 0 4px 37px;position:relative;border-top:1px solid var(--rule);counter-increment:steps}
+li:before{content:counter(steps);position:absolute;left:3px;color:var(--accent);font:22px Georgia,serif}
+b{color:var(--ink);font-weight:600}code{font-size:14px;overflow-wrap:anywhere}small{color:var(--muted)}summary{cursor:pointer;margin-bottom:10px}
+</style></head>
+<body>
+<header>Jottermem</header>
+<h1>One library, <em>any chat.</em></h1>
+<p>Use desktop Chrome or Edge 127+ and <a href="https://www.python.org/downloads/">Python 3.9+</a>. Extract the entire folder and keep it in one place. No account or API key is required.</p>
+<ol>
+<li><b>Open your editor</b><p>On Windows, open <b>Windows.cmd</b>. On macOS, open <b>Mac.command</b>. On Linux, or if the launcher is blocked, open a terminal in this folder and run <code>python3 start.py</code>. On Windows you can use <code>py start.py</code>. Leave the window open.</p></li>
+<li><b>Install the extension once</b><p>Open <code>chrome://extensions</code> or <code>edge://extensions</code>. Turn on <b>Developer mode</b>, choose <b>Load unpacked</b> and select the <b>extension</b> folder. Pin Jottermem in your toolbar.</p></li>
+<li><b>Connect your library</b><p>In the editor tab, open the extension and click <b>Connect library</b>. Allow local access. All saved notes and deletions now sync both ways. Back up existing notes before connecting.</p></li>
+<li><b>Choose your chat sites</b><p>Open extension <b>Settings</b>. Select <b>Ask first</b> for ChatGPT, Claude or Gemini and approve site access. Try sending “I’m learning Python.” Save the suggestion in the extension and look for it under Learning in your editor.</p></li>
+</ol>
+<details><summary>Using more than one computer</summary><p>In extension Settings, choose a new empty directory in a folder synced by your desktop cloud provider. Copy the sync code. On your other computer, choose <b>Join another device</b>, paste the code and select the same folder. Keep the code in a password manager. Repeat the local connection on each computer. Avoid syncing the actual Markdown folder separately.</p></details>
+<details><summary>Already using an earlier preview?</summary><p>Keep your existing unpacked extension path to preserve its data. Replace its files with this version, then click Reload on the extension card. Stop your previous editor before starting this one. Back up the entire memory folder, including index.json.</p></details>
+<small>Preview · Local notes are plain text. Optional device sync encrypts all connected notes. Auto-save uses English patterns and may capture private details. Leave sensitive sites off.</small>
+</body></html>

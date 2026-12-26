@@ -37,6 +37,27 @@ def validate_library(index: dict) -> None:
         )
 
     message = "Cannot read saved selections or trash. Check index.json before saving."
+    if "browser" in index:
+        browser = index["browser"]
+        invalid = "Cannot read browser connections. Check index.json before saving."
+        if not isinstance(browser, dict) or not strings(browser.get("grants", [])):
+            raise ValueError(invalid)
+        records = browser.get("records", {})
+        if not isinstance(records, dict) or (
+            records and not isinstance(browser.get("writer"), str)
+        ):
+            raise ValueError(invalid)
+        for uid, record in records.items():
+            if (
+                not isinstance(record, dict)
+                or record.get("id") != uid
+                or not isinstance(record.get("writer"), str)
+                or type(record.get("version")) is not int
+                or not (
+                    record.get("deleted") is True or isinstance(record.get("ref"), str)
+                )
+            ):
+                raise ValueError(invalid)
     if not strings(index.get("pins", [])):
         raise ValueError(message)
     for key, valid in (("profiles", profile), ("trash", trash)):
@@ -77,6 +98,21 @@ def update_references(
                 if not key.startswith(slug + ":") or key in mapping
             )
         )
+
+    # Follow editor edits and topic renames without changing the browser record ID.
+    browser = index.get("browser", {})
+    for item in browser.get("records", {}).values():
+        ref = item.get("ref")
+        if not ref or not ref.startswith(slug + ":"):
+            continue
+        if ref not in mapping or mapping[ref] != ref or new_slug:
+            item["version"] += 1
+            item["writer"] = browser["writer"]
+            if ref not in mapping:
+                item.pop("ref")
+                item["deleted"] = True
+            else:
+                item["ref"] = mapping[ref]
 
     if "pins" in index:
         index["pins"] = refresh(index["pins"])
