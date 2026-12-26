@@ -25,6 +25,7 @@ def main():
                     with urlopen(url + asset, timeout=10) as response:
                         if not response.read():
                             raise RuntimeError(f"Missing editor resource: {asset}")
+                show_controller(url, root, testing=True)
                 (root / "smoke-ok").touch()
             else:
                 show_controller(url, root)
@@ -33,7 +34,7 @@ def main():
             thread.join()
 
 
-def show_controller(url, root):
+def show_controller(url, root, *, testing=False):
     import tkinter as tk
     from tkinter import ttk
 
@@ -59,7 +60,7 @@ def show_controller(url, root):
     ttk.Button(buttons, text="Open editor", command=lambda: webbrowser.open(url)).pack(
         side="right"
     )
-    window.after(150, lambda: webbrowser.open(url))
+    window.after(150, window.destroy if testing else lambda: webbrowser.open(url))
     window.mainloop()
 
 

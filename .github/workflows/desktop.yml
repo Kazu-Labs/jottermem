@@ -24,7 +24,10 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install . "pyinstaller>=6.15,<7"
-      - run: python desktop/build.py
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a python desktop/build.py
+      - if: runner.os != 'Linux'
+        run: python desktop/build.py
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.os }}

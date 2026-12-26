@@ -292,7 +292,7 @@ def dialogs(store: PortableStore, names: dict[str, str], token: str) -> str:
         f"""
         <p>For any chat, copy a memory or use <strong>Copy context</strong> to preview the current list before sharing.</p>
         <h3>Connect a local MCP client</h3>
-        <p>Install <code>pip install "jottermem[mcp]"</code> in this environment. Merge this configuration into your client’s MCP settings, then restart the client.</p>
+        <p>Run <code>python -m pip install "jottermem[mcp]"</code> with Python 3.11 or newer. Merge this configuration into your client’s MCP settings, then restart the client.</p>
         <pre>{snippet}</pre><button data-copy="pre">{icon("copy")}Copy config</button>
         <label class="check"><input type="checkbox" id="readonly">Read only</label>
         <label class="check"><input type="checkbox" id="restrict">Limit topics</label>

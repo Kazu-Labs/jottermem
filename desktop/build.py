@@ -32,11 +32,33 @@ subprocess.run(
     check=True,
 )
 bundle = target / ("Jottermem.app" if system == "Darwin" else name)
-binary = bundle / {
-    "Windows": "Jottermem.exe",
-    "Darwin": "Contents/MacOS/Jottermem",
-}.get(system, name)
+os_name = "macos" if system == "Darwin" else system.lower()
+archive = target / f"{name}-{os_name}-{arch}"
+if system == "Darwin":
+    subprocess.run(
+        ["ditto", "-c", "-k", "--keepParent", str(bundle), str(archive) + ".zip"],
+        check=True,
+    )
+else:
+    filename = shutil.make_archive(
+        str(archive), "zip" if system == "Windows" else "gztar", target, bundle.name
+    )
+
+
+# Start the extracted download, including the native controller and bundled Tk.
 with tempfile.TemporaryDirectory() as demo:
+    if system == "Darwin":
+        subprocess.run(["ditto", "-x", "-k", str(archive) + ".zip", demo], check=True)
+    else:
+        shutil.unpack_archive(filename, demo)
+    binary = (
+        Path(demo)
+        / bundle.name
+        / {
+            "Windows": "Jottermem.exe",
+            "Darwin": "Contents/MacOS/Jottermem",
+        }.get(system, name)
+    )
     subprocess.run(
         [str(binary), "--smoke-test"],
         check=True,
@@ -46,14 +68,3 @@ with tempfile.TemporaryDirectory() as demo:
     )
     if not (Path(demo) / "smoke-ok").exists():
         raise RuntimeError("Packaged editor did not start")
-
-archive = target / f"{name}-{system.lower()}-{arch}"
-if system == "Darwin":
-    subprocess.run(
-        ["ditto", "-c", "-k", "--keepParent", str(bundle), str(archive) + ".zip"],
-        check=True,
-    )
-else:
-    shutil.make_archive(
-        str(archive), "zip" if system == "Windows" else "gztar", target, bundle.name
-    )
