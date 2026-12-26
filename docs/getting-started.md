@@ -4,7 +4,7 @@ The [quickstart](../README.md#open-the-editor) works if you already manage your 
 
 ## Desktop downloads
 
-Choose a [v0.3.0 release download](https://github.com/Kazu-Labs/jottermem/releases/tag/v0.3.0). Extract the entire archive to a new folder and keep its contents together.
+Choose a [v0.3.1 release download](https://github.com/Kazu-Labs/jottermem/releases/tag/v0.3.1). Extract the entire archive to a new folder and keep its contents together.
 
 | System | Archive | Open |
 | --- | --- | --- |
@@ -37,6 +37,14 @@ py -m venv "$HOME\.jottermem-venv"
 If Windows can find `python` but not `py`, use `python` on the first line. These commands call the environment’s interpreter directly, so you don’t need to change PowerShell execution policies.
 
 **To reopen**, run the last line for your system. **To upgrade**, stop the editor with Ctrl+C, then repeat the last two lines. If you use the private environment, substitute the same Python command for `python` in the examples below.
+
+## Make a first profile
+
+A **memory** is one note. A **topic** groups notes in a Markdown file. A **profile** selects notes to reuse together, even from different topics.
+
+In an empty editor choose **Build a starter profile**. Answer one or more prompts or choose **Use example**, then edit the answers before saving. Pick a new name and select **Save profile**. This creates a topic for the answers and a profile linked to them. Review the selection with **Copy context**, copy it and paste it before your next question. You can also save a single note on the home screen and create profiles later.
+
+If you used **My own** in the interactive demo, choose **Save .md** before closing the tab. In the editor, choose **Import memories**, select `About me.md`, review the notes and confirm. Open **Copy context → Save as profile** to reuse them as a group. The demo uses simulated answers and never sends your notes to a model.
 
 ## Manage your memories
 
@@ -93,7 +101,7 @@ A synced folder can send your files to a cloud provider. Avoid editing the same 
 | --- | --- |
 | `python` is missing | Check `python3 --version` on macOS/Linux or `py --version` on Windows. Use that command consistently. |
 | `externally-managed-environment` | Follow the private environment steps above. On Debian or Ubuntu, install the distribution’s `python3-venv` package if prompted. |
-| `No module named jottermem` or missing launcher | Run `python -m pip show jottermem` with the interpreter you use to launch. Upgrade to 0.3.0 or later in that environment. |
+| `No module named jottermem` or missing launcher | Run `python -m pip show jottermem` with the interpreter you use to launch. Upgrade to 0.3.1 or later in that environment. |
 | Browser stays closed | Run `python -m jottermem --no-browser`, leave the terminal open and visit the printed address on the same computer. Enable JavaScript for editing controls. |
 | Port in use | Check whether the editor is already running. Otherwise try `python -m jottermem --port 8766`. |
 | Memories seem to be missing | Compare **Local folder** with your original path. Check that you opened the Markdown folder and that it still contains `index.json`. A SQLite database won’t appear in this editor. |

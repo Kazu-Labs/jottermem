@@ -21,7 +21,7 @@ def main():
             if testing:
                 from urllib.request import urlopen
 
-                for asset in ("", "app.js", "app.css", "hills.svg", "icons.svg"):
+                for asset in ("", "app.js", "app.css", "icons.svg"):
                     with urlopen(url + asset, timeout=10) as response:
                         if not response.read():
                             raise RuntimeError(f"Missing editor resource: {asset}")

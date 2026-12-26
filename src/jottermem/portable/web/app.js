@@ -29,6 +29,30 @@ document.addEventListener("DOMContentLoaded", () => {
     count();
   }
   if (!$("#sidebar")) return;
+  const starter = $("#starter");
+  if (starter) {
+    const notes = Array.from(starter.querySelectorAll("[name=note]"));
+    const example = $("#example");
+    const taken = new Set(JSON.parse(starter.dataset.taken));
+    const name = starter.elements.name;
+    function validate() {
+      const slug = name.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      name.setCustomValidity(!slug ? "Include at least one English letter or number." :
+        taken.has(slug) ? "That name is in use. Choose a different one." : "");
+      const filled = notes.some(field => field.value.trim());
+      example.hidden = filled;
+      starter.querySelector(".primary").disabled = !filled || !name.value.trim();
+    }
+    example.onclick = () => {
+      if (notes.some(field => field.value.trim())) return;
+      notes.forEach(field => { field.value = field.placeholder; });
+      validate();
+      notes[0].focus();
+    };
+    starter.oninput = validate;
+    window.addEventListener("pageshow", validate);
+    validate();
+  }
   const draft = composer?.elements.text;
   const search = $("input[type=search]");
   const narrow = matchMedia("(max-width:820px)");

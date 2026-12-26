@@ -2,7 +2,7 @@
 
 > Local Markdown notes for AI chats and a separate SQLite memory library for Python. The editor and library require Python 3.9+ and use the standard library by default.
 
-Install with `python -m pip install --upgrade jottermem`. Launch with `python -m jottermem`. Use **Copy context** to review and paste a profile, topic or selected search results into any chat. The editor does not automatically connect to a chat.
+Install with `python -m pip install --upgrade jottermem`. Launch with `python -m jottermem`. Choose **Build a starter profile** to save answers to up to three prompts. Use **Copy context** to review and paste a profile, topic or selected search results into any chat. The editor does not automatically connect to a chat.
 
 ## Choose a store
 

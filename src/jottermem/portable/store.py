@@ -351,6 +351,43 @@ class PortableStore:
             index["pins"] = sorted(pins)
             self._write_index(index)
 
+    def start_profile(self, name: str, answers: list[str]) -> str:
+        """Create a topic and a linked profile without replacing existing files."""
+        name = single_line(name)
+        if not name or len(name) > 60:
+            raise ValueError("Use a profile name between 1 and 60 characters.")
+        notes: dict[str, str] = {}
+        for answer in answers:
+            text = single_line(answer)
+            if text:
+                notes.setdefault(text.casefold(), text)
+        if not notes or len(answers) > 3 or any(len(t) > 400 for t in notes.values()):
+            raise ValueError("Add 1 to 3 details of up to 400 characters each.")
+        slug = slugify(name)
+        with folder_lock(self.root):
+            index = self._read_index()
+            profiles = index.setdefault("profiles", {})
+            if (
+                slug in index.get("topics", {})
+                or self._topic_path(slug).exists()
+                or any(
+                    p["name"].casefold() == name.casefold() for p in profiles.values()
+                )
+            ):
+                raise ValueError(
+                    "That name is in use. Go back and choose another name."
+                )
+            uid = uuid4().hex
+            content = new_file(name)
+            for note in notes.values():
+                content = append_fact(content, note)
+            profiles[uid] = {
+                "name": name,
+                "members": [reference(slug, note) for note in notes.values()],
+            }
+            self._overwrite(name, content, index=index)
+            return uid
+
     def save_profile(
         self, name: str, members: list[str], uid: str = "", expected: str = ""
     ) -> str:

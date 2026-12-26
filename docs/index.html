@@ -1,195 +1,803 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<title>Try Jottermem · Local memory for AI chats</title>
+<meta name="description" content="Try Jottermem in your browser. Choose a few notes, compare sample answers and build a profile to paste into any AI chat.">
+<title>Jottermem · Interactive demo</title>
 <style>
 * { box-sizing: border-box }
-:root { --bg: #fcfbf8; --card: #fffefa; --ink: #292824; --muted: #67655e; --line: #e4e1da; --accent: #ae472a }
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #21211f; --card: #2b2b28; --ink: #f2efe6; --muted: #bdbbb4; --line: #484843; --accent: #f29b78 }
+[hidden], .symbols { display: none !important }
+:root {
+  color-scheme: light;
+  --bg: #faf9f5; --ink: #272723; --muted: #696a62; --line: #e6e4dc;
+  --surface: #fffefa; --chat: #fff; --subtle: #f7f6f1; --bubble: #f3f1eb;
+  --hover: #efede6; --accent: #b84d2a; --cta: #bc502c; --cta-hover: #a34020;
+  --shadow: 0 12px 36px -18px #2d2a191a, 0 2px 5px #2d2a1904;
+  --serif: Georgia, 'Times New Roman', serif;
+  --gutter: clamp(22px, 2.5vw, 36px);
 }
-body { background: var(--bg); color: var(--ink); max-width: 1080px; margin: auto; padding: 30px 5%; font: 15px/1.55 system-ui, sans-serif }
-header, section, footer, .row, .brand { display: flex; align-items: center; justify-content: space-between; gap: 12px }
-.brand { font: bold 23px Georgia, serif; letter-spacing: -1px; gap: 6px }
-.brand svg { width: 30px }
-a, button { color: var(--accent); font: 600 14px system-ui; text-underline-offset: 4px }
-button { border: 0; cursor: pointer; background: transparent; padding: 12px 6px }
-section { margin: 60px 0 22px; position: relative }
-h1, h2 { font: 42px/1.1 Georgia, serif; letter-spacing: -1.5px; margin: 0 }
-h2 { font-size: 25px; letter-spacing: -.6px; margin-bottom: 18px }
-p, small, footer { color: var(--muted); margin: 12px 0 }
-small, footer { font-size: 13px }
-section svg { position: absolute; width: 33%; right: 0; bottom: -23px; z-index: -1 }
-section div { max-width: 64% }
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px }
-article { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 26px; box-shadow: 0 5px 12px #47270006 }
-label { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); cursor: pointer; overflow-wrap: anywhere }
-label small { margin: 0; display: block; color: var(--accent); font-weight: 600 }
-input[type=checkbox] { accent-color: #b44e30; width: 17px; height: 17px; margin: 0; flex: none }
-form { display: flex; gap: 8px; margin-top: 10px }
-#note, textarea { width: 100%; min-width: 0; font: inherit; border: 1px solid var(--line); padding: 10px 14px; border-radius: 10px; background: var(--bg); color: inherit }
-textarea { min-height: 184px; flex: 1; resize: vertical }
-.preview { display: flex; flex-direction: column; gap: 12px }
-.preview h2 { margin-bottom: 6px }
-#copy { background: #b44e30; color: white; padding: 12px 16px; border-radius: 10px }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1c1d1b; --ink: #f3efe6; --muted: #b3b3aa; --line: #3d3f39;
+  --surface: #242522; --chat: #272826; --subtle: #222320; --bubble: #353631;
+  --hover: #393a34; --accent: #ef9771; --cta: #b74b28; --cta-hover: #c1532f;
+}
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; -webkit-font-smoothing: antialiased }
+.wrap { width: min(1100px, 90%); margin-inline: auto }
+h1,h2,h3,p { margin: 0 }
+button, a, input, textarea { font: inherit; color: inherit }
+button, a {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border-radius: 9px; background: transparent; border: none; cursor: pointer;
+  padding: 0 12px; min-height: 38px; white-space: nowrap; text-decoration: none;
+  font-size: 14px; font-weight: 550; transition: background .15s, color .15s;
+}
 button:disabled { opacity: .55; cursor: default }
-footer { margin-top: 20px }
-@media(max-width: 780px) {
-  body { padding: 20px 4% }
-  section { margin: 36px 0 12px }
-  section svg { display: none }
-  section div { max-width: none }
-  h1 { font-size: 34px }
-  .grid { grid-template-columns: 1fr; gap: 12px }
-  article { padding: 18px }
-  footer, .row { flex-wrap: wrap; gap: 4px }
+button:hover:enabled, a:hover { background: var(--hover) }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
+.i { display: block; width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
+.bar, .row, .actions, nav, .wordmark, footer span, .memory, .example, #profiles, .switch, #summary, #filter { display: flex; align-items: center }
+.bar, .row { justify-content: space-between }
+.bar { padding-top: 26px }
+.wordmark { gap: 9px; font: 600 27px/1 var(--serif); letter-spacing: -1.25px }
+.wordmark svg { width: 33px }
+nav { gap: 8px }
+nav .repo { margin-right: 5px }
+.icon-button { width: 38px; padding: 0; color: var(--muted) }
+#theme .i { width: 19px; height: 19px }
+.get { background: var(--ink); color: var(--bg); padding-inline: 17px; min-height: 41px; border-radius: 11px }
+.get:hover:enabled { background: var(--ink); opacity: .86 }
+.get .i { width: 16px; stroke-width: 2.1 }
+.intro { text-align: center; padding: clamp(32px,5vh,62px) 0 34px }
+h1,h2 { font-family: var(--serif); font-weight: 400 }
+h1 { font-size: clamp(42px,4.5vw,63px); line-height: 1.06; letter-spacing: -.055em }
+em { color: var(--accent); font-weight: 400 }
+.intro p { margin-top: 15px; color: var(--muted); font-size: 17px; line-height: 1.55; text-wrap: balance }
+.workspace { position: relative; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 22px }
+.panels { display: grid; grid-template-columns: 44% 56% }
+section { min-width: 0; padding: 26px var(--gutter) 18px }
+h2 { font-size: 26px; line-height: 1.15; letter-spacing: -.038em }
+.actions { gap: 8px }
+.outlined { border: 1px solid var(--line); padding-inline: 11px; gap: 5px; min-height: 34px }
+#profiles { justify-content: space-between; gap: 6px; margin-top: 13px; border-bottom: 1px solid var(--line) }
+#profiles button { position: relative; font-size: 14px; color: var(--muted); padding: 0 3px; min-height: 46px; border-radius: 0; font-weight: 500 }
+#profiles button:hover, #profiles button[aria-pressed=true] { color: var(--accent); background: none }
+#profiles button[aria-pressed=true]::after { content: ""; position: absolute; inset: auto 0 -1px; height: 2px; background: currentColor }
+#profiles .i { width: 17px }
+input, textarea { background: var(--chat); border: 1px solid var(--line); border-radius: 11px; padding: 12px; width: 100% }
+#filter { margin-top: 14px; gap: 6px }
+#filter input { padding: 8px 12px }
+#empty { color: var(--muted); margin-top: 20px }
+.memory { min-height: 68px; border-bottom: 1px solid var(--line); gap: 13px }
+.memory:last-child { border: 0 }
+.memory label { flex: 1; display: flex; align-items: center; cursor: pointer; gap: 14px; min-width: 0; padding: 14px 1px; overflow-wrap: anywhere; letter-spacing: -.01em }
+.badge { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; flex: none; color: var(--tone); background: color-mix(in srgb,var(--tone) 12%,transparent) }
+.badge .i { width: 20px; height: 20px }
+.green { --tone: #477a55 }
+.blue { --tone: #5376a5 }
+.orange { --tone: #bd6b37 }
+.purple { --tone: #8065a1 }
+[data-theme=dark] .badge { color: color-mix(in srgb,var(--tone),white 48%); background: color-mix(in srgb,var(--tone) 23%,transparent) }
+.memory input { margin: 0 0 0 auto; appearance: none; border: 1.5px solid color-mix(in srgb,var(--ink) 30%,transparent); border-radius: 6px; width: 20px; height: 20px; padding: 0; flex: none; cursor: pointer; display: grid; place-items: center }
+.memory input:checked { background: var(--cta); border-color: transparent }
+.memory input:checked::after { content: ""; width: 9px; height: 5px; border: solid white; border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg) }
+.memory label:hover input { box-shadow: 0 0 0 4px color-mix(in srgb,var(--accent) 10%,transparent) }
+.chat, .personal { display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--chat); border-top-right-radius: 22px; padding-bottom: 25px }
+.switch { background: var(--bubble); padding: 3px; border-radius: 11px }
+.switch button { font-size: 13px; min-height: 32px; color: var(--muted); font-weight: 500; padding-inline: 13px }
+.switch button[aria-pressed=true] { color: var(--ink); background: var(--chat); box-shadow: 0 1px 3px #1d20141a, 0 0 0 1px #1d201409; border-radius: 8px }
+#question { align-self: flex-end; margin: 28px 0 26px; background: var(--bubble); border-radius: 19px 19px 4px 19px; padding: 12px 18px; max-width: 94% }
+.example { gap: 14px; align-items: flex-start; margin-bottom: 20px }
+.example>.i { color: var(--accent); width: 24px; height: 24px; margin-top: 1px }
+#reply { flex: 1; font-size: 15px; line-height: 1.55 }
+h3 { font-size: 17px; font-weight: 600; letter-spacing: -.018em; margin: 0 0 13px }
+#reply p { margin-top: 11px; text-wrap: balance }
+#reply strong { font-weight: 600 }
+.caption { font-size: 12px; margin: auto 0 0 38px; color: var(--muted) }
+.controls { padding: 17px var(--gutter); background: var(--subtle); border-top: 1px solid var(--line); border-radius: 0 0 22px 22px }
+#summary { font-size: 14px; gap: 9px; font-weight: 500 }
+#summary small { font-weight: 400; font-size: 13px; color: var(--muted) }
+#summary small::before { content: '·'; margin-right: 9px }
+#review { gap: 7px; padding-inline: 14px }
+#review span { margin-left: -7px; white-space: pre }
+.primary { background: var(--cta); color: white; min-height: 44px; padding-inline: 20px; border-radius: 11px }
+.primary:enabled:hover { background: var(--cta-hover) }
+footer.row { padding: 14px 5px 28px; font-size: 13px; color: var(--muted) }
+footer span { gap: 7px }
+footer .i { width: 15px }
+footer button { padding-inline: 7px; font-size: 13px; font-weight: 450 }
+dialog { width: min(93%,480px); border: 1px solid var(--line); color: var(--ink); background: var(--surface); padding: 25px; border-radius: 19px; box-shadow: 0 20px 100px #0002 }
+dialog::backdrop { background: #1e211d57; backdrop-filter: blur(4px) }
+dialog p { font-size: 14px; color: var(--muted); margin-block: 14px }
+.end { justify-content: flex-end; margin-top: 16px }
+textarea { resize: vertical; min-height: 116px; max-height: 45vh; display: block; line-height: 1.6 }
+#notice { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); color: var(--bg); background: var(--ink); font-size: 14px; border-radius: 12px; box-shadow: var(--shadow); padding: 11px 17px; text-align: center; z-index: 3; width: max-content; max-width: 90%; pointer-events: none }
+#notice:empty { display: none }
+@media (prefers-reduced-motion: no-preference) {
+  .updated { animation: reveal 1.05s ease-out }
+  @keyframes reveal { from { color: var(--accent) } }
+}
+#reply p { display: grid; grid-template-columns: 4.8em 1fr; gap: 6px }
+#reply code { width: fit-content }
+#mine label { font-weight: 500; font-size: 14px; display: block; margin-block: 14px 10px }
+#mine input { display: block; font-weight: 400; margin-top: 5px; padding: 10px 12px }
+.personal h2 { margin-top: 4px }
+.personal p { color: var(--muted); margin-top: 16px; max-width: 46ch }
+.personal .paper { border-radius: 15px; padding: 20px; background: var(--subtle); flex: 1; margin-top: 25px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.75 }
+.personal .paper:empty::after { content: 'Your context will appear here…'; color: var(--muted) }
+.personal .tip { font-size: 13px; max-width: none }
+#reply code { font-size: 14px; padding: 2px 4px; border-radius: 5px; background: var(--bubble); overflow-wrap: anywhere }
+@media (min-width: 871px) and (max-height: 815px) {
+  .bar { padding-top: 18px }
+  .intro { padding: 35px 0 28px }
+  h1 { font-size: clamp(42px,4.3vw,56px) }
+  .intro p { margin-top: 11px; font-size: 16px }
+  section { padding-top: 21px; padding-bottom: 12px }
+  .memory { min-height: 62px }
+  .memory label { padding-block: 11px }
+  #question { margin: 20px 0 }
+  .example { margin-bottom: 17px }
+  .controls { padding-block: 14px }
+  footer.row { padding-block: 9px 15px }
+}
+@media (max-width: 1030px) {
+  .wrap { width: 94% }
+  #profiles { gap: 4px }
+  #profiles button { gap: 6px }
+  .memory label { gap: 10px; font-size: 14px }
+  section { padding-inline: 22px }
+  h2 { font-size: 24px }
+  .intro p { font-size: 16px }
+}
+@media (max-width: 870px) {
+  .wrap { width: min(93%,660px) }
+  .bar { padding-top: 18px }
+  .wordmark { font-size: 23px; gap: 6px }
+  .wordmark svg { width: 28px }
+  nav { gap: 4px }
+  .get { font-size: 13px; padding-inline: 12px; min-height: 38px }
+  .intro { padding: 38px 0 22px }
+  .intro p { font-size: 15px; margin-top: 9px }
+  .panels { display: block }
+  .workspace { border-radius: 19px }
+  .chat, .personal { border-radius: 0; border: 0; border-top: 1px solid var(--line); padding-bottom: 22px }
+  section { padding: 18px 21px 6px }
+  .memory { min-height: 54px }
+  .memory label { padding: 10px 0; font-size: 15px; gap: 12px }
+  .badge { width: 32px; height: 32px }
+  .badge .i { width: 18px }
+  #profiles { gap: 8px; margin-top: 3px }
+  #profiles button { min-height: 44px }
+  #question { margin: 19px 0 }
+  .controls { position: sticky; bottom: 0; z-index: 1; padding: 12px 20px max(12px, env(safe-area-inset-bottom)); box-shadow: 0 -6px 15px -10px #28261021; border-radius: 0 0 19px 19px }
+  #summary { flex-direction: column; align-items: flex-start; gap: 0 }
+  #summary small::before { display: none }
+  #notice { bottom: 86px }
+  .example { gap: 10px; margin-bottom: 16px }
+  .caption { margin-left: 34px }
+  input,textarea { font-size: 16px }
+  html { scroll-padding-bottom: 86px }
+}
+@media (max-width: 600px) {
+  .wrap { width: calc(100% - 28px) }
+  .bar { padding-top: 12px }
+  .repo { display: none }
+  .wordmark { font-size: 22px; letter-spacing: -.8px }
+  .get { font-size: 12px; gap: 5px; padding: 0 10px; min-height: 35px }
+  .get .i { width: 14px }
+  .intro { padding: 27px 4px 21px }
+  h1 { font-size: clamp(29px,9vw,43px) }
+  .intro p { font-size: 14px; line-height: 1.45; max-width: 100%; margin-top: 9px }
+  .intro { padding: 22px 4px 16px }
+  h2 { font-size: 22px }
+  .switch button { font-size: 12px; padding: 0 9px; min-height: 30px }
+  section { padding: 13px 16px 5px }
+  .chat, .personal { padding-block: 18px }
+  #profiles { justify-content: space-between; gap: 0 }
+  #profiles button { font-size: 13px; padding-inline: 2px; gap: 5px }
+  #profiles .i { width: 15px }
+  .personal .paper { margin-top: 15px; padding: 14px; font-size: 14px }
+  .personal p { margin-top: 10px; font-size: 14px }
+  #mine label { font-size: 13px }
+  #mine input { font-size: 16px }
+  #fill { font-size: 12px }
+  #reply p { display: block }
+  #reply strong::after { content: ' · '; color: var(--muted); font-weight: 400 }
+  .memory label { font-size: 14px; gap: 10px }
+  .memory { min-height: 53px; gap: 3px }
+  .actions { gap: 4px }
+  .example>.i { width: 20px; height: 20px; margin-top: 2px }
+  .caption { margin-left: 30px }
+  #reply, #question { font-size: 14px }
+  #question { padding: 10px 14px; max-width: 96% }
+  h3 { font-size: 16px }
+  .controls { padding-inline: 14px }
+  #summary { font-size: 13px; max-width: 32%; line-height: 1.25 }
+  #summary small { font-size: 12px }
+  #review { padding: 0 8px; min-height: 42px; font-size: 13px; gap: 0 }
+  #review span { display: none }
+  #review .i { display: none }
+  .primary { font-size: 13px; padding-inline: 13px; gap: 6px; min-height: 42px }
+  footer.row { align-items: flex-start; gap: 15px; font-size: 12px }
+  footer span { align-items: flex-start; max-width: 235px }
+  footer button { font-size: 12px; min-height: 30px; padding-inline: 0 }
+  dialog { padding: 18px }
+}
+@media (max-width: 379px), (min-width: 871px) and (max-width: 960px) {
+  #profiles .i { display: none }
+  #profiles button { padding-inline: 5px }
+}
+@media (max-width: 375px) {
+  #review { padding-inline: 4px }
+  .wrap { width: calc(100% - 20px) }
+  h2 { font-size: 20px }
+  .switch button { padding-inline: 6px; font-size: 11px }
+  section, .controls { padding-inline: 12px }
+  .controls .primary { padding-inline: 10px }
+  .controls .primary .i { display: none }
+  .memory label { gap: 8px; font-size: 13px }
+  #summary { font-size: 12px }
+  .wordmark { font-size: 20px }
+  .wordmark svg { width: 23px }
+}
+@media (min-width: 871px) and (max-height: 770px) {
+  .intro { padding: 25px 0 20px }
+  .controls { padding-block: 12px }
+}
+@media (min-width: 871px) and (max-height: 700px) {
+  .controls { position: sticky; bottom: 0 }
+}
+@media (forced-colors: active) {
+  .memory input { appearance: auto }
+  button[aria-pressed=true] { outline: 2px solid }
+}
+#install a { color: var(--accent); padding-inline: 0 }
+.downloads a { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); border-radius: 0; min-height: 46px; white-space: normal }
+.downloads span { color: var(--muted); font-weight: 400; font-size: 13px; text-align: right }
+#install pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--subtle); padding: 12px; font-size: 13px; border-radius: 9px }
+@media (max-width: 600px) {
+  #export { padding-inline: 4px; font-size: 13px }
+  .intro p { max-width: 390px; margin-inline: auto }
 }
 </style>
-<header>
-  <div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="#cb603d">
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <defs>
+  <path id="moon" d="M20.8 13.4A9 9 0 0 1 10.6 3.2 9 9 0 1 0 20.8 13.4Z"/>
+  <g id="day"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+  <path id="out" d="M5 19 18 6M6 6h12v12"/>
+  <path id="plus" d="M5 12h14M12 5v14"/>
+  <g id="search"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></g>
+  <path id="close" d="m6 6 12 12M6 18 18 6"/>
+  <path id="plane" d="M21 3c-1-1-2.6-.4-3.8.7L13 8 4 5 2 7l8 5-4.5 5-3-.5-1 1L6 22l1-1-.3-3L12 14l5 8 2-2-3-9 4.3-4.3C21.4 5.6 22 4 21 3Z"/>
+  <path id="fork" d="M4 3v6q0 4 4 4t4-4V3M8 3v18M20 21V3q-5 3-5 11h5"/>
+  <path id="code" d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-14-4 18"/>
+  <path id="leaf" d="M19 3c0 3-9 0-14 6a7 7 0 0 0 10 10q8-4 4-16ZM3 21l11-11"/>
+  <g id="camera"><path d="M9 4h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2h3Z"/><circle cx="12" cy="13" r="4"/></g>
+  <g id="clock"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></g>
+  <path id="tree" d="M12 2 5 11h3l-5 7h18l-5-7h3ZM12 18v4"/>
+  <g id="coffee"><path d="M3 8h14v7q0 5-5 5H8q-5 0-5-5Zm14 1h2a3 3 0 0 1 0 6h-2M6 2v2m4-2v2m4-2v2"/></g>
+  <path id="book" d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1Zm0 0v14"/>
+  <path id="text" d="M4 5h16M4 10h10M4 15h16M4 20h7"/>
+  <path id="heart" d="M12 21 3.7 13a6 6 0 0 1 8.3-8 6 6 0 0 1 8.3 8Z"/>
+  <g id="user"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2q0-5 8-5t8 5v2"/></g>
+  <path id="check" d="m4 12 5 5L20 6"/>
+  <path id="resetIcon" d="M3 4v6h6m-6 0a9 9 0 1 1 .9 7"/>
+  <g id="lock"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></g>
+  <g id="duplicate"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5q0-2.5-2.5-2.5h-7q-3 0-3 3v7Q2.5 15 5 15"/></g>
+  <g id="eye"><path d="M2 12Q12-4 22 12 12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></g>
+  <path id="spark" d="M10 5Q11 14 19 14 11 15 10 23 9 15 1 14 9 13 10 5ZM19 1Q19 5 23 5 19 5 19 9 19 5 15 5 19 5 19 1Z" stroke-width="1" fill="currentColor"/>
+ </defs>
+</svg>
+<header class="wrap bar">
+  <div class="wordmark"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="#cb603d">
   <path d="M1 7q0-2 2-1l9 4q3 1 3 4v14L3 23q-2-1-2-3zM17 14q0-3 3-4l9-4q2-1 2 1v13q0 2-2 3l-12 5z"/>
   <path d="M8 1q7 1 11 6l-3 3-8-4z" opacity=".7"/>
 </svg>
  Jottermem</div>
-  <a href="https://github.com/Kazu-Labs/jottermem#open-the-editor">Get Jottermem ↗</a>
+  <nav>
+    <button id="theme" class="icon-button" aria-label="Switch theme"></button>
+    <a class="repo" href="https://github.com/Kazu-Labs/jottermem" target="_blank" rel="noopener">GitHub</a>
+    <button class="get" aria-haspopup="dialog">Get Jottermem</button>
+  </nav>
 </header>
-<main>
-  <section>
-    <div><h1>What should your AI know?</h1>
-    <p>Try building a Python tutor profile. Pick the details that belong in your next chat, then copy your introduction.</p></div>
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 190">
-  <defs>
-    <linearGradient id="fade">
-      <stop stop-color="white" stop-opacity="0"/>
-      <stop offset=".27" stop-color="white"/>
-      <stop offset=".9" stop-color="white"/>
-      <stop offset="1" stop-color="white" stop-opacity="0"/>
-    </linearGradient>
-    <mask id="edge"><rect width="480" height="190" fill="url(#fade)"/></mask>
-    <linearGradient id="sun" x2="0" y2="1">
-      <stop stop-color="#df8052"/><stop offset="1" stop-color="#f9cd87"/>
-    </linearGradient>
-    <filter id="grain">
-      <feTurbulence type="fractalNoise" baseFrequency=".57" numOctaves="3" stitchTiles="stitch"/>
-      <feColorMatrix type="saturate" values="0"/>
-      <feComposite in2="SourceGraphic" operator="in"/>
-      <feBlend in2="SourceGraphic" mode="soft-light"/>
-    </filter>
-    <filter id="paper" x="-5%" y="-5%" width="110%" height="110%">
-      <feTurbulence type="fractalNoise" baseFrequency=".12 .32" numOctaves="4" result="fibres"/>
-      <feDisplacementMap in="SourceGraphic" in2="fibres" scale="6" xChannelSelector="R" yChannelSelector="G"/>
-    </filter>
-    <path id="pine" d="M0 0-3 14-1 13-7 23-4 22-9 31-5 30-12 42-7 40-14 51-8 49-16 61-2 58-1 72H1L2 58 16 62 9 50 14 52 6 39 12 42 5 29 10 32 4 21 7 23 2 13 4 15Z"/>
-    <g id="grove">
-      <use href="#pine" transform="translate(0 14) scale(.45 .8)"/>
-      <use href="#pine" transform="translate(10 26) scale(.36 .6)"/>
-      <use href="#pine" transform="translate(19 4) scale(.53 .94)"/>
-      <use href="#pine" transform="translate(27 21) scale(.4 .72)"/>
-      <use href="#pine" transform="translate(36) scale(.62 1)"/>
-      <use href="#pine" transform="translate(44 25) scale(.38 .65)"/>
-    </g>
-  </defs>
-  <g mask="url(#edge)">
-    <g filter="url(#grain)">
-      <circle fill="url(#sun)" cx="293" cy="86" r="44"/>
-      <g filter="url(#paper)">
-        <path fill="#e9d7b9" d="M0 165 90 134 147 112 165 111 201 97 254 112 301 101 353 80 375 85 405 73 480 97V199H0Z"/>
-        <path fill="#c2c5ad" d="M0 157 45 130 88 126 137 106 152 111 163 107 179 111 200 119 224 121 262 136 322 143 480 160V199H0Z"/>
-        <path fill="#9cae9e" d="M0 192 164 154 235 145 286 123 326 115 359 105 369 106 419 88 432 90 480 71V199H0Z"/>
-        <path fill="#758f82" d="M0 168 65 154 99 146 145 135 183 140 219 153 264 164 316 170 480 180V199H0Z"/>
-        <g fill="#516f69">
-          <path d="M20 198 197 176Q285 165 328 145T480 113V199Z"/>
-          <use href="#grove" transform="translate(293 140) scale(.32)"/>
-          <use href="#grove" transform="translate(309 124) scale(.39)"/>
-          <use href="#grove" transform="translate(329 123) scale(.34)"/>
-          <use href="#grove" transform="translate(346 107) scale(.52)"/>
-          <use href="#grove" transform="translate(369 95) scale(.61)"/>
-          <use href="#grove" transform="translate(400 86) scale(.7)"/>
-        </g>
-        <g fill="#324f4c">
-          <path d="M222 198Q333 163 382 155T480 136V199Z"/>
-          <use href="#grove" transform="translate(335 131) scale(.6)"/>
-          <use href="#grove" transform="translate(365 94) scale(.85 1.1)"/>
-          <use href="#grove" transform="translate(412 75) scale(1.2 1.3)"/>
-        </g>
-      </g>
-    </g>
-    <path stroke="#7d7060" fill="none" stroke-width="1.7" stroke-linecap="round" d="M176 66q6 0 9 4 2-6 8-7m10-14q4 0 7 3 1-4 6-5m-1 30q4-1 7 2 2-5 7-5"/>
-  </g>
-</svg>
-
-  </section>
-  <div class="grid">
-    <article>
-      <h2>Your memories</h2>
-      <div id="choices"></div>
-      <form><input id="note" required maxlength="300" placeholder="Try adding a memory" aria-label="New sample memory"><button>Add</button></form>
-    </article>
-    <article class="preview">
-      <h2 id="heading">Clipboard preview</h2>
-      <textarea aria-labelledby="heading" placeholder="Select memories or write your own introduction"></textarea>
-      <div class="row"><small role="status"></small><button id="copy">Copy context</button></div>
-    </article>
+<main class="wrap">
+  <div class="intro">
+    <h1>Your context, <em>any chat.</em></h1>
+    <p>Choose what to share. See how the answer changes, then copy your notes into any AI chat.</p>
   </div>
+  <div class="workspace">
+    <div class="panels">
+      <section class="library" aria-label="Your memories">
+        <div class="row">
+          <h2>Your memories</h2>
+          <button id="fill" class="outlined" hidden>Try an example</button>
+          <div class="actions" id="tools">
+            <button class="icon-button" id="find" aria-expanded="false" aria-controls="filter" aria-label="Search memories" title="Search memories"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#search"/></svg></button>
+            <button class="outlined" id="add"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#plus"/></svg> Add</button>
+          </div>
+        </div>
+        <div id="profiles" role="group" aria-label="Choose a profile">
+          <button aria-pressed="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#plane"/></svg> Travel</button>
+          <button aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#fork"/></svg> Cooking</button>
+          <button aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#code"/></svg> Coding</button>
+          <button aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#user"/></svg> My own</button>
+        </div>
+        <div id="filter" hidden>
+          <input type="search" aria-label="Search this profile" placeholder="Search this profile…">
+          <button id="clearSearch" class="icon-button" aria-label="Close search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#close"/></svg></button>
+        </div>
+        <div id="memories"></div>
+        <div id="mine" hidden>
+          <label>What are you working on?
+            <input placeholder="I’m training for my first 5K." maxlength="400" autocomplete="off">
+          </label>
+          <label>What should the assistant know?
+            <input placeholder="I can run for 20 minutes at a time." maxlength="400" autocomplete="off">
+          </label>
+          <label>How should it respond?
+            <input placeholder="Give me a weekly plan in kilometers." maxlength="400" autocomplete="off">
+          </label>
+        </div>
+        <p id="empty" hidden>No matching memories.</p>
+      </section>
+      <section class="chat" aria-label="Example chat">
+        <div class="row">
+          <h2>Chat preview</h2>
+          <div class="switch" role="group" aria-label="Compare example answers">
+            <button id="without" aria-pressed="false" aria-label="Without memory">Without</button>
+            <button id="with" aria-pressed="true">With memory</button>
+          </div>
+        </div>
+        <p id="question"></p>
+        <div class="example">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#spark"/></svg>
+          <div id="reply" aria-live="polite" aria-atomic="true"></div>
+        </div>
+        <p class="caption">Simulated reply based on sample memories.</p>
+      </section>
+      <section class="personal" aria-label="Context preview" hidden>
+        <h2>Context preview</h2>
+        <p>Fill in any of the prompts to build an introduction you can reuse across chats.</p>
+        <div class="paper" aria-live="polite"></div>
+        <p class="tip">Paste this before a question in ChatGPT, Claude or another assistant.</p>
+      </section>
+    </div>
+    <div class="controls row">
+      <div id="summary" aria-live="polite"></div>
+      <div class="actions">
+        <button id="export" hidden aria-label="Download notes as Markdown" title="Download notes as Markdown">Save .md</button>
+        <button id="review" aria-label="Review context" title="Review context"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#eye"/></svg> Review<span> context</span></button>
+        <button class="primary" id="copy"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#duplicate"/></svg> Copy context</button>
+      </div>
+    </div>
+  </div>
+  <footer class="row">
+    <span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#lock"/></svg> Your notes stay in this tab until you copy or download them. Reload to reset.</span>
+    <button id="reset"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#resetIcon"/></svg> Reset demo</button>
+  </footer>
 </main>
-<footer>Demo only. Nothing is saved or sent. Changing your selection rebuilds the preview.<button id="reset">Reset demo</button></footer>
+<dialog id="install" aria-labelledby="install-title">
+  <div class="row"><h2 id="install-title">Get Jottermem</h2><button aria-label="Close" class="icon-button close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#close"/></svg></button></div>
+  <p>Extract the entire archive, then open Jottermem. The editor runs in your browser and saves Markdown files on your computer.</p>
+  <div class="downloads">
+    <a href="https://github.com/Kazu-Labs/jottermem/releases/download/v0.3.1/Jottermem-macos-universal2.zip">macOS <span>Apple silicon &amp; Intel</span></a>
+    <a href="https://github.com/Kazu-Labs/jottermem/releases/download/v0.3.1/Jottermem-windows-x86_64.zip">Windows <span>x64</span></a>
+    <a href="https://github.com/Kazu-Labs/jottermem/releases/download/v0.3.1/Jottermem-linux-x86_64.tar.gz">Linux <span>x64 · Ubuntu 24.04 build</span></a>
+  </div>
+  <p>These beta builds are unsigned. If your system blocks one, use Python 3.9 or newer.</p>
+  <pre>python -m pip install --upgrade jottermem
+python -m jottermem</pre>
+  <p>To keep your own notes, choose <strong>My own → Save .md</strong> in the demo, then <strong>Import memories</strong> in the editor.</p>
+  <a href="https://github.com/Kazu-Labs/jottermem/blob/main/docs/getting-started.md" target="_blank" rel="noopener">Read the setup guide ↗</a>
+</dialog>
+<dialog id="new" aria-labelledby="new-title">
+  <form id="new-form">
+    <div class="row"><h2 id="new-title">Add a memory</h2><button type="button" aria-label="Close" class="icon-button close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#close"/></svg></button></div>
+    <p id="add-help"></p>
+    <input id="note" type="text" aria-label="New memory" aria-describedby="add-help" required maxlength="500" autocomplete="off" autofocus>
+    <div class="actions end"><button type="button" class="close">Cancel</button><button class="primary">Add memory</button></div>
+  </form>
+</dialog>
+<dialog id="preview" aria-labelledby="preview-title">
+  <div class="row"><h2 id="preview-title">Review context</h2><button aria-label="Close" class="icon-button close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#close"/></svg></button></div>
+  <p>Copy these details into your next chat, then add your question. Edits stay in this profile until you reset them.</p>
+  <textarea aria-label="Text to copy" rows="7" spellcheck="false"></textarea>
+  <div class="actions end">
+    <button id="restore">Reset edits</button>
+    <button class="primary" id="copy-edits"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#duplicate"/></svg> Copy context</button>
+  </div>
+  <p id="fallback" hidden>Use your device’s Copy command on the selected text.</p>
+</dialog>
+<dialog id="confirm" aria-labelledby="confirm-title">
+  <h2 id="confirm-title"></h2>
+  <p id="warning"></p>
+  <div class="actions end">
+    <button class="close" autofocus>Cancel</button>
+    <button class="primary" id="continue"></button>
+  </div>
+</dialog>
+<div role="status" id="notice"></div>
 <script>
-const choices = document.querySelector('#choices');
-const note = document.querySelector('#note');
-const preview = document.querySelector('textarea');
-const copy = document.querySelector('#copy');
-const statusLine = document.querySelector('[role=status]');
-function count() {
-  statusLine.textContent = '~' + Math.ceil(preview.value.trim().length / 4) + ' tokens';
-  copy.disabled = !preview.value.trim();
+// The sample answers are written locally. Personal notes only go into the copy.
+const examples = [
+  {
+    name: 'Travel', placeholder: 'I prefer to get around by train.',
+    question: 'How should I spend a morning in Kyoto?',
+    memories: [
+      ['camera', 'blue', 'I love street photography.'],
+      ['leaf', 'green', 'I’m vegetarian.'],
+      ['tree', 'orange', 'I prefer quiet places.'],
+      ['clock', 'purple', 'I like to start after 10 am.']
+    ],
+    answer([photo, veg, quiet, late]) {
+      const start = late ? '10:30' : '8:00';
+      const walk = late ? '11:15' : '9:30';
+      return [
+        quiet ? 'A slow morning in eastern Kyoto' : 'A morning of Kyoto highlights',
+        [start + ' am', quiet ? 'Wander through the mossy gate of Hōnen-in, a temple tucked into the trees.' : 'Visit Kiyomizu-dera for sweeping views of the city from its wooden terrace.'],
+        [walk + ' am', photo
+          ? (quiet ? 'Capture the bridges and canal reflections along the Philosopher’s Path.' : 'Capture the wooden storefronts and stone steps of Sannenzaka.')
+          : (quiet ? 'Follow the canal south along the Philosopher’s Path toward Nanzen-ji.' : 'Browse the pottery shops along the old lanes of Sannenzaka.')],
+        ['Lunch', veg ? 'Try yudofu, Kyoto’s simmered tofu. Ask for a kelp broth without fish.' : 'Stop for a bowl of Kyoto-style ramen with sliced pork and green onions.']
+      ];
+    }
+  },
+  {
+    name: 'Cooking', placeholder: 'I have a jar of pesto to use up.',
+    question: 'What can I make for dinner tonight?',
+    memories: [
+      ['leaf', 'green', 'I eat plant-based meals.'],
+      ['clock', 'blue', 'I have 15 minutes to cook.'],
+      ['heart', 'orange', 'I love spicy food.'],
+      ['user', 'purple', 'I’m cooking for one.']
+    ],
+    answer([vegan, fast, spicy, solo]) {
+      const protein = vegan ? 'chickpeas' : 'chicken';
+      const base = fast ? 'rice bowl' : 'tray bake';
+      return [
+        (spicy ? 'Chili' : 'Lemon') + ' and garlic ' + base + (solo ? ' for one' : ' for two'),
+        ['Prep', 'Toss ' + (vegan ? (solo ? '½ can' : '1 can') + ' of drained chickpeas' : (solo ? '1 cup' : '2 cups') + ' of cooked chicken') + ' with olive oil, garlic and ' + (spicy ? 'a spoonful of harissa.' : 'lemon zest.')],
+        ['Cook', fast ? 'Sauté the ' + protein + ' with spinach until piping hot. Heat a pouch of cooked rice alongside.' : 'Roast sliced peppers at 425°F for 20 minutes. Add the ' + protein + ' and heat through.'],
+        ['Serve', (fast ? 'Spoon over rice' : 'Pile onto warm flatbread') + ' and finish with ' + (vegan ? 'tahini' : 'yogurt') + (spicy ? ' and chili crisp.' : ' and fresh mint.')]
+      ];
+    }
+  },
+  {
+    name: 'Coding', placeholder: 'I’m building a weather app.',
+    question: 'How does a function work?',
+    memories: [
+      ['book', 'blue', 'I’m new to programming.'],
+      ['code', 'green', 'I use Python.'],
+      ['text', 'orange', 'Show me an example first.'],
+      ['heart', 'purple', 'Give me a practice question.']
+    ],
+    answer([beginner, python, first, quiz]) {
+      const definition = ['Idea', beginner ? 'Think of a function as a recipe. Give it ingredients, follow the same steps and get a result.' : 'A function packages a block of logic behind a name and a set of parameters.'];
+      const sample = [python ? 'Python' : 'Example', python ? 'def double(x): return x * 2' : 'Define double(x) to return x multiplied by two.'];
+      return [
+        beginner ? 'A reusable set of steps' : 'Functions and return values',
+        ...(first ? [sample, definition] : [definition, sample]),
+        quiz ? ['Your turn', 'What would double(7) return? How would you change it to triple a number?'] : ['Result', 'Calling double(5) returns 10. You can reuse the same function with any number.']
+      ];
+    }
+  }
+];
+
+const $ = selector => document.querySelector(selector);
+const personalFields = [...document.querySelectorAll('#mine input')];
+const personal = {name: 'My own', edit: null, notes: []};
+const choices = $('#memories');
+const editor = $('#preview textarea');
+const filter = $('#filter input');
+const tabs = [...$('#profiles').children];
+const system = matchMedia('(prefers-color-scheme: dark)');
+const icon = name => '<svg class="i" aria-hidden="true" viewBox="0 0 24 24"><use href="#' + name + '"/></svg>';
+let active = 0;
+let compare = true;
+let pending;
+let timer;
+
+function theme(dark) {
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  $('#theme').innerHTML = icon(dark ? 'day' : 'moon');
+  $('#theme').ariaLabel = dark ? 'Switch to light mode' : 'Switch to dark mode';
+  $('#theme').title = $('#theme').ariaLabel;
 }
-function update() {
-  preview.value = Array.from(choices.querySelectorAll(':checked'), box => box.value).join('\n');
-  count();
+theme(system.matches);
+system.onchange = () => theme(system.matches);
+$('#theme').onclick = () => theme(document.documentElement.dataset.theme !== 'dark');
+
+function notify(message) {
+  clearTimeout(timer);
+  $('#notice').textContent = message;
+  timer = setTimeout(() => { $('#notice').textContent = ''; }, 3200);
 }
-function add(topic, text, checked = true) {
-  const row = document.createElement('label');
+function item() { return examples[active] || personal; }
+function selected() { return item().notes.filter(note => note.checked); }
+function draft() { return selected().map(note => '- ' + note.text).join('\n'); }
+function context() {
+  if (item() === personal && selected().length) return 'Please keep these details in mind when you answer.\n\n' + draft();
+  return item().edit ?? draft();
+}
+
+function updateSummary() {
+  const edited = item().edit !== null;
+  const count = selected().length;
+  const size = Math.ceil(context().trim().length / 4);
+  let label = count + (count === 1 ? ' memory selected' : ' memories selected');
+  if (matchMedia('(max-width: 600px)').matches) label = count + ' selected';
+  if (item() === personal) label = count + (count === 1 ? ' detail' : ' details');
+  if (edited) label = 'Edited context';
+  const estimate = document.createElement('small');
+  estimate.textContent = '~' + size + ' tokens';
+  $('#summary').replaceChildren(label);
+  if (size) $('#summary').append(estimate);
+  $('#copy').disabled = !size;
+  $('#export').disabled = !size;
+  $('#review').disabled = !count && !edited;
+  $('#copy-edits').disabled = !size;
+  $('#restore').disabled = !edited;
+}
+
+matchMedia('(max-width: 600px)').onchange = updateSummary;
+
+function showReply() {
+  $('#with').setAttribute('aria-pressed', compare);
+  $('#without').setAttribute('aria-pressed', !compare);
+  $('#question').textContent = item().question;
+  const [title, ...lines] = item().answer(item().notes.map(note => compare && note.checked));
+  const old = [...$('#reply').querySelectorAll('p')];
+  const sameProfile = old.length && $('#reply').dataset.name === item().name;
+  $('#reply').dataset.name = item().name;
+  const heading = document.createElement('h3');
+  heading.textContent = title;
+  const rows = lines.map(([label, text], i) => {
+    const row = document.createElement('p');
+    const key = document.createElement('strong');
+    key.textContent = label;
+    if (label === 'Python') {
+      const snippet = document.createElement('code');
+      snippet.textContent = text;
+      row.append(key, '  ', snippet);
+    } else row.append(key, '  ', text);
+    if (sameProfile && old[i].textContent !== row.textContent) row.className = "updated";
+    return row;
+  });
+  $('#reply').replaceChildren(heading, ...rows);
+
+  $('.caption').textContent = !compare ? 'Sample reply without any memories.' :
+    selected().some(note => note.custom) || item().edit !== null ?
+      'Your edits and added notes affect the copy only.' :
+      'Simulated reply based on sample memories.';
+}
+
+function confirmChange(title, text, action, callback) {
+  $('#confirm-title').textContent = title;
+  $('#warning').textContent = text;
+  $('#continue').textContent = action;
+  pending = callback;
+  $('#confirm').showModal();
+}
+$('#continue').onclick = () => {
+  $('#confirm').close();
+  pending();
+};
+document.querySelectorAll('.close').forEach(button => {
+  button.onclick = () => button.closest('dialog').close();
+});
+
+// Selection changes never silently replace an edited preview.
+function changeSelection(change) {
+  function apply() {
+    item().edit = null;
+    change();
+    compare = true;
+    updateSummary();
+    showReply();
+  }
+  if (item().edit === null) apply();
+  else confirmChange('Replace your edits?', 'Changing the selection rebuilds your context from the selected memories. Cancel to keep your edited text.', 'Rebuild context', apply);
+}
+
+function search() {
+  const word = filter.value.trim().toLowerCase();
+  let visible = 0;
+  item().notes.forEach((note, i) => {
+    const match = note.text.toLowerCase().includes(word);
+    choices.children[i].hidden = !match;
+    if (match) visible++;
+  });
+  $('#empty').hidden = visible > 0;
+}
+function toggleSearch(open) {
+  $('#filter').hidden = !open;
+  $('#find').setAttribute('aria-expanded', open);
+  filter.value = '';
+  if (open) filter.focus();
+  search();
+}
+$('#find').onclick = () => toggleSearch($('#filter').hidden);
+$('#clearSearch').onclick = () => { toggleSearch(false); $('#find').focus(); };
+filter.oninput = search;
+filter.onkeydown = e => { if (e.key === 'Escape') $('#clearSearch').click(); };
+
+function memoryRow(note) {
+  const row = document.createElement('div');
+  row.className = 'memory';
+  const label = document.createElement('label');
+  const badge = document.createElement('span');
+  badge.className = 'badge ' + note.color;
+  badge.innerHTML = icon(note.icon);
   const box = document.createElement('input');
   box.type = 'checkbox';
-  box.checked = checked;
-  box.value = '- ' + topic + ': ' + text;
-  const label = document.createElement('small');
-  label.textContent = topic;
-  const detail = document.createElement('span');
-  detail.append(label, text);
-  row.append(box, detail);
-  choices.append(row);
-}
-function reset() {
-  choices.replaceChildren();
-  note.value = '';
-  add('Learning', 'I’m learning Python from scratch.');
-  add('Preferences', 'Show a short example before the theory.');
-  add('Travel', 'I prefer trains to flights.', false);
-  update();
-}
-document.querySelector('form').onsubmit = event => {
-  event.preventDefault();
-  if (!note.value.trim()) return;
-  add('General', note.value.trim());
-  note.value = '';
-  update();
-};
-choices.onchange = update;
-preview.oninput = count;
-document.querySelector('#reset').onclick = reset;
-copy.onclick = async () => {
-  try {
-    await navigator.clipboard.writeText(preview.value);
-    statusLine.textContent = 'Copied to clipboard';
-  } catch {
-    preview.select();
-    statusLine.textContent = 'Copy the selected text manually';
+  box.checked = note.checked;
+  box.onchange = () => {
+    const next = box.checked;
+    box.checked = note.checked;
+    changeSelection(() => { note.checked = box.checked = next; });
+  };
+  label.append(badge, note.text, box);
+  row.append(label);
+  if (note.custom) {
+    const remove = document.createElement('button');
+    remove.className = 'icon-button';
+    remove.ariaLabel = 'Remove ' + note.text;
+    remove.innerHTML = icon('close');
+    remove.onclick = () => {
+      const drop = () => {
+        item().notes.splice(item().notes.indexOf(note), 1);
+        row.remove();
+        search();
+        $('#add').focus();
+      };
+      if (note.checked) changeSelection(drop);
+      else drop();
+    };
+    row.append(remove);
   }
+  return row;
+}
+$('.get').onclick = () => $('#install').showModal();
+$('#export').onclick = () => {
+  if (item() !== personal || !draft()) return;
+  const file = new Blob([draft() + '\n'], {type: 'text/markdown;charset=utf-8'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = 'About me.md';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  notify('In Jottermem, choose Import memories and open About me.md.');
+};
+
+function updatePersonal() {
+  personal.notes = personalFields.map(field => field.value.trim()).filter(Boolean)
+    .map(text => ({text, checked: true}));
+  $('.paper').textContent = context();
+  $('#fill').textContent = personal.notes.length ? 'Clear' : 'Try an example';
+  updateSummary();
+}
+personalFields.forEach(field => { field.oninput = updatePersonal; });
+$('#fill').onclick = () => {
+  if (personal.notes.length) {
+    confirmChange('Clear your details?', 'The three fields in My own will be cleared.', 'Clear', () => {
+      personalFields.forEach(field => { field.value = ''; });
+      updatePersonal();
+    });
+  } else {
+    personalFields.forEach(field => { field.value = field.placeholder; });
+    updatePersonal();
+  }
+};
+
+function profile(index) {
+  if (index !== active) {
+    $('#note').value = '';
+    $('#note').setCustomValidity('');
+  }
+  active = index;
+  compare = true;
+  tabs.forEach((button, i) => button.setAttribute('aria-pressed', index === i));
+  const own = item() === personal;
+  for (const selector of ['#fill', '#mine', '.personal', '#export']) $(selector).hidden = !own;
+  for (const selector of ['#tools', '#memories', '.chat', '#review']) $(selector).hidden = own;
+  if (own) {
+    $('#empty').hidden = $('#filter').hidden = true;
+    updatePersonal();
+    return;
+  }
+  choices.replaceChildren(...item().notes.map(memoryRow));
+  toggleSearch(false);
+  updateSummary();
+  showReply();
+}
+tabs.forEach((button, i) => { button.onclick = () => profile(i); });
+$('#with').onclick = () => { compare = true; showReply(); };
+$('#without').onclick = () => { compare = false; showReply(); };
+
+$('#add').onclick = () => {
+  $('#add-help').textContent = 'Include a detail in your ' + item().name + ' context. Sample replies use only the preset memories.';
+  $('#note').placeholder = item().placeholder;
+  $('#new').showModal();
+};
+$('#note').oninput = e => e.target.setCustomValidity('');
+$('#new-form').onsubmit = event => {
+  event.preventDefault();
+  const text = $('#note').value.trim();
+  if (!text || item().notes.some(n => n.text.toLowerCase() === text.toLowerCase())) {
+    $('#note').setCustomValidity(text ? 'Already in this profile.' : 'Enter a memory.');
+    $('#note').reportValidity();
+    return;
+  }
+  $('#new').close();
+  changeSelection(() => {
+    const note = { text, color: 'blue', icon: 'user', checked: true, custom: true };
+    item().notes.push(note);
+    const row = memoryRow(note);
+    choices.append(row);
+    toggleSearch(false);
+    $('#note').value = '';
+    row.querySelector('input').focus({ preventScroll: true });
+    notify('Added to your ' + item().name + ' context');
+  });
+};
+
+$('#review').onclick = () => {
+  editor.value = context();
+  $('#fallback').hidden = true;
+  $('#preview').showModal();
+};
+editor.oninput = () => {
+  item().edit = editor.value === draft() ? null : editor.value;
+  updateSummary();
+  showReply();
+};
+$('#restore').onclick = () => {
+  item().edit = null;
+  editor.value = draft();
+  updateSummary();
+  showReply();
+};
+async function copy() {
+  try {
+    await navigator.clipboard.writeText(context());
+    $('#preview').close();
+    notify('Context copied. Paste it into your next chat.');
+  } catch {
+    if (item() === personal) {
+      window.getSelection().selectAllChildren($('.paper'));
+      notify('Use your device’s Copy command on the selected text.');
+      return;
+    }
+    if (!$('#preview').open) $('#review').click();
+    $('#fallback').hidden = false;
+    editor.focus();
+    editor.select();
+  }
+}
+$('#copy').onclick = $('#copy-edits').onclick = copy;
+
+function reset() {
+  examples.forEach(example => {
+    example.notes = example.memories.map(([icon, color, text], index) => ({icon, color, text, checked: index < 3}));
+    example.edit = null;
+  });
+  $('#note').value = '';
+  $('#note').setCustomValidity('');
+  personalFields.forEach(field => { field.value = ''; });
+  personal.notes = [];
+  profile(0);
+}
+$('#reset').onclick = () => {
+  if (personal.notes.length || examples.some(ex => ex.edit !== null || ex.notes.some(n => n.custom)) || $('#note').value)
+    confirmChange('Reset all profiles?', 'Your added memories and edits will be removed from this demo.', 'Reset demo', reset);
+  else reset();
 };
 reset();
 </script>
+</body>
 </html>

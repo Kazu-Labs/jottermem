@@ -83,15 +83,9 @@ footer { border-top: 1px solid var(--line); padding: 12px 0 16px }
 .modes svg { width: 16px; height: 16px }
 .modes [aria-pressed=true] { color: var(--ink); background: var(--card); box-shadow: 0 1px 4px #0002 }
 main { width: min(800px, 100% - 96px); margin: clamp(32px, 9vh, 128px) auto 70px }
-.hero { position: relative; isolation: isolate; padding: 26px 0 32px; min-height: 144px }
-.hero::before {
-  content: ""; position: absolute; z-index: -1; right: 0; bottom: 0; width: 49%; height: 110%;
-  background: url(/hills.svg) no-repeat right bottom / contain;
-}
-[data-theme=dark] .hero::before { filter: brightness(.84) saturate(.85) }
+.hero { padding: 8px 0 28px }
 h1, h2, h3, p { margin: 0 }
 h1, h2 { font: 500 48px/1.15 var(--serif); letter-spacing: -1.7px }
-h1, .hero p { max-width: 56% }
 h2 { font-size: 26px; letter-spacing: -.65px }
 h3 { font-size: 16px; margin-top: 20px }
 .hero p { margin-top: 9px; font-size: 15px; color: var(--muted) }
@@ -173,11 +167,10 @@ pre, code, #markdown textarea { display: block; font: 13px/1.6 monospace; white-
 }
 @media(max-width:620px) {
   main { width: calc(100% - 36px); margin-top: 10px }
-  .hero { padding: 14px 0 20px; min-height: 125px }
+  .hero { padding: 14px 0 20px }
   h1 { font-size: 36px; max-width: 100%; letter-spacing: -1px }
-  .hero p { font-size: 14px; max-width: 62% }
-  .hero::before { width: 42%; height: 70% }
-  .actions { flex-wrap: wrap; max-width: 65% }
+  .hero p { font-size: 14px }
+  .actions { flex-wrap: wrap }
   .actions button:first-child { font-size: 12px; padding: 6px }
   h2 { font-size: 22px }
   #composer { padding: 16px 12px 12px }
@@ -195,7 +188,6 @@ pre, code, #markdown textarea { display: block; font: 13px/1.6 monospace; white-
 }
 @media(max-width:380px) {
   .picker svg:first-child, .list-head svg, .actions button:first-child svg { display: none }
-  .hero::before { width: 36% }
   .list-head h2 { font-size: 19px }
 }
 
@@ -264,8 +256,28 @@ input[type=checkbox] { width: 17px; height: 17px; padding: 0; margin: 0; accent-
   .share-actions button { justify-content: center; flex: auto; font-size: 13px; padding-inline: 6px }
   .share-actions .primary { flex: auto }
   .preview textarea { font-size: 16px }
-  .hero h1 { max-width: 78% }
   .list-head h2 { font-size: 20px }
   .list-head button { flex: none }
   #toast { bottom: 16px }
+}
+
+.start-links, .start-links a { display: flex; align-items: center; gap: 9px }
+.start-links { margin-top: 12px; flex-wrap: wrap; gap: 6px 18px }
+.start-links a { font-size: 14px; font-weight: 550; padding: 8px 0; text-decoration: none }
+.start-links a:hover { text-decoration: underline }
+.start-links button { color: var(--muted); padding-inline: 0 }
+.start-links + section { margin-top: 30px }
+#starter { display: grid; gap: 18px; margin: 0 }
+#starter label { font-size: 14px; font-weight: 550 }
+#starter input { margin-top: 6px; font-weight: 400; font-size: 16px; background: var(--card); padding: 12px 14px }
+#starter .guide { margin: -4px 0 0 }
+#starter .primary { margin-left: auto }
+#example { color: var(--accent) }
+#starter button:disabled { opacity: .55; cursor: default }
+@media (max-height: 800px) {
+  main:has(#starter) { margin-top: 20px }
+}
+@media (max-width: 420px) {
+  .start-links a, .start-links button { font-size: 13px; gap: 5px }
+  .start-links { gap: 0 12px }
 }

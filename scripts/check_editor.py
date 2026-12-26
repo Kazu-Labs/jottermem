@@ -21,6 +21,33 @@ def run(page, url):
         assert not errors, errors
 
     shot("empty")
+    click(".start-links a")
+    assert loc("#starter .primary").is_disabled()
+    fill("#starter input[name=note]", "My first detail")
+    assert not loc("#example").is_visible()
+    assert loc("#starter .primary").is_enabled()
+    page.goto(url)
+    click(".profile-start")
+    click("#example")
+    page.set_viewport_size({"width": 340, "height": 720})
+    shot("starter-mobile")
+    click("#starter .primary")
+    assert loc("article").count() == 3
+    click("[data-open=context]")
+    context = loc("#context textarea").input_value()
+    assert (
+        context.index("Python")
+        < context.index("spreadsheets")
+        < context.index("practice")
+    )
+    click("#context .primary")
+    page.wait_for_selector("#context", state="hidden")
+    assert page.evaluate("navigator.clipboard.readText()") == context
+    page.set_viewport_size({"width": 1100, "height": 830})
+    click('nav a[href="/topic/about-me"]')
+    click("[data-open=delete]")
+    click("#delete .danger")
+    click('nav a[href="/"]')
     click('.sample[data-topic="Preferences"]')
     click("#composer .primary")
     assert loc("article").count() == 1
