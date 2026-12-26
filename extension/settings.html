@@ -4,25 +4,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Memory settings · Jottermem</title>
 <link rel="stylesheet" href="popup.css">
+<link rel="stylesheet" href="workspace.css">
 <script type="module" src="settings.js"></script>
-<body class="settings">
-<h1><img src="mark.svg" alt="" width="29">Jottermem</h1>
+<body class="settings workspace">
 <main>
+<h1>Settings</h1>
 <h2>Remember across chats</h2>
 <p>Choose where Jottermem can read drafts and new messages.</p>
 <section class="panel">
   <div id="sites"></div>
   <p id="summary-info">Turn on <b>Summaries</b> to include new replies. One note tracks your decisions, progress and open questions, with assistant suggestions labeled separately.</p>
   <p><b>Ask first</b> lets you review each update. <b>Auto-save</b> saves immediately. Saved notes sync to your connected editor and devices.</p>
-  <p>Local English rules can miss private information. Leave capture off for sensitive chats.</p>
+  <p>Local matching can miss private information. Leave capture off for sensitive chats.</p>
 </section>
-<p>While you type, matching memories appear in the extension. Only <b>Insert</b> adds a memory to the site. Jottermem never sends a message.</p>
-<h2>Local library</h2>
+<p>While you type, matching memories appear in the extension. <b>Insert</b> and <b>Continue</b> share text with the chosen site. Jottermem never sends a message.</p>
+<h2>Local library · Optional</h2>
 <section class="panel">
   <p id="editor-info">Open the Jottermem editor on this computer. In that tab, open the extension and choose <b>Connect library</b>.</p>
   <button id="unlink" hidden>Disconnect library</button>
 </section>
-<h2>Sync devices</h2>
+<h2>Sync devices · Optional</h2>
 <p>Use a dedicated folder in Dropbox, Google Drive or another desktop sync service. Keep it available offline on both computers.</p>
 <section class="panel">
   <div id="setup">

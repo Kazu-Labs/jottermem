@@ -89,6 +89,7 @@ with sync_playwright() as pw:
     p.wait_for_selector("#related")
     p.set_viewport_size({"width": 810, "height": 1100})
     p.goto(base + "settings.html")
+    p.wait_for_selector("#sites select")
     p.click("#create")
     p.wait_for_selector("#copyCode")
     p.click("#copyCode")
@@ -157,4 +158,7 @@ with sync_playwright() as pw:
     from check_summary import check_summary
 
     check_summary(b, route, base)
+    from check_workspace import check_workspace
+
+    check_workspace(b, route, base)
     b.close()

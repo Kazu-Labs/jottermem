@@ -1,0 +1,78 @@
+body.workspace { width:auto; margin:0; font-size:15px; line-height:1.55 }
+.workspace main { max-width:746px; margin:clamp(30px,6vw,78px) auto 90px; padding:0 24px }
+.workspace.settings main { max-width:680px }
+.workspace a { color:var(--accent); text-decoration:none; font-size:14px; font-weight:500 }
+.workspace a:hover { text-decoration:underline }
+.workspace :is(button,select,input,textarea) { font-size:14px; padding:10px 14px }
+.workspace button.quiet { padding:6px 0 }
+.workspace button.primary { padding-inline:19px }
+.workspace p { font-size:14px; line-height:1.6 }
+.workspace .bar { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:12px; padding:17px clamp(18px,5vw,85px); border-bottom:1px solid var(--line) }
+.bar a.brand { display:flex; align-items:center; font:24px Georgia,serif; letter-spacing:-.9px; gap:9px; color:inherit; text-decoration:none; justify-self:start }
+.brand img { width:26px }
+.bar nav { display:flex; gap:3px; align-items:center }
+.bar nav a { padding:8px 17px; color:var(--muted); border-radius:10px }
+.bar nav a[aria-current],.bar nav a:hover { color:var(--ink); background:var(--subtle); text-decoration:none }
+.workspace .pause { justify-self:end; font-size:13px; padding:7px 12px; border-radius:30px; display:flex; align-items:center; gap:8px; color:var(--muted) }
+.pause::before { content:""; width:5px; height:11px; border-inline:2px solid }
+.paused .pause { color:var(--accent); border-color:currentColor }
+.paused .pause::before { width:0; height:0; border:6px solid transparent; border-left:8px solid currentColor; border-right:0 }
+.workspace.paused main::before { content:"Capture and suggestions are paused on all sites. Saved notes still sync."; display:block; color:var(--accent); font-size:14px; margin-bottom:20px }
+.workspace h1 { font:400 clamp(34px,5vw,44px)/1.13 Georgia,serif; letter-spacing:-1.55px; display:block }
+.workspace h2 { font-size:29px; margin:0; letter-spacing:-.65px; overflow-wrap:anywhere }
+.workspace.settings h2 { margin:38px 0 0 }
+.workspace h3 { font:600 15px system-ui; margin:30px 0 8px }
+.workspace .lead { font-size:16px; margin:10px 0 29px }
+.card,.workspace .panel, dialog { background:var(--field); border:1px solid var(--line); border-radius:19px; padding:clamp(18px,3vw,29px); box-shadow:0 3px 10px #342a1a04 }
+.workspace .card h2 { margin:2px 0 14px }
+.card .row { margin-top:-8px }
+.card p:last-child { margin-bottom:0 }
+.card a { display:inline-block; margin:10px 0 }
+.card button + a { margin-left:16px }
+#choices,.share,.filters,.row { display:flex; gap:10px; align-items:center; flex-wrap:wrap }
+.row { justify-content:space-between }
+.row:has(h3) { align-items:baseline }
+#choices { margin:18px 0 24px }
+#choices label,#onboard>label { display:flex; gap:10px; align-items:center; margin:0; cursor:pointer; font-size:15px }
+#choices label { border:1px solid var(--line); border-radius:12px; flex:1; padding:14px }
+#choices label:has(:checked) { border-color:var(--accent); color:var(--accent) }
+#onboard input { width:17px; height:17px; margin:0; accent-color:#b44e30 }
+#onboard label+p { margin:2px 0 17px 27px }
+.line { border-top:1px solid var(--line); margin:20px 0 12px }
+#onboard>button { margin-top:8px }
+.workspace [role=status]:not(:empty) { position:sticky; bottom:15px; width:fit-content; margin:20px auto 0; padding:10px 18px; background:var(--ink); color:var(--bg); border-radius:14px }
+.meta,.workspace .caption { font-size:13px; color:var(--muted) }
+blockquote { margin:20px 0; padding:4px 20px; border-left:2px solid var(--accent); font:21px/1.45 Georgia,serif }
+dl { margin:19px 0 0 }
+dl div { display:grid; grid-template-columns:130px minmax(0,1fr); gap:12px; margin:11px 0 }
+dt { color:var(--muted); font-size:14px }
+dd { margin:0; overflow-wrap:anywhere }
+.share:not(:empty) { border-top:1px solid var(--line); padding-top:20px; margin-top:22px }
+.workspace button.note { border:0; border-bottom:1px solid var(--line); background:transparent; border-radius:0; width:100%; display:flex; justify-content:space-between; align-items:center; text-align:left; padding:14px 2px; gap:10px }
+.note>span:first-child { display:grid; gap:4px; min-width:0; color:var(--muted); font-size:13px; font-weight:400 }
+.note strong { font-size:15px; font-weight:520; overflow:hidden; text-overflow:ellipsis }
+.note:hover strong { color:var(--accent) }
+.note>span:last-child { color:var(--muted); font-size:22px }
+.filters { margin:20px 0 }
+.filters input { flex:1; min-width:165px }
+.filters select { width:auto }
+#conflicts .card { margin-top:14px }
+dialog { width:min(94%,540px); color:inherit }
+dialog::backdrop { background:#17151165 }
+#edit textarea { max-height:40vh; background:var(--bg) }
+#edit input { background:var(--bg) }
+#delete { color:var(--accent) }
+#close { font-size:23px; padding:0 9px; border:0 }
+#feedback:empty { display:none }
+@media(max-width:700px){
+  .workspace .bar { grid-template-columns:1fr auto; gap:14px; padding:15px 16px 10px }
+  .bar nav { grid-row:2; grid-column:1/-1; justify-content:center }
+  .workspace main { padding:0 16px }
+  dl div { grid-template-columns:1fr; gap:2px; margin:15px 0 }
+  .workspace .pause { padding:6px 10px; font-size:12px }
+  #choices label { padding:11px }
+  .bar nav a { padding-inline:12px }
+  .workspace .card a { margin-left:0; display:block }
+}
+.note .detail { color:var(--ink); font-size:14px; overflow:hidden; text-overflow:ellipsis; grid-row:2 }
+.note>span:first-child>span:not(.detail) { text-overflow:ellipsis; overflow:hidden }

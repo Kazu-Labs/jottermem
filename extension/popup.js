@@ -1,8 +1,12 @@
+import { privacy, destinations } from "./workspace.mjs";
+import { source, project } from "./insights.mjs";
+import { insertDraft, loadPreview } from "./draft.js";
 import { localOrigin, permission } from "./editor.mjs";
 import { sites } from "./memory.mjs";
 import { request, $, status, syncLabel } from "./ui.mjs";
 
 async function start() {
+  await privacy($("pause"));
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const origin = tab?.url ? new URL(tab.url).origin : "";
   const onChat = Object.hasOwn(sites, origin);
@@ -29,14 +33,32 @@ async function start() {
     $("remove").textContent = "Remove";
     $("save").textContent = editing ? "Update" : candidate ? "Save memory" : "Save";
     if (candidate?.binding) $("save").textContent = candidate.target ? "Update summary" : "Save summary";
+    $("both").hidden = !candidate?.conflict;
+    if (candidate?.conflict) {
+      $("review").querySelector("strong").textContent = "Replace a memory?";
+      $("review").querySelector("p").textContent = "Currently saved · " + candidate.conflict.text;
+      $("save").textContent = "Replace";
+    } else if (candidate?.inferred) {
+      $("review").querySelector("strong").textContent = "Save this highlight?";
+      $("review").querySelector("p").textContent = "Selected from your message. Check it before saving.";
+    }
+    destinations($("continue"), editing, modes, sites[origin] || (editing && source(editing)));
+    $("continue").hidden = !$("continue").childElementCount;
+    field.oninput = name.oninput = () => {
+      $("continue").hidden = true;
+    };
     $("library").hidden = !!candidate;
     $("review").hidden = !candidate;
     $("ignore").hidden = !candidate;
     $("remaining").textContent = pending.length > 1 ? " · " + pending.length + " to review" : "";
     $("remove").hidden = $("copy").hidden = !!candidate;
     $("insert").hidden = !onChat || !!candidate;
+    $("insert").textContent = editing && source(editing) ? "Continue here" : "Insert";
     if (candidate) status("Unsaved suggestions expire in 15 minutes.");
+    else if (paused) status("Capture paused on all sites. Saved notes still sync.");
+    else if (!$("continue").hidden) status("Continue shares this note in a new draft. You send it.");
     else if (onChat) status("Insert adds this to your draft. You decide when to send.");
+    else if (!editor) status("Open Jottermem above for projects and setup.");
   }
   async function refresh() {
     const data = await call("list");
@@ -52,6 +74,10 @@ async function start() {
     const matches = data.ids.map((id) => notes.find((n) => n.id === id)).filter(Boolean);
     $("related").hidden = !matches.length || !!pending.length;
     $("matches").hidden = matches.length < 2;
+    const projectTitle = matches.length === 1 && project(matches[0]);
+    $("related").querySelector("strong").textContent = projectTitle
+      ? "Continue " + projectTitle + "?"
+      : "Related to your draft";
     $("matches").replaceChildren(
       ...matches.map((n) => {
         const button = document.createElement("button");
@@ -67,10 +93,11 @@ async function start() {
   $("settings").onclick = $("configure").onclick = $("sync").onclick = openSettings;
   const {
     modes = {},
+    paused,
     syncStatus,
     editor,
     editorStatus,
-  } = await chrome.storage.local.get(["modes", "syncStatus", "editor", "editorStatus"]);
+  } = await chrome.storage.local.get(["paused", "modes", "syncStatus", "editor", "editorStatus"]);
   function displayEditor(value) {
     $("editor-state").hidden = !value;
     $("editor-state").textContent = value?.error || "✓ Library connected";
@@ -116,7 +143,13 @@ async function start() {
     $("site").firstElementChild.textContent =
       sites[origin] +
       " · " +
-      (mode === "auto" ? "Auto-save on" : mode === "review" ? "Ask before saving" : "Capture off");
+      (paused
+        ? "Capture paused"
+        : mode === "auto"
+          ? "Auto-save on"
+          : mode === "review"
+            ? "Ask before saving"
+            : "Capture off");
     $("configure").textContent = mode ? "Change" : "Set up";
   }
   function displaySync(value) {
@@ -133,10 +166,16 @@ async function start() {
   });
   await refresh();
   menu.onchange = () => show(menu.value);
-  async function change(type) {
+  async function change(type, keepBoth = false) {
     try {
       const version = editing ? { id: editing.id, version: editing.version, writer: editing.writer } : {};
-      await call(type, { ...version, pending: pending[0]?.id, name: name.value, text: field.value });
+      await call(type, {
+        ...version,
+        keepBoth,
+        pending: pending[0]?.id,
+        name: name.value,
+        text: field.value,
+      });
       await refresh();
       status(
         type === "ignore" ? "Suggestion dismissed." : type === "remove" ? "Memory removed." : "Memory saved.",
@@ -146,6 +185,7 @@ async function start() {
     }
   }
   $("save").onclick = () => change("save");
+  $("both").onclick = () => change("save", true);
   $("ignore").onclick = () => change("ignore");
   $("remove").onclick = () => {
     if ($("remove").textContent === "Confirm") return change("remove");

@@ -1,3 +1,4 @@
+import { navigation } from "./workspace.mjs";
 import { sites } from "./memory.mjs";
 import { connection, pairingCode } from "./sync.mjs";
 import { request, $, status, syncLabel } from "./ui.mjs";
@@ -135,5 +136,6 @@ action("off", async () => {
 chrome.storage.onChanged.addListener((changes) => {
   if (changes.syncStatus || changes.editorStatus) display();
 });
+navigation();
 siteControls();
 display();

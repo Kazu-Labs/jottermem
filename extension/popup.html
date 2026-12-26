@@ -3,9 +3,9 @@
 <meta charset="utf-8">
 <title>Jottermem</title>
 <link rel="stylesheet" href="popup.css">
-<script src="draft.js" defer></script>
 <script type="module" src="popup.js"></script>
-<header><h1><img src="mark.svg" alt="" width="26">Jottermem</h1>
+<header><a id="home-link" href="home.html" target="_blank" aria-label="Open Jottermem Home"><h1><img src="mark.svg" alt="" width="26">Jottermem</h1></a>
+<button class="quiet" id="pause">Pause capture</button>
 <button id="settings" class="quiet">Settings</button></header>
 <div id="site" hidden><span></span><button class="quiet" id="configure">Set up</button></div>
 <section id="link" hidden>
@@ -27,10 +27,12 @@
 <div class="actions">
   <button id="save" class="primary">Save</button>
   <button id="ignore" hidden>Ignore</button>
+<button id="both" hidden>Keep both</button>
   <button id="remove" disabled>Remove</button>
   <button id="copy">Copy</button>
   <button id="insert" hidden>Insert</button>
 </div>
+<div id="continue" hidden></div>
 <p role="status">Open the local editor, then open Jottermem here to connect your library.</p>
-<footer><button class="quiet" id="sync">Sync devices</button><button class="quiet" id="export" hidden>Export Markdown</button></footer>
+<footer><a href="home.html#memories" target="_blank">Memories</a><button class="quiet" id="sync">Sync devices</button><button class="quiet" id="export" hidden>Export Markdown</button></footer>
 </html>

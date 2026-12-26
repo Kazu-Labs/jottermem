@@ -6,7 +6,7 @@ export const sites = {
 };
 
 const patterns = [
-  ["Preferences", /^I (?:prefer|like|love|dislike|avoid|always want|usually prefer) /i],
+  ["Preferences", /^I (?:now )?(?:prefer|like|love|dislike|avoid|always want|usually prefer) /i],
   ["Work", /^I (?:work (?:at|for|as|on|with)|run|manage|lead|build|use|develop|code in) /i],
   [
     "Work",
@@ -14,7 +14,7 @@ const patterns = [
   ],
   ["Learning", /^I(?:'m| am) (?:currently )?(?:learning|studying|new to) /i],
   ["Preferences", /^I(?:'m| am) (?:vegetarian|vegan|pescatarian|gluten-free)\b/i],
-  ["Personal", /^I (?:live in|speak|go by) /i],
+  ["Personal", /^I (?:(?:now )?live in|(?:just )?moved to|speak|go by) /i],
   ["Personal", /^My (?:name|preferred language|timezone|time zone|favorite [a-z]+) is /i],
 ];
 

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "jottermem"
-version = "0.4.0a2"
+version = "0.5.0a1"
 description = "Local memory for AI chats and Python apps, with a Markdown editor and an embedded SQLite library"
 readme = "README.md"
 license = "Apache-2.0"

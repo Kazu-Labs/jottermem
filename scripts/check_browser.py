@@ -44,7 +44,12 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     p.reload()
     p.wait_for_selector("#snapshots option", state="attached")
     assert p.input_value("#context") == ""
-    p.goto("chrome-extension://" + identifier + "/settings.html")
+    p.goto("chrome-extension://" + identifier + "/home.html")
+    p.wait_for_selector("#welcome")
+    assert p.is_disabled("#enable")
+    p.click("nav a[href$='#memories']")
+    p.wait_for_selector("#search")
+    p.click("nav a[href='settings.html']")
     p.wait_for_selector("#sites select")
     assert p.locator("#sites select").count() == 3
     assert p.locator("#sites select").first.input_value() == "off"
@@ -59,7 +64,9 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     assert "Folder checked" in p.inner_text("#checked")
     print("extension persistence", errors)
     assert not errors
-    code = (root / "extension/draft.js").read_text()
+    code = (
+        (root / "extension/draft.js").read_text().replace("export function", "function")
+    )
     # Simulate chat editors entirely in memory. No network requests or accounts.
     p.route(
         "**/*",

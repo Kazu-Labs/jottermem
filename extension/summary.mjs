@@ -1,3 +1,4 @@
+import { classify } from "./insights.mjs";
 import { canonical, privateText } from "./memory.mjs";
 
 // Extract short statements verbatim. Only the person chatting can make a
@@ -77,7 +78,7 @@ export function summarize(previous, site, text, reply = false) {
       ? suggestion.test(clean) && !clean.includes("?")
         ? "Suggestion"
         : null
-      : rules.find(([, pattern]) => pattern.test(clean))?.[0];
+      : (rules.find(([, pattern]) => pattern.test(clean))?.[0] ?? classify(clean));
     if (
       key === "Open question" &&
       /^(?:can|could|will|would) you (?:help|please|explain|tell|show|give|write|make|do|create|summarize)\b/i.test(

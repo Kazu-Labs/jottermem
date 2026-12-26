@@ -36,7 +36,7 @@ Use a branch and a pull request against `main`. Include the reason for the chang
 
 ## Make a local preview bundle
 
-Build the wheel with `python -m build`, then run `python scripts/build_preview.py dist/jottermem-0.4.0a2-py3-none-any.whl dist/Jottermem-Conversation-Preview.zip` from this checkout. Use the matching wheel version. Extract the archive before opening **Start here.html**.
+Build the wheel with `python -m build`, then run `python scripts/build_preview.py dist/jottermem-0.5.0a1-py3-none-any.whl dist/Jottermem-0.5-Preview.zip` from this checkout. Use the matching wheel version. Extract the archive before opening **Start here.html**.
 
 ## Maintainer release checklist
 

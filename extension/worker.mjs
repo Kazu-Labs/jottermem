@@ -1,3 +1,5 @@
+import { centralSentence, conflicts, mentionedProject, project, source } from "./insights.mjs";
+import { handoff } from "./handoff.mjs";
 import { sites, canonical, extract, relevant } from "./memory.mjs";
 import { safeTurn, summarize } from "./summary.mjs";
 import { connection, exchange } from "./sync.mjs";
@@ -21,7 +23,7 @@ function enqueue(op) {
 }
 
 async function library() {
-  const data = await local.get({ snapshots: [], writer: "", current: "" });
+  const data = await local.get({ snapshots: [], writer: "", current: "", touched: {}, capturedBy: {} });
   if (!data.writer) {
     data.writer = crypto.randomUUID();
     data.snapshots = data.snapshots.map((n) => ({ ...n, version: 1, writer: data.writer }));
@@ -52,11 +54,20 @@ async function sync(mode = "sync") {
   }
 }
 
-async function save(data, id, item, binding, fixed = false) {
+async function save(data, id, item, { binding, fixed = false, site } = {}) {
   const old = data.snapshots.find((n) => n.id === id);
   const record = { id, writer: data.writer, version: (old?.version || 0) + 1, ...item };
   data.snapshots = [record, ...data.snapshots.filter((n) => n.id !== id)];
-  const changes = { snapshots: data.snapshots, current: item.deleted ? "" : id };
+  if (item.deleted) delete data.touched[id];
+  else data.touched[id] = Date.now();
+  if (item.deleted) delete data.capturedBy[id];
+  else if (site) data.capturedBy[id] = site;
+  const changes = {
+    snapshots: data.snapshots,
+    current: item.deleted ? "" : id,
+    touched: data.touched,
+    capturedBy: data.capturedBy,
+  };
   // Thread bindings stay on this browser. A manual edit or deletion changes
   // the record version so a later turn can never overwrite that change.
   if (binding) changes[binding] = { id, fixed, version: record.version, writer: record.writer };
@@ -73,7 +84,7 @@ async function tabData(tabId, origin) {
 async function update(tabId, state) {
   const count = state.pending.length || state.ids.length;
   const key = perTab(tabId);
-  if (count || state.reply) await session.set({ [key]: state });
+  if (count || state.reply || state.context) await session.set({ [key]: state });
   else await session.remove(key);
   await chrome.action.setBadgeText({ tabId, text: count ? String(count) : "" }).catch(() => {});
 }
@@ -99,6 +110,7 @@ async function rollSummary(data, state, request, mode) {
       }
       const pending = state.pending.find((n) => n.binding === binding);
       if (pending) pending.binding = stable;
+      if (state.context?.thread === request.thread) state.context.thread = request.stable;
       binding = stable;
     }
   }
@@ -114,13 +126,20 @@ async function rollSummary(data, state, request, mode) {
   if (candidate && (candidate.target?.id !== target?.id || candidate.target?.version !== target?.version))
     return;
   const previous = candidate?.text || old?.text || "";
-  const text = summarize(previous, sites[state.origin], request.text, reply);
+  let text = summarize(previous, sites[state.origin], request.text, reply);
+  if (!reply && text && !text.includes("\nProject — ")) {
+    const linked =
+      state.context?.thread === request.thread &&
+      data.snapshots.find((n) => !n.deleted && n.id === state.context.id);
+    const title = linked && project(linked);
+    if (title) text = text.replace("\n", "\nProject — " + title + "\n");
+  }
   if (!text) return;
   if (!reply) state.reply = { binding, turn: crypto.randomUUID() };
   if (text === previous) return { saved: 0, text, unchanged: true };
   const item = { name: "Chat summaries", text };
   if (mode === "auto") {
-    await save(data, old?.id || crypto.randomUUID(), item, binding);
+    await save(data, old?.id || crypto.randomUUID(), item, { binding });
     return { saved: 1, text };
   }
   if (candidate) state.pending.splice(state.pending.indexOf(candidate), 1);
@@ -138,13 +157,14 @@ async function chat(request, sender) {
     !(await allowed(origin))
   )
     return;
-  const { modes = {}, summaries = {} } = await local.get(["modes", "summaries"]);
-  if (!modes[origin]) return;
+  const { modes = {}, summaries = {}, paused } = await local.get(["modes", "summaries", "paused"]);
+  if (paused || !modes[origin]) return;
   const tabId = sender.tab.id;
   const state = await tabData(tabId, origin);
   const data = await library();
   if (request.type === "draft") {
-    state.ids = relevant(request.text, data.snapshots);
+    const ordered = data.snapshots.sort((a, b) => (data.touched[b.id] || 0) - (data.touched[a.id] || 0));
+    state.ids = relevant(request.text, ordered);
     await update(tabId, state);
     return { matches: state.ids.length };
   }
@@ -153,10 +173,36 @@ async function chat(request, sender) {
   if (sent) {
     state.ids = [];
     delete state.reply;
+    if (state.context?.thread !== request.thread) delete state.context;
+    if (summaries[origin] && request.thread && safeTurn(request.text)) {
+      const name = mentionedProject(request.text, data.snapshots);
+      const match = name && data.snapshots.find((n) => !n.deleted && project(n) === name);
+      if (match) state.context = { id: match.id, thread: request.thread };
+    }
+    // An inserted summary is already stored. Remember only its ID for the
+    // next turn in this tab, so the destination can join the project.
+    if (
+      summaries[origin] &&
+      typeof request.text === "string" &&
+      request.text.includes("Conversation summary ·")
+    ) {
+      const inserted = canonical(request.text);
+      const match = data.snapshots.find(
+        (n) => !n.deleted && source(n) && inserted.includes(canonical(n.text)),
+      );
+      if (match && request.thread) state.context = { id: match.id, thread: request.thread };
+      await update(tabId, state);
+      return;
+    }
   }
   const summary = summaries[origin] && (await rollSummary(data, state, request, modes[origin]));
   let saved = summary?.saved || 0;
-  for (const item of sent ? extract(request.text) : []) {
+  const items = sent && safeTurn(request.text) ? extract(request.text) : [];
+  if (sent && summaries[origin] && !summary && !items.length && safeTurn(request.text)) {
+    const text = centralSentence(request.text);
+    if (text) items.push({ name: "Chat highlights", text, inferred: true });
+  }
+  for (const item of items) {
     if (summary?.text.includes(" — " + item.text)) continue;
     if (
       [...data.snapshots, ...state.pending].some(
@@ -164,11 +210,12 @@ async function chat(request, sender) {
       )
     )
       continue;
-    if (modes[origin] === "auto") {
-      await save(data, crypto.randomUUID(), item);
+    const conflict = conflicts(item, data.snapshots)[0];
+    if (modes[origin] === "auto" && !conflict && !item.inferred) {
+      await save(data, crypto.randomUUID(), item, { site: sites[origin] });
       saved++;
     } else if (state.pending.length < 6) {
-      state.pending.push({ ...item, id: crypto.randomUUID() });
+      state.pending.push({ ...item, conflict, id: crypto.randomUUID() });
     }
   }
   await update(tabId, state);
@@ -184,7 +231,7 @@ async function chat(request, sender) {
 async function configure(origin, mode, summarizeSite) {
   if (!Object.hasOwn(sites, origin) || !["off", "review", "auto"].includes(mode))
     throw Error("Unknown site or mode.");
-  const { modes = {}, summaries = {} } = await local.get(["modes", "summaries"]);
+  const { modes = {}, summaries = {}, paused } = await local.get(["modes", "summaries", "paused"]);
   const matches = [origin + "/*"];
   const id = "memory-" + sites[origin];
   const registered = await chrome.scripting.getRegisteredContentScripts({ ids: [id] });
@@ -196,14 +243,15 @@ async function configure(origin, mode, summarizeSite) {
   for (const [key, item] of Object.entries(await session.get(null))) {
     if (item.origin === origin) await update(Number(key.slice(4)), { pending: [], ids: [] });
   }
-  if (mode === "off") {
-    delete modes[origin];
+  if (mode === "off" || paused) {
+    if (mode === "off") delete modes[origin];
+    else modes[origin] = mode;
     await local.set({ modes, summaries });
     if (registered.length) await chrome.scripting.unregisterContentScripts({ ids: [id] });
     for (const tab of await chrome.tabs.query({ url: matches })) {
       await chrome.tabs.sendMessage(tab.id, { type: "disable" }).catch(() => {});
     }
-    if (await allowed(origin)) await chrome.permissions.remove({ origins: matches });
+    if (mode === "off" && (await allowed(origin))) await chrome.permissions.remove({ origins: matches });
     return;
   }
   if (!registered.length) {
@@ -222,7 +270,25 @@ async function configure(origin, mode, summarizeSite) {
   }
 }
 
+async function setPaused(paused) {
+  const { modes = {}, summaries = {} } = await local.get(["modes", "summaries"]);
+  await local.set({ paused });
+  for (const [origin, mode] of Object.entries(modes)) {
+    await configure(origin, (await allowed(origin)) ? mode : "off", summaries[origin]);
+  }
+}
+
 async function ui(r) {
+  if (r.type === "pause") return setPaused(r.paused === true);
+  if (r.type === "setup") {
+    if (!Array.isArray(r.origins) || !r.origins.length || !r.origins.every((o) => Object.hasOwn(sites, o)))
+      throw Error("Select an assistant.");
+    const { modes = {} } = await local.get("modes");
+    for (const origin of r.origins) {
+      if (!modes[origin]) await configure(origin, r.auto === true ? "auto" : "review", r.summaries === true);
+    }
+    return;
+  }
   if (r.type === "linkEditor") {
     if ((await local.get("editor")).editor) throw Error("Disconnect the current library first.");
     await library();
@@ -249,8 +315,11 @@ async function ui(r) {
   const data = await library();
   const state = await tabData(r.tabId, r.origin);
   if (r.type === "list") {
-    const notes = data.snapshots.filter((n) => !n.deleted);
-    return { notes, current: data.current, pending: state.pending, ids: state.ids };
+    const notes = data.snapshots
+      .filter((n) => !n.deleted)
+      .map((n) => ({ ...n, capturedBy: data.capturedBy[n.id] }));
+    notes.sort((a, b) => (data.touched[b.id] || 0) - (data.touched[a.id] || 0));
+    return { notes, touched: data.touched, current: data.current, pending: state.pending, ids: state.ids };
   }
   const candidate = state.pending.find((n) => n.id === r.pending);
   if (r.pending && !candidate) throw Error("Suggestion updated or expired. Reopen Jottermem to review.");
@@ -260,6 +329,10 @@ async function ui(r) {
     return update(r.tabId, state);
   }
   if (!["save", "remove"].includes(r.type)) throw Error("Unknown action.");
+  if (candidate?.conflict && !r.keepBoth) {
+    const { id, writer, version } = candidate.conflict;
+    r = { ...r, id, writer, version };
+  }
   if (candidate?.binding) {
     const current = (await local.get(candidate.binding))[candidate.binding];
     if (current?.id !== candidate.target?.id || current?.version !== candidate.target?.version)
@@ -281,7 +354,11 @@ async function ui(r) {
   }
   const id = r.id || crypto.randomUUID();
   const unchanged = candidate?.name === item.name && candidate?.text === item.text;
-  await save(data, id, item, candidate?.binding, !unchanged);
+  await save(data, id, item, {
+    binding: candidate?.binding,
+    fixed: !unchanged,
+    site: candidate && !candidate.binding ? sites[state.origin] : undefined,
+  });
   if (candidate?.binding && !unchanged) delete state.reply;
   if (r.pending) {
     state.pending = state.pending.filter((n) => n.id !== r.pending);
@@ -304,7 +381,9 @@ chrome.runtime.onMessage.addListener((r, sender, reply) => {
     }
     return;
   }
-  enqueue(() => (trusted ? ui(r) : chat(r, sender))).then(
+  const job =
+    trusted && r.type === "handoff" ? handoff(r) : enqueue(() => (trusted ? ui(r) : chat(r, sender)));
+  job.then(
     (value) => reply(trusted ? { value } : value),
     (err) => reply(trusted ? { error: err.message } : null),
   );
@@ -339,3 +418,7 @@ chrome.alarms.get(alarm).then((current) => {
   if (!current) chrome.alarms.create(alarm, { periodInMinutes: 1 });
 });
 chrome.runtime.onStartup.addListener(() => enqueue(() => sync()));
+
+chrome.runtime.onInstalled?.addListener(({ reason }) => {
+  if (reason === "install") chrome.tabs.create({ url: chrome.runtime.getURL("home.html") });
+});

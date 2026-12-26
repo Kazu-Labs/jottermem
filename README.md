@@ -58,11 +58,19 @@ The files are plain text. Anyone with file access can read them. The editor make
 
 **Copy context** works with any chat. The [desktop browser extension](https://github.com/Kazu-Labs/jottermem/blob/main/docs/assistants.md#browser-extension) can insert a saved memory into a ChatGPT, Claude or Gemini draft when you choose.
 
-**One library in the 0.4 preview.** Open the preview editor, click the extension in that tab and choose **Connect library**. Set ChatGPT, Claude or Gemini to **Ask first** or **Auto-save**. A note saved in chat then appears in your local Markdown files. Edits and deletions go both ways. If the editor is closed, the browser catches up when you reopen it.
+### Your AI memory, everywhere · v0.5 preview
 
-**Continue a ChatGPT project in Claude.** In the preview extension’s **Settings**, choose **Ask first** for both sites and turn on **Summaries** for ChatGPT. Try “I’m building Wander. We chose Next.js. We finished the map. Should we add offline mode?” Review and save the summary. Type “Continue Wander” in Claude, open Jottermem and click **Insert**. You control when to send. [How summaries work](docs/assistants.md#conversation-summaries)
+**Start in ChatGPT and pick up in Claude.** The preview works entirely in desktop Chrome or Edge. No Python, terminal or API key is needed for the extension. The published v0.3.1 downloads above support manual snapshots only.
 
-The [setup guide](docs/assistants.md#browser-extension) covers installation, permissions and optional encrypted sync across computers. Connecting a library includes all its notes in any device sync you enable. Both components must come from this preview. The v0.3.1 downloads above support manual snapshots only.
+1. From the extracted preview or this checkout, [load the extension](docs/assistants.md#install-and-try-it). On Home, choose your assistants, check **Summarize conversations** and choose **Connect assistants**. Approve browser access for those sites.
+2. Try “I’m building Wander. We chose Next.js. We finished the map. Should we add offline mode?” in ChatGPT. Open the pinned extension and choose **Save summary**.
+3. On **Home**, review the summary and click **Continue in Claude**. Jottermem puts that note in a fresh draft. You send it when you’re ready.
+
+**Home** groups named projects across chats. **Memories** searches saved excerpts, topics and sources, and lets you correct old details. **Pause capture** stops automatic capture and draft matching across enabled sites. **Settings** controls permissions, optional [Markdown editor access and encrypted device sync](docs/assistants.md#one-library).
+
+Matching runs locally. It can miss details and private information. Review what you share. [How summaries work](docs/assistants.md#conversation-summaries)
+
+### Connect an MCP client
 
 For direct folder access, use a trusted client that supports local [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) servers.
 
