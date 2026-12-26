@@ -49,6 +49,8 @@ def _default_store() -> PortableStore:
 def create_server(store: PortableStore | None = None) -> "MCPServer":
     from mcp.server.mcpserver import MCPServer
 
+    from mcp.server.mcpserver.exceptions import ToolError
+
     access = Access.parse(os.environ.get(READ_ONLY, "0"), os.environ.get(TOPICS))
     mem = store or _default_store()
     server = MCPServer(
@@ -60,6 +62,10 @@ def create_server(store: PortableStore | None = None) -> "MCPServer":
         ),
     )
 
+    def require_access(topic: str) -> None:
+        if not access.allows(topic):
+            raise ToolError("Topic is outside this connection’s allowed topics.")
+
     def write_memory(topic: str, text: str) -> dict[str, Any]:
         """Save `text` under `topic` (e.g. "work", "preferences", "health").
 
@@ -68,7 +74,7 @@ def create_server(store: PortableStore | None = None) -> "MCPServer":
         stored under this topic is skipped rather than duplicated. Returns
         whether a new line was actually written.
         """
-        access.require(topic)
+        require_access(topic)
         added = mem.write(topic, text)
         return {"topic": topic, "added": added}
 
@@ -79,7 +85,7 @@ def create_server(store: PortableStore | None = None) -> "MCPServer":
     def read_memory(topic: str) -> str:
         """Return the full markdown contents stored under `topic`, or an
         empty string if that topic doesn't exist yet."""
-        access.require(topic)
+        require_access(topic)
         return mem.read(topic) or ""
 
     @server.tool()
@@ -90,7 +96,7 @@ def create_server(store: PortableStore | None = None) -> "MCPServer":
         lines along with the topic each one came from.
         """
         if topic is not None:
-            access.require(topic)
+            require_access(topic)
         topics = (
             [topic]
             if topic is not None

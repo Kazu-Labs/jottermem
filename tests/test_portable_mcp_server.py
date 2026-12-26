@@ -67,3 +67,33 @@ def test_uses_default_path_env_var(tmp_path, monkeypatch):
     server = create_server()
     _call(server, "write_memory", {"topic": "work", "text": "Persisted via env var config."})
     assert folder.exists()
+
+
+def test_scoped_server_limits_all_tools(store, monkeypatch):
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    monkeypatch.setenv("JOTTERMEM_TOPICS", "open-topic")
+    store.write("Open Topic", "Example public")
+    store.write("Private", "Example private")
+    server = create_server(store)
+    topics = _call(server, "list_memory", {})["result"]
+    assert [t["topic"] for t in topics] == ["Open Topic"]
+    assert "public" in _call(server, "read_memory", {"topic": "Open Topic"})["result"]
+    hits = _call(server, "search_memory", {"query": "Example"})["result"]
+    assert [h["topic"] for h in hits] == ["open-topic"]
+    for tool, args in [
+        ("read_memory", {}),
+        ("search_memory", {"query": "Example"}),
+        ("write_memory", {"text": "Forbidden"}),
+    ]:
+        with pytest.raises(ToolError, match="outside this connection"):
+            _call(server, tool, {"topic": "Private", **args})
+    assert "Forbidden" not in store.read("Private")
+
+
+def test_readonly_does_not_register_write(store, monkeypatch):
+    monkeypatch.setenv("JOTTERMEM_READ_ONLY", "1")
+    server = create_server(store)
+    assert {t.name for t in asyncio.run(server.list_tools())} == {
+        "list_memory", "search_memory", "read_memory"
+    }

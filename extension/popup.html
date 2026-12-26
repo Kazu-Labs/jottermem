@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Jottermem</title>
+<link rel="stylesheet" href="popup.css">
+<script defer src="popup.js"></script>
+<h1><img src="mark.svg" alt="" width="27">Jottermem</h1>
+<p>Open Copy context in Jottermem to load a preview, or paste text below.</p>
+<button id="load" hidden>Load open preview</button>
+<label>Saved on this device<select id="snapshots"><option value="">New snapshot</option></select></label>
+<label>Name<input id="name" placeholder="Python tutor" maxlength="60"></label>
+<label>Context<textarea id="context" rows="6" placeholder="Paste the details you want to share…"></textarea></label>
+<div>
+  <button id="save">Save</button>
+  <button id="remove" disabled>Remove</button>
+  <button id="copy">Copy</button>
+  <button id="insert" hidden>Insert</button>
+</div>
+<p role="status">Snapshots stay in this browser. Changes in your editor won’t sync here.</p>
+</html>

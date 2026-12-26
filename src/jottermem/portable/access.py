@@ -30,10 +30,6 @@ class Access:
     def allows(self, topic: str) -> bool:
         return self.topics is None or slugify(topic) in self.topics
 
-    def require(self, topic: str) -> None:
-        if not self.allows(topic):
-            raise ValueError("Topic is outside this connection’s allowed topics.")
-
     def variables(self) -> dict[str, str]:
         env = {}
         if self.read_only:
