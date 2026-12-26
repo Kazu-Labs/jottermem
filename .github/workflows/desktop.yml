@@ -1,80 +1,72 @@
 name: Desktop builds
-on:
-  workflow_dispatch:
-  release:
-    types: [published]
-  pull_request:
-    paths:
-      - 'desktop/**'
-      - 'docs/index.html'
-      - 'extension/**'
-      - 'src/jottermem/portable/**'
-      - '.github/workflows/desktop.yml'
-      - 'pyproject.toml'
+
+# One-time release recovery. Use only artifacts that passed on the exact v0.3.0 tree.
+on: workflow_dispatch
+
 permissions:
   contents: read
+  actions: read
+
 jobs:
-  package:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, windows-latest, macos-15-intel]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
-      - run: python -m pip install . "pyinstaller>=6.15,<7"
-      - if: runner.os == 'Linux'
-        run: xvfb-run -a python desktop/build.py
-      - if: runner.os != 'Linux'
-        run: python desktop/build.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: desktop-${{ matrix.os }}
-          path: |
-            dist/*.zip
-            dist/*.tar.gz
-          if-no-files-found: error
-
-  extras:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - name: Package the standalone demo and extension
-        run: |
-          mkdir -p dist
-          cp docs/index.html dist/Jottermem-demo.html
-          cd extension
-          zip ../dist/Jottermem-extension.zip manifest.json popup.html popup.css popup.js mark.svg
-          unzip -t ../dist/Jottermem-extension.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: desktop-extras
-          path: dist/Jottermem-*
-          if-no-files-found: error
-
-  publish:
-    if: github.event_name == 'release'
-    needs: [package, extras]
+  recover:
     runs-on: ubuntu-24.04
     permissions:
+      actions: read
       contents: write
     steps:
+      - name: Verify release and tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = Kazu-Labs/jottermem
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/51884191866")
+          echo "$run" | jq -e '.conclusion == "success" and .path == ".github/workflows/desktop.yml" and .head_repository.full_name == "Kazu-Labs/jottermem" and .head_sha == "3b95e4d4e6f7328c4503f38f86c12fbc283969fa"'
+          for commit in v0.3.0 3b95e4d4e6f7328c4503f38f86c12fbc283969fa; do
+            test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$commit" --jq .commit.tree.sha)" = 0996f80622c3fc79f99f2ff0c9f0f57a3e974398
+          done
       - uses: actions/download-artifact@v4
         with:
+          run-id: 51884191866
+          github-token: ${{ github.token }}
           pattern: desktop-*
           merge-multiple: true
           path: downloads
-      - name: Attach tested downloads to the release
+      - name: Publish the checked downloads without overwriting any existing assets
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
         run: |
+          set -euo pipefail
           cd downloads
-          for file in Jottermem-{demo.html,extension.zip,linux-x86_64.tar.gz,windows-x86_64.zip,macos-universal2.zip}; do
+          files=(Jottermem-{demo.html,extension.zip,linux-x86_64.tar.gz,windows-x86_64.zip,macos-universal2.zip})
+          for file in "${files[@]}"; do
             test -s "$file"
+            test ! -L "$file"
           done
-          sha256sum Jottermem-* > SHA256SUMS
-          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" Jottermem-* SHA256SUMS
+          sha256sum "${files[@]}" > SHA256SUMS
+          test "$(gh release view v0.3.0 --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets | length')" = 0
+          gh release upload v0.3.0 --repo "$GITHUB_REPOSITORY" "${files[@]}" SHA256SUMS
+          cd ..
+          gh release download v0.3.0 --repo "$GITHUB_REPOSITORY" -D verify
+          cd verify
+          cmp SHA256SUMS ../downloads/SHA256SUMS
+          sha256sum --check SHA256SUMS
+  demo:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check the animation served by the PyPI image proxy against the release
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from urllib.request import urlopen
+          class Images(HTMLParser):
+              def handle_starttag(self, name, attrs):
+                  data = dict(attrs)
+                  if name == 'img' and 'Jottermem demo' in data.get('alt', ''):
+                      self.src = data['src']
+          page = Images()
+          page.feed(urlopen('https://pypi.org/project/jottermem/0.3.0/', timeout=20).read().decode())
+          assert page.src.startswith('https://pypi-camo.freetls.fastly.net/')
+          gif = urlopen(page.src, timeout=30).read()
+          assert gif == urlopen('https://raw.githubusercontent.com/Kazu-Labs/jottermem/v0.3.0/docs/demo-light.gif', timeout=30).read()
+          PY
