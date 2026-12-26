@@ -69,6 +69,10 @@ def check_demo(page: Page):
         assert page.evaluate(
             "document.querySelector('#copy').getBoundingClientRect().bottom <= innerHeight"
         ), width
+    # A wider system font can wrap the last line just above the two-column breakpoint.
+    page.set_viewport_size({"width": 871, "height": 720})
+    page.add_style_tag(content='body { font-family: "DejaVu Sans", sans-serif }')
+    assert loc("#copy").evaluate("e => e.getBoundingClientRect().bottom <= innerHeight")
     for theme, width in (("light", 1120), ("dark", 345)):
         page.emulate_media(color_scheme=theme, reduced_motion="reduce")
         page.set_viewport_size({"width": width, "height": 800})

@@ -31,4 +31,12 @@ jobs:
       - run: node --test scripts/*.test.mjs
       - run: python scripts/check_capture.py
       - run: python scripts/check_extension.py
-      - run: python scripts/check_browser.py
+      - name: Test demo download and extension installation
+        shell: bash
+        run: |
+          if ! python scripts/check_browser.py 2>&1 | tee "$RUNNER_TEMP/browser.log"; then
+            # Keep the failing assertion visible on the PR without opening the log archive.
+            detail=$(tail -n 12 "$RUNNER_TEMP/browser.log" | tr '\r\n' ' ')
+            echo "::error title=Browser check failed::${detail//%/%25}"
+            exit 1
+          fi
