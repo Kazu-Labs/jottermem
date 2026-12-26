@@ -50,7 +50,10 @@ To run the browser checks on Linux, install Playwright and Chromium in your deve
 python -m pip install playwright
 python -m playwright install chromium
 python scripts/check_editor.py
+python scripts/check_demo.py
 ```
+
+Open `docs/index.html` directly to try the standalone ChatGPT → Claude demo. Keep the demo self-contained. Check the draft and sample reply with the budget excluded and included, then try a personal profile. When refreshing the preview, update the pinned GitHub source ZIP in the demo, README and assistant guide together.
 
 The browser tests use temporary data and local chat fixtures. The separate semantic check downloads the default model and verifies retrieval with fictional notes.
 

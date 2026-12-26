@@ -16,6 +16,13 @@ def check_demo(page: Page):
     page.context.grant_permissions(["clipboard-read", "clipboard-write"])
     # Serve the exact standalone file under a secure local origin for clipboard APIs.
     url = "http://127.0.0.1:3210/"
+    external = []
+
+    def block_external(route):
+        external.append(route.request.url)
+        route.abort()
+
+    page.route("**/*", block_external)
     page.route(url, lambda route: route.fulfill(path=demo))
     page.goto(url)
     tabs = loc("#profiles button")
@@ -23,7 +30,25 @@ def check_demo(page: Page):
     reply = loc("#reply")
     edit = loc("#preview textarea")
 
-    for width in (320, 345, 375, 390, 600, 601, 768, 870, 871, 960, 1024, 1280, 1600):
+    details = loc("#details input")
+    result = loc("#result")
+    widths = (320, 345, 375, 390, 600, 601, 768, 870, 871, 960, 1024, 1280, 1600)
+    for width in widths:
+        page.set_viewport_size({"width": width, "height": 844})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (
+            width
+        )
+        assert loc("#simulate").evaluate(
+            "e => e.getBoundingClientRect().bottom <= innerHeight"
+        ), width
+        click(".get")
+        assert loc("#install .setup").get_attribute("href").endswith(".zip")
+        assert loc("#install").evaluate("e => e.scrollWidth <= e.clientWidth"), width
+        page.keyboard.press("Escape")
+
+    click("#open-profiles")
+    tabs.first.click()
+    for width in widths:
         page.set_viewport_size({"width": width, "height": 720})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (
             width
@@ -41,6 +66,50 @@ def check_demo(page: Page):
         assert loc("html").get_attribute("data-theme") == theme
         click("#theme")
         assert loc("html").get_attribute("data-theme") != theme
+        assert "$60" not in result.text_content()
+        assert loc("#details :checked").count() == 3
+        click("#view-chat")
+        assert "$60" in loc("#source-chat").inner_text()
+        page.keyboard.press("Escape")
+        details.last.focus()
+        page.keyboard.press("Space")
+        assert "$60" in result.inner_text()
+        click("#simulate")
+        assert "$60" in result.inner_text()
+        details.last.uncheck()
+        assert "$60" not in result.inner_text()
+        click("#simulate")
+
+        # Check the exact clipboard and the simulated reply for every subset.
+        replies = set()
+        for mask in range(16):
+            for i in range(4):
+                details.nth(i).set_checked(bool(mask & (1 << i)))
+            assert loc("#copy-draft").is_disabled() == (mask == 0)
+            assert loc("#simulate").is_disabled() == (mask == 0)
+            if not mask:
+                assert result.text_content() == ""
+                continue
+            expected = ["Project recap · Kyoto trip"]
+            for row in loc("#details label:has(:checked) span:nth-child(2)").all():
+                expected.append(row.inner_text().replace("\n", " — "))
+            assert result.text_content() == "\n".join(expected)
+            click("#copy-draft")
+            assert (
+                page.evaluate("navigator.clipboard.readText()") == result.text_content()
+            )
+            click("#simulate")
+            answer = result.inner_text()
+            replies.add(answer)
+            for i, marker in enumerate(("quieter", "Kyoto Station", "9 am", "$60")):
+                assert (marker in answer) == bool(mask & (1 << i))
+            click("#simulate")
+        assert len(replies) == 15
+        click("#open-profiles")
+        assert (
+            loc("#mine").is_visible() and not loc("#profiles-demo .chat").is_visible()
+        )
+        tabs.first.click()
         for index in range(3):
             tabs.nth(index).click()
             click("#without")
@@ -62,7 +131,9 @@ def check_demo(page: Page):
                 click("#copy")
                 expected = "\n".join(
                     "- " + value
-                    for value in loc(".memory label:has(:checked)").all_text_contents()
+                    for value in loc(
+                        "#memories label:has(:checked)"
+                    ).all_text_contents()
                 )
                 assert page.evaluate("navigator.clipboard.readText()") == expected
             assert len(results) == 16
@@ -111,7 +182,12 @@ def check_demo(page: Page):
             click("#export")
         assert download.value.suggested_filename == "About me.md"
         assert download.value.path().read_text() == copied.split("\n\n", 1)[1] + "\n"
+        click("#back-handoff")
+        assert result.is_visible() and "$60" in result.inner_text()
+        click("#open-profiles")
+        assert copied == loc(".paper").inner_text()
         click(".get")
+        click("#install summary")
         assert loc("#install .downloads a").count() == 3
         assert page.evaluate(
             "document.querySelector('#install').scrollWidth <= document.querySelector('#install').clientWidth"
@@ -120,17 +196,22 @@ def check_demo(page: Page):
         click("#reset")
         click("#continue")
         assert boxes.count() == 4
-        assert loc(".memory input:checked").count() == 3
+        assert loc("#memories input:checked").count() == 3
         tabs.last.click()
         assert loc("#copy").is_disabled()
 
     page.reload()
     page.evaluate("Object.defineProperty(navigator,'clipboard',{value:undefined})")
+    click("#copy-draft")
+    assert page.evaluate("getSelection().toString()") == result.text_content()
+    click("#open-profiles")
+    tabs.first.click()
     click("#copy")
     assert loc("#fallback").is_visible()
     assert edit.evaluate(
         "el => el.selectionEnd - el.selectionStart === el.value.length"
     )
+    assert not external, external
     assert not errors, errors
     print("Demo checks passed in both themes")
 

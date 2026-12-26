@@ -12,7 +12,7 @@ The **v0.5 preview** runs in desktop Chrome or Edge 127+ without Python or an ac
 
 ### Install and try it
 
-1. Extract the preview into a permanent folder or use this checkout. Open `chrome://extensions` or `edge://extensions`, enable **Developer mode**, choose **Load unpacked** and select the **extension** folder. Pin Jottermem. To upgrade an unpacked preview, replace its files in the same location, click **Reload** and refresh open chat tabs.
+1. [Download the v0.5 preview source ZIP](https://github.com/Kazu-Labs/jottermem/archive/446342e13caf1183cf6a4323e96aa25ed59d55eb.zip) and extract it into a permanent folder, or use this checkout. Open `chrome://extensions` or `edge://extensions`, enable **Developer mode**, choose **Load unpacked** and select the **extension** folder. Pin Jottermem. To upgrade an unpacked preview, replace its files in the same location, click **Reload** and refresh open chat tabs.
 2. On first install, **Home** opens automatically. You can also click the Jottermem name in the popup. Select the assistants you use. **Summarize conversations** includes new replies. **Save automatically** skips routine review. Both are optional and off by default. Click **Connect assistants** and allow the requested sites. You can also choose **Use manual notes**.
 3. Try “I prefer short answers.” in a connected chat. In **Ask first** mode, open the extension and save the suggestion. For project handoffs, follow [Conversation summaries](#conversation-summaries).
 
@@ -25,7 +25,7 @@ The **v0.5 preview** runs in desktop Chrome or Edge 127+ without Python or an ac
 
 ### One library
 
-The optional Markdown editor needs Python 3.9+ and the matching preview. Open the included launcher or run `python3 start.py` from the extracted directory. On Windows use `py start.py`. In the editor tab, open Jottermem and choose **Connect library**. Back up the entire Markdown folder, including `index.json`, before connecting. This merges **all saved notes in both directions**. Connected devices also receive those notes.
+The optional Markdown editor needs Python 3.9+ and the matching preview. With the bundled preview, open the included launcher or run `python3 start.py` from the extracted directory. On Windows use `py start.py`. For the source ZIP, [build the local preview bundle](../CONTRIBUTING.md#make-a-local-preview-bundle) first. In the editor tab, open Jottermem and choose **Connect library**. Back up the entire Markdown folder, including `index.json`, before connecting. This merges **all saved notes in both directions**. Connected devices also receive those notes.
 
 The extension works while the editor is closed. Run the editor again and open its tab to catch up automatically. The extension checks on saves, when opened and roughly every minute while your browser runs. Reload the editor if the **Library updated** prompt appears. A non-empty draft is never refreshed automatically.
 

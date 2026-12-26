@@ -6,7 +6,13 @@
 
 **Stop retyping the same background in every AI chat.** Save your preferences and project notes as Markdown on your computer. Choose a few details, review exactly what you’ll share and paste them into ChatGPT, Claude, Gemini or any other assistant. No account or API key required.
 
-[Download the interactive demo](https://github.com/Kazu-Labs/jottermem/releases/download/v0.3.1/Jottermem-demo.html) · [Open the editor](#open-the-editor) · [Connect an assistant](#connect-an-assistant) · [Use Python](#add-memory-to-a-python-app) · [Get help](#get-help)
+[Try a handoff](#try-a-handoff) · [Open the editor](#open-the-editor) · [Connect an assistant](#connect-an-assistant) · [Use Python](#add-memory-to-a-python-app) · [Get help](#get-help)
+
+## Try a handoff
+
+**Start in ChatGPT. Pick up in Claude.** Open [docs/index.html](docs/index.html) locally in a browser. On GitHub, use **Download raw file** first. Choose which details from a sample Kyoto trip to carry over. Toggle **Budget** to see exactly what changes in the draft, then choose **See sample reply**. The conversation is simulated in your tab. No account, installation or chat access is needed.
+
+**Try your own notes** opens a blank profile. Copy the result into a chat or save a Markdown file before reloading. To work with real conversations, [set up the v0.5 extension preview](#connect-an-assistant). The v0.3.1 downloads cover manual notes only.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Kazu-Labs/jottermem/v0.3.1/docs/editor-dark.png">
@@ -17,7 +23,7 @@
 
 Watch the [22-second video](https://github.com/Kazu-Labs/jottermem/raw/refs/tags/v0.3.1/docs/jottermem-demo.mp4) to see how to build a **Python tutor** profile while keeping a travel note private.
 
-**Try it without installing anything.** Open the [downloaded demo](https://github.com/Kazu-Labs/jottermem/releases/download/v0.3.1/Jottermem-demo.html) in a browser. Toggle **I like to start after 10 am** to see the sample itinerary change. Replies are simulated. Choose **My own** to write real notes, then **Copy context** or **Save .md** before reloading. Bring the file into the editor with **Import memories**.
+**Prefer the profile demo?** Open the [v0.3.1 demo](https://github.com/Kazu-Labs/jottermem/releases/download/v0.3.1/Jottermem-demo.html) in a browser. Toggle **I like to start after 10 am** to see the sample itinerary change. Replies are simulated. Choose **My own** to write real notes, then **Copy context** or **Save .md** before reloading. Bring the file into the editor with **Import memories**.
 
 ## Open the editor
 
@@ -62,7 +68,7 @@ The files are plain text. Anyone with file access can read them. The editor make
 
 **Start in ChatGPT and pick up in Claude.** The preview works entirely in desktop Chrome or Edge. No Python, terminal or API key is needed for the extension. The published v0.3.1 downloads above support manual snapshots only.
 
-1. From the extracted preview or this checkout, [load the extension](docs/assistants.md#install-and-try-it). On Home, choose your assistants, check **Summarize conversations** and choose **Connect assistants**. Approve browser access for those sites.
+1. [Download the preview source ZIP](https://github.com/Kazu-Labs/jottermem/archive/446342e13caf1183cf6a4323e96aa25ed59d55eb.zip), extract it and [load the extension](docs/assistants.md#install-and-try-it). On Home, choose your assistants, check **Summarize conversations** and choose **Connect assistants**. Approve browser access for those sites.
 2. Try “I’m building Wander. We chose Next.js. We finished the map. Should we add offline mode?” in ChatGPT. Open the pinned extension and choose **Save summary**.
 3. On **Home**, review the summary and click **Continue in Claude**. Jottermem puts that note in a fresh draft. You send it when you’re ready.
 
