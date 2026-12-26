@@ -1,91 +1,123 @@
-"use strict";
-
-// These two functions run in the isolated world of the active tab, on click only.
-function loadPreview() {
-  if (location.protocol !== "http:" || location.hostname !== "127.0.0.1") return;
-  const text = document.querySelector("#context[open] textarea")?.value;
-  if (text?.trim()) return { text, name: document.querySelector("main h1")?.textContent || "" };
-}
-
-function insertDraft(origin, text) {
-  if (location.origin !== origin) return false;
-  const selector = {
-    "https://chatgpt.com": "#prompt-textarea",
-    "https://claude.ai": '[contenteditable="true"].ProseMirror, [data-testid="chat-input"][contenteditable="true"]',
-    "https://gemini.google.com": 'rich-textarea [contenteditable="true"], .ql-editor[contenteditable="true"]'
-  }[origin];
-  if (!selector || !text.trim()) return false;
-  const field = [...document.querySelectorAll(selector)].find(el => el.getClientRects().length);
-  if (!field) return false;
-  if (field instanceof HTMLTextAreaElement) {
-    if (field.disabled || field.readOnly) return false;
-    const value = field.value + (field.value ? "\n\n" : "") + text + "\n\n";
-    field.focus();
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(field, value);
-    field.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText" }));
-    return true;
-  }
-  if (!field.isContentEditable) return false;
-  field.focus();
-  const range = document.createRange();
-  range.selectNodeContents(field);
-  range.collapse(false);
-  getSelection().removeAllRanges();
-  getSelection().addRange(range);
-  return document.execCommand("insertText", false, (field.textContent ? "\n\n" : "") + text + "\n\n");
-}
+import { sites } from "./memory.mjs";
+import { request, $, status, syncLabel } from "./ui.mjs";
 
 async function start() {
-  const $ = id => document.getElementById(id);
-  const status = message => { document.querySelector('[role="status"]').textContent = message; };
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const origin = tab?.url ? new URL(tab.url).origin : "";
+  const onChat = Object.hasOwn(sites, origin);
+  const call = (type, fields) => request({ type, tabId: tab?.id, origin, ...fields });
   const field = $("context");
   const name = $("name");
   const menu = $("snapshots");
-  let { snapshots = [], current = "" } = await chrome.storage.local.get(["snapshots", "current"]);
-  function show(id) {
-    menu.replaceChildren(new Option("New snapshot", ""));
-    for (const item of snapshots) menu.add(new Option(item.name, item.id));
-    const item = snapshots.find(s => s.id === id);
-    menu.value = item?.id || "";
-    name.value = item?.name || "";
-    field.value = item?.text || "";
-    $("remove").disabled = !item;
-    $("save").textContent = item ? "Update" : "Save";
+  let notes, pending, editing;
+  function show(id, candidate) {
+    editing = notes.find((n) => n.id === id);
+    const note = candidate || editing;
+    menu.value = editing?.id || "";
+    name.value = note?.name || "";
+    field.value = note?.text || "";
+    $("remove").disabled = !editing;
+    $("remove").textContent = "Remove";
+    $("save").textContent = editing ? "Update" : candidate ? "Save memory" : "Save";
+    $("library").hidden = !!candidate;
+    $("review").hidden = !candidate;
+    $("ignore").hidden = !candidate;
+    $("remaining").textContent = pending.length > 1 ? " · " + pending.length + " to review" : "";
+    $("remove").hidden = $("copy").hidden = !!candidate;
+    $("insert").hidden = !onChat || !!candidate;
+    if (candidate) status("Unsaved suggestions expire in 15 minutes.");
+    else if (onChat) status("Insert shares the text with this site. You send the message.");
   }
-  show(current);
+  async function refresh() {
+    const data = await call("list");
+    notes = data.notes;
+    pending = data.pending;
+    $("export").hidden = !notes.length;
+    menu.replaceChildren(new Option("New memory", ""));
+    for (const n of notes) menu.add(new Option(n.name + " · " + n.text.slice(0, 52), n.id));
+    const matches = data.ids.map((id) => notes.find((n) => n.id === id)).filter(Boolean);
+    $("related").hidden = !matches.length || !!pending.length;
+    $("matches").replaceChildren(
+      ...matches.map((n) => {
+        const button = document.createElement("button");
+        button.textContent = n.text;
+        button.title = n.name;
+        button.onclick = () => show(n.id);
+        return button;
+      }),
+    );
+    show(matches[0]?.id || data.current, pending[0]);
+  }
+  const openSettings = () => chrome.runtime.openOptionsPage();
+  $("settings").onclick = $("configure").onclick = $("sync").onclick = openSettings;
+  const { modes = {}, syncStatus } = await chrome.storage.local.get(["modes", "syncStatus"]);
+  if (onChat) {
+    const mode = modes[origin];
+    $("site").hidden = false;
+    $("site").firstElementChild.textContent =
+      sites[origin] +
+      " · " +
+      (mode === "auto" ? "Auto-save on" : mode === "review" ? "Ask before saving" : "Capture off");
+    $("configure").textContent = mode ? "Change" : "Set up";
+  }
+  function displaySync(value) {
+    $("sync").textContent = syncLabel(value);
+    $("sync").classList.toggle("error", !!value?.error);
+    if (value?.at && !onChat && document.querySelector("[role=status]").textContent.startsWith("Saved in")) {
+      status("Changes sync through your connected folder.");
+    }
+  }
+  displaySync(syncStatus);
+  chrome.storage.onChanged.addListener((changes) => {
+    if (changes.syncStatus) displaySync(changes.syncStatus.newValue);
+  });
+  await refresh();
   menu.onchange = () => show(menu.value);
-  $("save").onclick = async () => {
-    if (!name.value.trim() || !field.value.trim()) return status("Add a name and some context first.");
-    const id = menu.value || crypto.randomUUID();
-    const next = [{ id, name: name.value.trim(), text: field.value }, ...snapshots.filter(s => s.id !== id)];
+  async function change(type) {
     try {
-      await chrome.storage.local.set({ snapshots: next, current: id });
-      snapshots = next;
-      show(id);
-      status("Snapshot saved in this browser.");
-    } catch { status("Couldn’t save. Try a shorter preview."); }
-  };
-  $("remove").onclick = async () => {
-    const next = snapshots.filter(s => s.id !== menu.value);
-    await chrome.storage.local.set({ snapshots: next, current: "" });
-    snapshots = next;
-    show("");
-    status("Snapshot removed from this browser.");
+      const version = editing ? { id: editing.id, version: editing.version, writer: editing.writer } : {};
+      await call(type, { ...version, pending: pending[0]?.id, name: name.value, text: field.value });
+      await refresh();
+      status(
+        type === "ignore" ? "Suggestion dismissed." : type === "remove" ? "Memory removed." : "Memory saved.",
+      );
+    } catch (e) {
+      status(e.message);
+    }
+  }
+  $("save").onclick = () => change("save");
+  $("ignore").onclick = () => change("ignore");
+  $("remove").onclick = () => {
+    if ($("remove").textContent === "Confirm") return change("remove");
+    $("remove").textContent = "Confirm";
+    status("Remove this memory from this browser and any synced devices?");
   };
   $("copy").onclick = async () => {
     if (!field.value.trim()) return status("Choose some context first.");
     try {
       await navigator.clipboard.writeText(field.value);
       status("Copied to clipboard.");
-    } catch { field.select(); status("Copy the selected text manually."); }
+    } catch {
+      field.select();
+      status("Copy the selected text manually.");
+    }
+  };
+  $("export").onclick = () => {
+    const text = notes.map((n) => "- " + n.text.trim().replace(/\s*\n\s*/g, " ")).join("\n");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([text + "\n"], { type: "text/markdown" }));
+    link.download = "Chat memories.md";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    status("Plain-text file. Choose Import memories in the local editor.");
   };
   async function run(func, ...args) {
     try {
       const [result] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func, args });
       return result.result;
-    } catch { return null; }
+    } catch {
+      return null;
+    }
   }
   if (origin.startsWith("http://127.0.0.1:")) {
     $("load").hidden = false;
@@ -98,17 +130,13 @@ async function start() {
       status("Review the text, then save it to use in another tab.");
     };
   }
-  if (["https://chatgpt.com", "https://claude.ai", "https://gemini.google.com"].includes(origin)) {
-    $("insert").hidden = false;
-    status("Insert shares the text with this site. Review the draft before sending.");
-    $("insert").onclick = async () => {
-      if (!field.value.trim()) return status("Choose some context first.");
-      status(await run(insertDraft, origin, field.value)
+  $("insert").onclick = async () => {
+    if (!field.value.trim()) return status("Choose some context first.");
+    status(
+      (await run(insertDraft, origin, field.value))
         ? "Added to the draft. Review before sending."
-        : "Couldn’t find an editable chat box. Use Copy and paste manually.");
-    };
-  }
+        : "Couldn’t find an editable chat box. Use Copy and paste manually.",
+    );
+  };
 }
-start().catch(() => {
-  document.querySelector('[role="status"]').textContent = "Couldn’t open local snapshots. Reopen the extension.";
-});
+start().catch((e) => status("Couldn’t open memories. " + e.message));

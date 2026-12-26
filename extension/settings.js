@@ -1,0 +1,109 @@
+import { sites } from "./memory.mjs";
+import { connection, pairingCode } from "./sync.mjs";
+import { request, $, status, syncLabel } from "./ui.mjs";
+
+async function siteControls() {
+  const { modes = {} } = await chrome.storage.local.get("modes");
+  for (const [origin, name] of Object.entries(sites)) {
+    const label = document.createElement("label");
+    const select = document.createElement("select");
+    const origins = [origin + "/*"];
+    label.textContent = name;
+    select.add(new Option("Off", "off"));
+    select.add(new Option("Ask first", "review"));
+    select.add(new Option("Auto-save", "auto"));
+    let previous = modes[origin] || "off";
+    select.value = previous;
+    const error = document.createElement("small");
+    error.setAttribute("role", "alert");
+    select.onchange = async () => {
+      select.disabled = true;
+      error.textContent = "";
+      try {
+        if (select.value !== "off" && !(await chrome.permissions.request({ origins }))) {
+          throw Error("Allow site access to enable memory suggestions.");
+        }
+        await request({ type: "configure", origin, mode: select.value });
+        previous = select.value;
+      } catch (e) {
+        select.value = previous;
+        error.textContent = e.message;
+      } finally {
+        select.disabled = false;
+      }
+    };
+    label.append(select);
+    $("sites").append(label, error);
+  }
+}
+
+async function display() {
+  const config = await connection();
+  $("setup").hidden = !!config;
+  $("connected").hidden = !config;
+  if (!config) return;
+  $("folder").textContent = config.folder.name;
+  const { syncStatus } = await chrome.storage.local.get("syncStatus");
+  $("checked").textContent = syncStatus?.error || syncLabel(syncStatus);
+  $("checked").classList.toggle("error", !!syncStatus?.error);
+}
+
+async function choose(mode) {
+  const code = mode === "create" ? pairingCode() : $("code").value.trim();
+  if (!code) throw Error("Paste the code from the connected device first.");
+  if (!window.showDirectoryPicker) throw Error("Use a desktop browser that supports folder access.");
+  const folder = await window.showDirectoryPicker({ mode: "readwrite", id: "jottermem" });
+  await connection({ code, folder }, "pending");
+  await request({ type: "connect", mode });
+  $("code").value = "";
+  $("pair").hidden = true;
+  status("Connected. Check for the encrypted file in your sync folder.");
+}
+
+function action(id, fn) {
+  $(id).onclick = async () => {
+    const controls = document.querySelectorAll(".panel button");
+    controls.forEach((b) => (b.disabled = true));
+    status("");
+    try {
+      await fn();
+    } catch (error) {
+      if (error.name !== "AbortError") status(error.message);
+    } finally {
+      await display();
+      controls.forEach((b) => (b.disabled = false));
+    }
+  };
+}
+$("join").onclick = () => {
+  $("pair").hidden = false;
+  $("code").focus();
+};
+action("create", () => choose("create"));
+action("connect", () => choose("join"));
+action("now", async () => {
+  const { folder } = await connection();
+  if ((await folder.requestPermission({ mode: "readwrite" })) !== "granted")
+    throw Error("Please allow folder access.");
+  await request({ type: "sync" });
+});
+action("copyCode", async () => {
+  const { code } = await connection();
+  await navigator.clipboard.writeText(code);
+  status("Code copied. Keep it private.");
+});
+action("off", async () => {
+  if (
+    !confirm(
+      "Keep memories on this device and disconnect? Save your code first. Encrypted files stay in the folder.",
+    )
+  )
+    return;
+  await request({ type: "disconnect" });
+  status("Disconnected. Your local memories are still here.");
+});
+chrome.storage.onChanged.addListener((changes) => {
+  if (changes.syncStatus) display();
+});
+siteControls();
+display();

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory settings · Jottermem</title>
+<link rel="stylesheet" href="popup.css">
+<script type="module" src="settings.js"></script>
+<body class="settings">
+<h1><img src="mark.svg" alt="" width="29">Jottermem</h1>
+<main>
+<h2>Remember across chats</h2>
+<p>Choose where Jottermem can read your drafts and new messages. Pin the extension to review suggestions as you chat.</p>
+<section class="panel">
+  <div id="sites"></div>
+  <p><b>Ask first</b> lets you edit, save or ignore the details Jottermem notices. <b>Auto-save</b> saves matching details immediately, including to your sync folder if connected.</p>
+  <p>Local English patterns look for details like “I prefer short answers.” They can miss private information. Leave capture off for sensitive chats.</p>
+</section>
+<p>While you type, matching memories appear in the extension. Only <b>Insert</b> adds a memory to the site. Jottermem never sends a message.</p>
+<h2>Sync devices</h2>
+<p>Use a dedicated folder in Dropbox, Google Drive or another desktop sync service. Keep it available offline on both computers.</p>
+<section class="panel">
+  <div id="setup">
+    <p>All saved extension memories sync, including existing snapshots. The files are encrypted. Your code unlocks them, so keep it private.</p>
+    <div class="actions"><button class="primary" id="create">Choose a new folder</button>
+    <button id="join">Join another device</button></div>
+    <div id="pair" hidden>
+      <label>Sync code from your first device<input type="password" autocomplete="off" id="code" spellcheck="false" placeholder="Paste your sync code"></label>
+      <button class="primary" id="connect">Choose the same folder</button>
+    </div>
+  </div>
+  <div id="connected" hidden>
+    <strong id="folder"></strong><p id="checked"></p>
+    <div class="actions"><button class="primary" id="now">Sync now</button><button id="copyCode">Copy sync code</button><button id="off">Disconnect</button></div>
+    <p>On your next computer, choose <b>Join another device</b>, paste this code and select the same synced folder. Keep a backup of the code in a password manager.</p>
+  </div>
+  <p role="status" aria-live="polite"></p>
+</section>
+<p>Jottermem checks the folder every minute while your browser is running. Your provider controls transfer time. Browser copies stay on each device after disconnecting.</p>
+<p>The local Markdown editor is separate. Use <b>Export Markdown</b> in the extension and <b>Import memories</b> in the editor to transfer a copy.</p>
+</main>
+</body></html>

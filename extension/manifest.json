@@ -1,9 +1,18 @@
 {
   "manifest_version": 3,
   "name": "Jottermem",
-  "version": "0.3.1",
-  "description": "Save a local context snapshot and insert it into a ChatGPT, Claude or Gemini draft when you choose.",
-  "permissions": ["activeTab", "scripting", "storage"],
+  "version": "0.4.0",
+  "incognito": "not_allowed",
+  "minimum_chrome_version": "127",
+  "description": "Remember details across ChatGPT, Claude and Gemini. Choose when to capture notes, share context and sync devices.",
+  "permissions": ["activeTab", "scripting", "storage", "alarms"],
+  "optional_host_permissions": [
+    "https://chatgpt.com/*",
+    "https://claude.ai/*",
+    "https://gemini.google.com/*"
+  ],
+  "background": { "service_worker": "worker.mjs", "type": "module" },
+  "options_page": "settings.html",
   "action": {
     "default_popup": "popup.html",
     "default_title": "Jottermem"

@@ -30,20 +30,36 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     )
     p.set_viewport_size({"width": 400, "height": 580})
     p.goto("chrome-extension://" + identifier + "/popup.html")
+    p.wait_for_selector("#snapshots option", state="attached")
     p.fill("#name", "Test")
     p.fill("#context", "Private\nExample")
     p.click("#save")
-    p.wait_for_selector("text=Snapshot saved in this browser.")
+    p.wait_for_selector("text=Memory saved.")
     p.reload()
     p.wait_for_selector("#remove:enabled")
     assert p.input_value("#context") == "Private\nExample"
     p.click("#remove")
-    p.wait_for_selector("text=Snapshot removed from this browser.")
+    p.click("#remove")
+    p.wait_for_selector("text=Memory removed.")
     p.reload()
+    p.wait_for_selector("#snapshots option", state="attached")
     assert p.input_value("#context") == ""
+    p.goto("chrome-extension://" + identifier + "/settings.html")
+    p.wait_for_selector("#sites select")
+    assert p.locator("#sites select").count() == 3
+    assert p.locator("#sites select").first.input_value() == "off"
+    # Supply a temporary origin-private directory instead of a native folder prompt.
+    p.evaluate("window.showDirectoryPicker = () => navigator.storage.getDirectory()")
+    p.click("#create")
+    p.wait_for_selector("#copyCode")
+    p.reload()
+    p.wait_for_selector("#copyCode")
+    p.click("#now")
+    p.wait_for_selector("#now:enabled")
+    assert "Folder checked" in p.inner_text("#checked")
     print("extension persistence", errors)
     assert not errors
-    code = (root / "extension/popup.js").read_text().split("async function start")[0]
+    code = (root / "extension/draft.js").read_text()
     # Simulate chat editors entirely in memory. No network requests or accounts.
     p.route(
         "**/*",

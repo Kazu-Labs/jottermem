@@ -46,7 +46,17 @@ To run the browser checks on Linux, install Playwright and Chromium in your deve
 python -m pip install playwright
 python -m playwright install chromium
 python scripts/check_editor.py
-python scripts/check_browser.py
 ```
 
 The browser tests use temporary data and local chat fixtures. The separate semantic check downloads the default model and verifies retrieval with fictional notes.
+
+For the browser extension, use Node 22+ and the Playwright environment above.
+
+```sh
+node --test scripts/memory.test.mjs
+python scripts/check_capture.py
+python scripts/check_extension.py
+python scripts/check_browser.py
+```
+
+The first three checks use synthetic chats, simulated Chrome extension APIs and two isolated Chromium file stores. The final check loads the unpacked extension in Chromium. Keep grants and test memories in disposable profiles.

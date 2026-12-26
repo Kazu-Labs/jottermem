@@ -56,7 +56,9 @@ The files are plain text. Anyone with file access can read them. The editor make
 
 ## Connect an assistant
 
-**Copy context** works with any chat. The optional [Chrome and Edge extension](https://github.com/Kazu-Labs/jottermem/blob/main/docs/assistants.md#browser-extension) saves reviewed snapshots in your browser and inserts one into a ChatGPT, Claude or Gemini draft when you click **Insert**.
+**Copy context** works with any chat. The [desktop browser extension](https://github.com/Kazu-Labs/jottermem/blob/main/docs/assistants.md#browser-extension) can insert a saved memory into a ChatGPT, Claude or Gemini draft when you choose.
+
+**Extension preview in this checkout** · Enable **Ask first** or **Auto-save** per site to capture short details from new messages. Relevant memories appear as you type. Connect two computers using an encrypted folder and your existing desktop sync provider. The [setup guide](https://github.com/Kazu-Labs/jottermem/blob/main/docs/assistants.md#browser-extension) covers permissions, privacy and pairing. The published v0.3.1 extension supports manual snapshots only.
 
 For direct folder access, use a trusted client that supports local [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) servers.
 

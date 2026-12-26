@@ -8,14 +8,47 @@ This works with ChatGPT, Claude and other chats. You can stop here if you don’
 
 ## Browser extension
 
-The optional beta extension works with desktop Chrome and Edge. It uses the active tab only when you open the extension and choose an action. There is no background sync.
+The **0.4.0 extension preview** adds optional capture, suggestions and encrypted device sync. It runs on desktop Chrome and Edge 127+ without the local editor or an API key. The published v0.3.1 ZIP supports manual snapshots only.
 
-1. Download [Jottermem-extension.zip](https://github.com/Kazu-Labs/jottermem/releases/download/v0.3.1/Jottermem-extension.zip) and extract it. Keep the folder in place.
-2. Open `chrome://extensions` or `edge://extensions`, enable **Developer mode**, choose **Load unpacked** and select the folder containing `manifest.json`.
-3. In the local editor at `http://127.0.0.1`, open **Copy context** and make your selection. Leave the preview open. Open the extension and click **Load open preview**. Alternatively paste text into the extension.
-4. Review the text, give it a name and click **Save**. In a chat on `chatgpt.com`, `claude.ai` or `gemini.google.com`, open the extension, choose your snapshot and click **Insert**. Review the draft before sending it. If the site changes its editor, use **Copy** and paste manually.
+### Install and try it
 
-A snapshot is a separate plain-text copy in local browser storage. Edits and deletions in Jottermem won’t update it. Use **Update** or **Remove** in the extension. Inserting text makes it available to the site immediately, even before you send the message.
+1. Use the `extension/` directory from this checkout or extract the preview ZIP into a permanent folder. In `chrome://extensions` or `edge://extensions`, enable **Developer mode**, choose **Load unpacked** and select the directory containing `manifest.json`. Pin Jottermem in the toolbar. To update an unpacked install, keep the same path and click **Reload** on the extension card.
+2. Open Jottermem → **Settings**. Choose **Ask first** for ChatGPT and Claude and allow each requested site. Gemini works the same way. Permissions and capture choices are separate on each device.
+3. In a new ChatGPT chat, send a fictional example such as “I’m learning Python. I prefer short examples.” Look for **Remember this?** or a number on the toolbar icon. Open the extension to edit, save or ignore each suggestion.
+4. Open Claude and type “Help me with a Python function.” Pause for a moment and open Jottermem. Choose a related memory and click **Insert**. Review the draft before sending. The site can read inserted text immediately.
+
+### What happens automatically
+
+| Site setting | Behavior |
+| --- | --- |
+| Off (default) | Use manual save, copy and insert. No automatic chat access. |
+| Ask first | Get suggestions from newly sent messages. Save only what you approve. |
+| Auto-save | Save matching details immediately. Review, edit or remove them from the extension. Connected devices receive saved changes. |
+
+On enabled sites, Jottermem compares draft words and common topics with saved notes locally. It displays up to three matches in the extension. It never automatically inserts a note or sends a message. Disable a site by switching it to **Off**.
+
+Capture checks a send gesture and a matching new user turn. It skips existing history and assistant replies. Short English statements such as “I use TypeScript” are recognized by local rules. Some statements will be missed or misclassified. Filters for likely secrets are imperfect. Keep capture off in sensitive chats. Private browsing is disabled. If a site changes its layout or a send goes undetected, save a note manually in the popup.
+
+Pending suggestions stay in browser session storage for up to about 15 minutes and are cleared on tab close or reload. Drafts are processed in memory. Saved notes are plain text in the local browser profile. The extension sends no text to a model or Jottermem server.
+
+### Sync computers
+
+1. On the first computer, create a dedicated empty directory inside a folder already synced by a desktop client such as Dropbox, Google Drive or OneDrive. Make the directory available offline on both machines. Use a different folder from the editor’s Markdown library.
+2. In extension **Settings → Sync devices**, select **Choose a new folder**. Grant read and write access. Use **Copy sync code** and store it in a password manager. Keep the code outside the synced folder. Anyone with both the code and the files can decrypt the library.
+3. Wait for a `jottermem-….jms` file to reach the second computer. Install the preview there, choose **Join another device**, paste the code and select the matching directory. Existing saved memories on both devices will merge.
+4. Save a test note and reopen the extension on the other computer after your provider finishes. Jottermem checks the folder after changes and about once a minute while the browser runs. **Sync now** checks immediately and can restore folder permissions. A successful check confirms local file access. Delivery depends on the provider.
+
+Sync covers all saved extension memories, including older snapshots. Drafts, pending suggestions, site permissions, editor files and the SQLite library stay separate. Each browser writes its own AES-GCM encrypted snapshot with a random nonce. The sync code represents a randomly generated 256-bit key. Device identifiers, file sizes and modification times are visible to the provider. Keep a backup of the code. There is no server recovery.
+
+Offline changes merge by memory ID. Edits with larger revision counters win. Simultaneous edits at the same revision use a stable device-ID tie break. A removal wins over offline edits to the same ID. Separately created notes can appear twice. Older encrypted copies may remain on disconnected devices or in provider history. **Disconnect** stops syncing on that computer and keeps its local library. To revoke access to future updates, move trusted devices to a fresh folder with a new code.
+
+If the code is wrong or a file is incomplete, sync stops and keeps the local library. Check **Settings**, confirm files are fully downloaded, and retry. Sync snapshots have an 8 MB size limit. Keep backups before changing folders.
+
+### Move notes between the editor and extension
+
+Open **Copy context** in the local editor at `http://127.0.0.1`. While the preview is open, open the extension and choose **Load open preview**. Review, name and save it. Alternatively paste text directly into the extension. Use **Copy** for manual sharing.
+
+For the other direction, choose **Export Markdown** and then **Import memories** in the editor. The download is an unencrypted copy. Each extension memory becomes one bullet with line breaks flattened. Names and profile links are not transferred. Changes to either copy stay independent.
 
 ## Connect a local MCP client
 

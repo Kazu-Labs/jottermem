@@ -47,7 +47,7 @@ jobs:
           mkdir -p dist
           cp docs/index.html dist/Jottermem-demo.html
           cd extension
-          zip ../dist/Jottermem-extension.zip manifest.json popup.html popup.css popup.js mark.svg
+          zip ../dist/Jottermem-extension.zip manifest.json *.html *.css *.js *.mjs mark.svg
           unzip -t ../dist/Jottermem-extension.zip
       - uses: actions/upload-artifact@v4
         with:

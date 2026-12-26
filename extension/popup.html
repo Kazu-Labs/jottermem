@@ -3,18 +3,27 @@
 <meta charset="utf-8">
 <title>Jottermem</title>
 <link rel="stylesheet" href="popup.css">
-<script defer src="popup.js"></script>
-<h1><img src="mark.svg" alt="" width="27">Jottermem</h1>
-<p>Open Copy context in Jottermem to load a preview, or paste text below.</p>
+<script src="draft.js" defer></script>
+<script type="module" src="popup.js"></script>
+<header><h1><img src="mark.svg" alt="" width="26">Jottermem</h1>
+<button id="settings" class="quiet">Settings</button></header>
+<div id="site" hidden><span></span><button class="quiet" id="configure">Set up</button></div>
 <button id="load" hidden>Load open preview</button>
-<label>Saved on this device<select id="snapshots"><option value="">New snapshot</option></select></label>
+<section id="review" hidden>
+  <strong>Remember this?</strong><span id="remaining"></span>
+  <p>Edit below before saving, or ignore this suggestion.</p>
+</section>
+<section id="related" hidden><strong>Related to your draft</strong><div id="matches"></div></section>
+<label id="library">Memories<select id="snapshots"></select></label>
 <label>Name<input id="name" placeholder="Python tutor" maxlength="60"></label>
-<label>Context<textarea id="context" rows="6" placeholder="Paste the details you want to share…"></textarea></label>
-<div>
-  <button id="save">Save</button>
+<label>Context<textarea id="context" rows="4" placeholder="Paste a note or load an open editor preview…"></textarea></label>
+<div class="actions">
+  <button id="save" class="primary">Save</button>
+  <button id="ignore" hidden>Ignore</button>
   <button id="remove" disabled>Remove</button>
   <button id="copy">Copy</button>
   <button id="insert" hidden>Insert</button>
 </div>
-<p role="status">Snapshots stay in this browser. Changes in your editor won’t sync here.</p>
+<p role="status">Saved in this browser. Set up device sync in Settings.</p>
+<footer><button class="quiet" id="sync">Set up sync</button><button class="quiet" id="export" hidden>Export Markdown</button></footer>
 </html>
