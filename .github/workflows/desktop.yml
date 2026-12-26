@@ -6,6 +6,8 @@ on:
   pull_request:
     paths:
       - 'desktop/**'
+      - 'docs/index.html'
+      - 'extension/**'
       - 'src/jottermem/portable/**'
       - '.github/workflows/desktop.yml'
       - 'pyproject.toml'
@@ -16,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-latest, macos-26, macos-15-intel]
+        os: [ubuntu-24.04, windows-latest, macos-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -36,9 +38,26 @@ jobs:
             dist/*.tar.gz
           if-no-files-found: error
 
+  extras:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package the standalone demo and extension
+        run: |
+          mkdir -p dist
+          cp docs/index.html dist/Jottermem-demo.html
+          cd extension
+          zip ../dist/Jottermem-extension.zip manifest.json popup.html popup.css popup.js mark.svg
+          unzip -t ../dist/Jottermem-extension.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-extras
+          path: dist/Jottermem-*
+          if-no-files-found: error
+
   publish:
     if: github.event_name == 'release'
-    needs: package
+    needs: [package, extras]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -48,12 +67,14 @@ jobs:
           pattern: desktop-*
           merge-multiple: true
           path: downloads
-      - name: Attach tested binaries to the release
+      - name: Attach tested downloads to the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
         run: |
           cd downloads
-          test "$(ls Jottermem-* | wc -l)" -eq 4
+          for file in Jottermem-{demo.html,extension.zip,linux-x86_64.tar.gz,windows-x86_64.zip,macos-arm64.zip,macos-x86_64.zip}; do
+            test -s "$file"
+          done
           sha256sum Jottermem-* > SHA256SUMS
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" Jottermem-* SHA256SUMS
