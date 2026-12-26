@@ -47,6 +47,11 @@
   }
   function receive(event) {
     if (event.type === "disable") stop();
+    if (event.type === "muted") {
+      muted = event.value;
+      cancel();
+      show(muted ? "Chat paused" : "");
+    }
     if (event.type === "cancel") {
       cancel();
       show("");
@@ -55,28 +60,84 @@
   chrome.runtime.onMessage.addListener(receive);
   globalThis.jottermemActive = true;
 
-  // Keep actual note text inside the extension. The page only sees a generic affordance.
-  function show(label) {
-    hint?.remove();
-    if (!label || controller.signal.aborted) return;
-    hint = document.createElement("div");
-    hint.style.cssText = "position:fixed;bottom:22px;right:22px;z-index:2147483646;";
-    const root = hint.attachShadow({ mode: "closed" });
-    const button = document.createElement("button");
-    button.type = "button";
-    button.style.cssText =
-      "font:500 13px system-ui;background:#292824;color:#fffefa;border:1px solid #7776;border-radius:24px;padding:11px 17px;box-shadow:0 4px 20px #0002;cursor:pointer";
-    button.textContent = "Jottermem · " + label;
-    button.onclick = async (event) => {
-      if (event.isTrusted && !(await message({ type: "open" })))
-        button.textContent = "Open Jottermem in the toolbar";
-    };
-    root.append(button);
-    document.body.append(hint);
-    clearTimeout(hideTimer);
-    hideTimer = setTimeout(() => hint.remove(), 6500);
+  // A page can reposition its DOM. Only the browser-owned side panel can
+  // see saved text or authorize an insertion, never this in-page launcher.
+  let muted = true;
+  let pageURL = location.href;
+  async function scope() {
+    const href = location.href;
+    pageURL = href;
+    muted = true;
+    const value = await message({ type: "scope" });
+    if (!value || controller.signal.aborted) return;
+    if (location.href !== href) return scope();
+    muted = !!value.muted;
+    show(muted ? "Chat paused" : "");
   }
-
+  function show(label, sticky = false) {
+    hint?.remove();
+    clearTimeout(hideTimer);
+    if (controller.signal.aborted) return;
+    hint = document.createElement("div");
+    hint.style.cssText = "position:fixed;bottom:86px;right:16px;z-index:2147483646;";
+    const root = hint.attachShadow({ mode: "closed" });
+    const style = document.createElement("style");
+    style.textContent = `
+      :host {color-scheme:light dark}
+      aside{display:flex;align-items:center;background:light-dark(#fffefa,#292925);border:1px solid light-dark(#ddd9ce,#4b4942);box-shadow:0 3px 18px #15130714;border-radius:24px;padding:3px}
+      button{font:500 13px/1.3 system-ui,sans-serif;display:flex;gap:7px;align-items:center;border:none;border-radius:22px;cursor:pointer;padding:8px;background:none;color:light-dark(#342f28,#f2eee6);max-width:74vw}
+      button:hover{background:light-dark(#f5eee7,#3e3933)}
+      button:focus-visible{outline:2px solid #cf603a}
+      svg{width:19px;height:19px;fill:#ce603e;flex:none}
+    `;
+    const bar = document.createElement("aside");
+    const action = document.createElement("button");
+    action.type = "button";
+    action.title = label || "Open Jottermem";
+    action.setAttribute("aria-label", "Jottermem · " + (label || "Review memories and privacy"));
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("viewBox", "0 0 32 32");
+    const path = document.createElementNS(svg.namespaceURI, "path");
+    path.setAttribute(
+      "d",
+      "M1 7q0-2 2-1l9 4q3 1 3 4v14L3 23q-2-1-2-3zM17 14q0-3 3-4l9-4q2-1 2 1v13q0 2-2 3l-12 5zM8 1q7 1 11 6l-3 3-8-4z",
+    );
+    svg.append(path);
+    action.append(svg, label);
+    action.onclick = async (event) => {
+      if (!event.isTrusted) return;
+      if (await message({ type: "open" })) show("");
+      else action.textContent = "Open Jottermem in the toolbar";
+    };
+    bar.append(action);
+    if (label) {
+      const close = document.createElement("button");
+      close.type = "button";
+      close.textContent = "×";
+      close.setAttribute("aria-label", "Dismiss");
+      close.onclick = () => show("");
+      bar.append(close);
+      if (!sticky) hideTimer = setTimeout(() => show(""), 10000);
+    }
+    root.append(style, bar);
+    document.body.append(hint);
+  }
+  function switched() {
+    if (pageURL === location.href) return;
+    const before = pageURL;
+    pageURL = location.href;
+    if (permalink() && !/\/(?:c|chat|app)\/[a-zA-Z0-9_-]+/.test(new URL(before).pathname)) {
+      scope();
+      return;
+    }
+    cancel();
+    active = undefined;
+    lastMatch = "";
+    scope();
+  }
+  window.navigation?.addEventListener("currententrychange", switched, { signal: controller.signal });
+  window.addEventListener("popstate", switched, options);
   // New chats may acquire their permalink just after the first turn renders.
   // Keep the temporary identity only while that turn is still on the page.
   const permalink = () =>
@@ -98,7 +159,9 @@
   }
 
   function notice(result) {
-    if (result?.summary) show(result.saved ? "Summary saved" : "Review summary");
+    if (result?.saved && result.destination && !result.pending)
+      show("Continue in " + result.destination + " →", true);
+    else if (result?.summary) show(result.saved ? "Summary saved" : "Review summary", true);
     else if (result?.pending) show("Remember this?");
     else if (result?.saved) show("Memory saved");
     else show("");
@@ -154,6 +217,7 @@
 
   function watchSubmission(field) {
     cancel();
+    lastMatch = "";
     const draft = read(field);
     if (!draft || draft.length > 1200) return;
     const seen = new Set(document.querySelectorAll(author));
@@ -180,7 +244,14 @@
   document.addEventListener(
     "keydown",
     (event) => {
-      if (!event.isTrusted || event.key !== "Enter" || event.shiftKey || event.isComposing || event.repeat)
+      if (
+        muted ||
+        !event.isTrusted ||
+        event.key !== "Enter" ||
+        event.shiftKey ||
+        event.isComposing ||
+        event.repeat
+      )
         return;
       const field = event.target.closest(composer);
       if (field) watchSubmission(field);
@@ -190,7 +261,7 @@
   document.addEventListener(
     "click",
     (event) => {
-      if (!event.isTrusted || !event.target.closest(sendButton)) return;
+      if (muted || !event.isTrusted || !event.target.closest(sendButton)) return;
       const field = [...document.querySelectorAll(composer)].find((el) => el.getClientRects().length);
       if (field) watchSubmission(field);
     },
@@ -201,13 +272,15 @@
     "input",
     (event) => {
       const field = event.target.closest(composer);
-      if (!field || !event.isTrusted) return;
+      if (muted || !field || !event.isTrusted) return;
       clearTimeout(timer);
       timer = setTimeout(async () => {
         const text = read(field);
         const result = await message({ type: "draft", text: text.slice(0, 1500) });
         if (!result || read(field) !== text) return;
-        if (result.matches && !lastMatch) show("Relevant memories");
+        if (muted || !field.isConnected) return;
+        if (result.matches && !lastMatch)
+          show(result.project ? "Continue your project →" : "Add saved context →", true);
         if (!result.matches && lastMatch) show("");
         lastMatch = result.matches;
       }, 450);
@@ -215,4 +288,5 @@
     options,
   );
   window.addEventListener("pagehide", stop, options);
+  scope();
 })();

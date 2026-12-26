@@ -9,9 +9,24 @@ const paths = {
 };
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Rebuild the outgoing draft only from a verified version of the saved text.
+export function selectedText(note, indices) {
+  if (indices === undefined) return note.text;
+  const lines = note.text.split("\n");
+  if (
+    !Array.isArray(indices) ||
+    !indices.length ||
+    indices.some(
+      (i, position) => !Number.isInteger(i) || !lines[i]?.trim() || (position && i <= indices[position - 1]),
+    )
+  )
+    throw Error("Choose details to include.");
+  return indices.map((i) => lines[i]).join("\n");
+}
+
 // Run outside the storage queue. Loading a destination must never block Pause.
 // Only a saved version explicitly selected in an extension page can be shared.
-export async function handoff(request) {
+export async function handoff(request, onInserted) {
   const { destination, id, version, writer } = request;
   if (!Object.hasOwn(sites, destination)) throw Error("Choose a supported assistant.");
   async function checkedNote() {
@@ -23,7 +38,7 @@ export async function handoff(request) {
       (n) => n.id === id && !n.deleted && n.version === version && n.writer === writer,
     );
     if (!note) throw Error("This memory changed. Review the latest version first.");
-    return note;
+    return { text: selectedText(note, request.lines) };
   }
   await checkedNote();
   const url = destination + paths[destination];
@@ -38,7 +53,10 @@ export async function handoff(request) {
         func: insertDraft,
         args: [destination, note.text, url],
       });
-      if (execution?.result === true) return true;
+      if (execution?.result === true) {
+        await onInserted?.(note.text);
+        return true;
+      }
       if (execution?.result !== null) break;
     }
     await delay(400);

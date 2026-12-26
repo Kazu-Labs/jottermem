@@ -2,6 +2,8 @@
 
 The [quickstart](../README.md#open-the-editor) works if you already manage your Python packages. The steps below keep Jottermem in its own environment and work without administrator access.
 
+Want to pick up a conversation in another assistant? [Install the Chrome or Edge extension preview](assistants.md#install-and-try-it). It runs independently of the editor and keeps notes in your browser until you connect a library.
+
 ## Desktop downloads
 
 Choose a [v0.3.1 release download](https://github.com/Kazu-Labs/jottermem/releases/tag/v0.3.1). Extract the entire archive to a new folder and keep its contents together.

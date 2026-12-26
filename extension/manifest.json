@@ -1,21 +1,24 @@
 {
   "manifest_version": 3,
   "name": "Jottermem",
-  "version": "0.5.0.1",
-  "version_name": "0.5.0 preview 2",
+  "version": "0.8.0.1",
+  "version_name": "0.8.0 preview 1",
+  "icons": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" },
   "incognito": "not_allowed",
   "minimum_chrome_version": "127",
   "description": "Remember details across ChatGPT, Claude and Gemini. Choose when to capture notes, share context and sync devices.",
-  "permissions": ["activeTab", "scripting", "storage", "alarms"],
+  "permissions": ["activeTab", "scripting", "storage", "alarms", "sidePanel", "contextMenus"],
   "optional_host_permissions": [
     "http://127.0.0.1/*",
     "https://chatgpt.com/*",
     "https://claude.ai/*",
     "https://gemini.google.com/*"
   ],
+  "side_panel": { "default_path": "panel.html" },
   "background": { "service_worker": "worker.mjs", "type": "module" },
   "options_page": "settings.html",
   "action": {
+    "default_icon": { "16": "icon16.png", "32": "icon32.png" },
     "default_popup": "popup.html",
     "default_title": "Jottermem"
   }

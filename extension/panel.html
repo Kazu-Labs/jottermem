@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jottermem · In this chat</title>
+<link rel="stylesheet" href="popup.css">
+<link rel="stylesheet" href="panel.css">
+<script type="module" src="panel.js"></script>
+<body>
+<header>
+  <a class="brand" href="home.html" target="_blank"><img src="mark.svg" alt="" width="24">Jottermem</a>
+  <a href="settings.html" target="_blank">Settings</a>
+</header>
+<main>
+  <p id="site-name"></p>
+  <section id="content" aria-label="Chat context"></section>
+  <p role="status"></p>
+  <button class="quiet" id="reload" hidden>Review changes</button>
+  <details id="privacy">
+    <summary>Privacy &amp; activity</summary>
+    <div id="controls"></div>
+    <a href="home.html#history" target="_blank">View draft history →</a>
+  </details>
+</main>
+</body>
+</html>

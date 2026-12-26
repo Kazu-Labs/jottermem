@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="Try Jottermem in your browser. Choose a few notes, compare sample answers and build a profile to paste into any AI chat.">
+<meta name="description" content="Try Jottermem in your browser. Bring selected details from a sample ChatGPT conversation into a Claude draft. No sign-in or installation needed.">
 <title>Jottermem · Interactive demo</title>
 <style>
 * { box-sizing: border-box }
@@ -188,7 +188,6 @@ textarea { resize: vertical; min-height: 116px; max-height: 45vh; display: block
   .wordmark { font-size: 22px; letter-spacing: -.8px }
   .get { font-size: 12px; gap: 5px; padding: 0 10px; min-height: 35px }
   .get .i { width: 14px }
-  .intro { padding: 27px 4px 21px }
   h1 { font-size: clamp(29px,9vw,43px) }
   .intro p { font-size: 14px; line-height: 1.45; max-width: 100%; margin-top: 9px }
   .intro { padding: 22px 4px 16px }
@@ -245,10 +244,7 @@ textarea { resize: vertical; min-height: 116px; max-height: 45vh; display: block
 }
 @media (min-width: 871px) and (max-height: 770px) {
   .intro { padding: 25px 0 20px }
-  .controls { padding-block: 12px }
-}
-@media (min-width: 871px) and (max-height: 700px) {
-  .controls { position: sticky; bottom: 0 }
+  .controls { padding-block: 12px; position: sticky; bottom: 0 }
 }
 @media (forced-colors: active) {
   .memory input { appearance: auto }
@@ -261,6 +257,94 @@ textarea { resize: vertical; min-height: 116px; max-height: 45vh; display: block
 @media (max-width: 600px) {
   #export { padding-inline: 4px; font-size: 13px }
   .intro p { max-width: 390px; margin-inline: auto }
+}
+/* The first visit starts with a sample handoff. Keep both demos in one offline file. */
+#handoff { max-width: 1000px; margin-inline: auto }
+#handoff .intro { padding-block: clamp(34px, 7vh, 84px) clamp(26px, 5vh, 56px) }
+#handoff h1 { text-wrap: balance }
+#handoff h1 em { white-space: nowrap }
+#handoff .panels { grid-template-columns: 1fr 1fr }
+#handoff section { padding: 28px var(--gutter) }
+#handoff .chat { border-radius: 0 22px 22px 0 }
+#handoff h2 { display: flex; gap: 11px; align-items: center }
+#handoff h2 .i { width: 24px; height: 24px; color: var(--accent) }
+#handoff h2 .source { color: #26846d }
+[data-theme=dark] #handoff h2 .source { color: #77cbb4 }
+#handoff .row h2 + button, #handoff .row small { color: var(--muted); font-size: 13px }
+#handoff .row small { display: flex; align-items: center; gap: 5px }
+#handoff .row small .i { width: 15px }
+#view-chat { min-height: 32px; padding: 0 7px; margin-right: -7px }
+#details { margin-top: 14px }
+#details label { gap: 15px; padding: 15px 0 }
+#details .badge { width: 35px; height: 35px }
+#details label span:nth-child(2) { display: grid; gap: 2px }
+#details small { font-size: 12px; font-weight: 550; color: var(--muted) }
+#details .memory:last-child label { padding-bottom: 0 }
+#details input { border-color: var(--muted) }
+#details input:checked { border-color: var(--cta) }
+#result { margin: 23px 0; padding: 22px; flex: 1; border-radius: 15px; background: var(--subtle);
+  line-height: 1.58; white-space: pre-wrap; overflow-wrap: anywhere }
+#result strong { font-weight: 600 }
+#result span { display: inline-block; padding-top: 14px }
+#result:empty::before { content: 'Select a detail to start your draft.'; color: var(--muted) }
+#handoff .actions { justify-content: space-between; flex-wrap: wrap }
+#handoff .actions button { min-height: 44px }
+#simulate { margin-left: auto }
+#handoff footer button, #back-handoff { color: var(--accent); font-weight: 550 }
+#back-handoff { display: flex; margin: 0 auto 8px }
+#profiles-demo .intro { padding-top: 8px }
+#source-chat p { font-size: 15px; color: var(--ink); padding: 14px; background: var(--subtle); border-radius: 12px }
+#source-chat small { color: var(--muted) }
+#install ol { padding-left: 21px; font-size: 14px; overflow-wrap: anywhere }
+#install li { margin-bottom: 12px }
+#install .row:has(#manager) { flex-wrap: wrap; gap: 4px; background: var(--subtle); margin-block: 8px; border-radius: 9px; padding: 5px 10px }
+#install .switch { width: fit-content; margin-top: 12px }
+#install #copy-address { min-height: 32px; color: var(--accent); padding: 0 4px; font-size: 13px }
+#install .setup { margin: 4px 10px 6px 0 }
+#install code { font-size: 13px }
+#install .upgrade { font-size: 13px }
+#install h3 { margin: 18px 0 6px }
+#install h3 + p { margin: 0 0 9px }
+#install #store { background:var(--cta); margin: 4px 10px 6px 0; min-height:44px }
+#install #store, #install .setup { color: white; padding: 0 14px; white-space: normal }
+#install .setup:hover { background: var(--cta-hover) }
+#install summary { font-weight: 550; cursor: pointer; margin-top: 20px; padding-block: 10px; border-top: 1px solid var(--line) }
+@media (min-width: 871px) and (max-height: 760px) {
+  #handoff .intro { padding-block: 30px 24px }
+  #handoff section { padding-block: 22px }
+  #details label { padding-block: 12px }
+}
+@media (max-width: 870px) {
+  #handoff .intro { padding-block: 25px 22px }
+  #handoff section { padding: 21px }
+  #handoff .chat { border-radius: 0 0 19px 19px }
+  #details { margin-top: 6px }
+  #details label { padding-block: 10px }
+  #result { margin: 15px 0; padding: 16px }
+}
+@media (max-width: 600px) {
+  #handoff h1 em { display: block }
+  #handoff .intro { padding-block: 20px 18px }
+  #handoff section { padding: 16px }
+  #handoff h2 { gap: 7px; font-size: 21px }
+  #handoff h2 .i { width: 20px; height: 20px }
+  #handoff .row h2 + button, #handoff .row small { font-size: 12px }
+  #details label { gap: 10px; padding-block: 8px }
+  #details .badge { width: 30px; height: 30px; border-radius: 9px }
+  #details label span:nth-child(2) { gap: 0 }
+  #result { font-size: 14px; margin-block: 12px; padding: 12px }
+  #result span { padding-top: 7px }
+  #handoff .actions button { font-size: 13px; padding-inline: 10px }
+  #handoff footer { flex-direction: column; align-items: center; gap: 6px; text-align: center }
+  #handoff footer span { max-width: none }
+}
+@media (max-width: 400px) {
+  #details .badge, #handoff .actions .i { display: none }
+  #handoff section { padding: 13px }
+  #handoff h2 { font-size: 19px }
+  #result { font-size: 13px }
+  #result span { padding-top: 5px }
+  #handoff .actions button { padding-inline: 8px }
 }
 </style>
 </head>
@@ -306,8 +390,41 @@ textarea { resize: vertical; min-height: 116px; max-height: 45vh; display: block
   </nav>
 </header>
 <main class="wrap">
+  <noscript>Enable JavaScript to try this demo or <a href="https://github.com/Kazu-Labs/jottermem#open-the-editor">get the local editor</a>.</noscript>
+  <div id="handoff">
+    <div class="intro">
+      <h1 tabindex="-1">Start in ChatGPT. <em>Pick up in Claude.</em></h1>
+      <p>Choose what to bring from a sample chat. Jottermem builds your next draft.</p>
+    </div>
+    <div class="workspace panels">
+      <section aria-labelledby="source-title">
+        <div class="row">
+          <h2 id="source-title"><svg class="i source" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a9 9 0 0 1-9 9q-2.5 0-4.5-1L2 21l1.6-5.2A9 9 0 1 1 21 11.5Z"/><path d="M8 10h8m-8 4h5"/></svg>Saved from ChatGPT</h2>
+          <button id="view-chat" aria-haspopup="dialog">View chat</button>
+        </div>
+        <div id="details" role="group" aria-label="Choose details for the Kyoto trip"></div>
+      </section>
+      <section class="chat" aria-labelledby="target-title">
+        <div class="row">
+          <h2 id="target-title"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#spark"/></svg><span>Claude draft</span></h2>
+          <small><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#lock"/></svg>Nothing sent</small>
+        </div>
+        <div id="result" role="status" aria-atomic="true"></div>
+        <div class="actions">
+          <button id="copy-draft" class="outlined"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#duplicate"/></svg>Copy draft</button>
+          <button id="simulate" class="primary"></button>
+        </div>
+      </section>
+    </div>
+    <footer class="row">
+      <span>Demo only · No assistant is connected.</span>
+      <button id="open-profiles">Try your own notes →</button>
+    </footer>
+  </div>
+  <div id="profiles-demo" hidden>
   <div class="intro">
-    <h1>Your context, <em>any chat.</em></h1>
+    <button id="back-handoff">← Back to the handoff demo</button>
+    <h1 tabindex="-1">Your context, <em>any chat.</em></h1>
     <p>Choose what to share. See how the answer changes, then copy your notes into any AI chat.</p>
   </div>
   <div class="workspace">
@@ -378,11 +495,38 @@ textarea { resize: vertical; min-height: 116px; max-height: 45vh; display: block
   </div>
   <footer class="row">
     <span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#lock"/></svg> Your notes stay in this tab until you copy or download them. Reload to reset.</span>
-    <button id="reset"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#resetIcon"/></svg> Reset demo</button>
+    <button id="reset"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#resetIcon"/></svg> Reset profiles</button>
   </footer>
+  </div>
 </main>
+<dialog id="source-chat" aria-labelledby="chat-title">
+  <div class="row"><h2 id="chat-title">Kyoto trip · ChatGPT</h2><button aria-label="Close" class="icon-button close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#close"/></svg></button></div>
+  <small>Sample conversation</small>
+  <p><strong>You</strong><br>We booked a hotel by Kyoto Station. Our daily budget is $60 each. Any tips for our first day?</p>
+  <p><strong>ChatGPT</strong><br>Kyoto’s main sights get busy. Would you prefer a quieter route?</p>
+  <p><strong>You</strong><br>Yes, we’ll avoid crowded places. Plan a morning walk before check-in.</p>
+  <small>Jottermem can save a local summary. Choose which details to include in your new draft.</small>
+</dialog>
 <dialog id="install" aria-labelledby="install-title">
   <div class="row"><h2 id="install-title">Get Jottermem</h2><button aria-label="Close" class="icon-button close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#close"/></svg></button></div>
+  <h3>Browser extension · v0.8 preview</h3>
+  <p>Use desktop Chrome or Edge 127+. You choose which sites to connect and when to send.</p>
+  <a id="store" data-chrome="" data-edge="" hidden target="_blank" rel="noopener"></a>
+  <a class="primary setup" href="https://github.com/Kazu-Labs/jottermem/archive/refs/heads/main.zip">Download GitHub source</a>
+  <a href="https://github.com/Kazu-Labs/jottermem/blob/main/docs/assistants.md#install-and-try-it" target="_blank" rel="noopener">Setup guide</a>
+  <div class="switch" role="group" aria-label="Installation instructions">
+    <button id="chrome-guide">Chrome</button><button id="edge-guide">Edge</button>
+  </div>
+  <ol id="unpacked">
+    <li>Extract the ZIP into a folder you’ll keep.</li>
+    <li>Paste this address into a new tab.
+      <div class="row"><code id="manager"></code><button id="copy-address">Copy address</button></div>
+      Turn on <strong>Developer mode</strong>, choose <strong>Load unpacked</strong> and select <span id="folder-name">the <strong>extension</strong> folder inside the download</span>.
+    </li>
+    <li>Choose your assistants or start with manual notes. In a chat, select a passage and right-click <strong>Remember with Jottermem</strong>. Review it before saving.</li>
+  </ol>
+  <p class="upgrade">Already using the preview? Replace the files in the same extension folder and choose <strong>Reload</strong> to keep your notes.</p>
+  <details><summary>Manual notes · Desktop beta v0.3.1</summary>
   <p>Extract the entire archive, then open Jottermem. The editor runs in your browser and saves Markdown files on your computer.</p>
   <div class="downloads">
     <a href="https://github.com/Kazu-Labs/jottermem/releases/download/v0.3.1/Jottermem-macos-universal2.zip">macOS <span>Apple silicon &amp; Intel</span></a>
@@ -393,7 +537,8 @@ textarea { resize: vertical; min-height: 116px; max-height: 45vh; display: block
   <pre>python -m pip install --upgrade jottermem
 python -m jottermem</pre>
   <p>To keep your own notes, choose <strong>My own → Save .md</strong> in the demo, then <strong>Import memories</strong> in the editor.</p>
-  <a href="https://github.com/Kazu-Labs/jottermem/blob/main/docs/getting-started.md" target="_blank" rel="noopener">Read the setup guide ↗</a>
+  <a href="https://github.com/Kazu-Labs/jottermem/blob/main/docs/getting-started.md" target="_blank" rel="noopener">Read the editor guide</a>
+  </details>
 </dialog>
 <dialog id="new" aria-labelledby="new-title">
   <form id="new-form">
@@ -517,6 +662,87 @@ function notify(message) {
   $('#notice').textContent = message;
   timer = setTimeout(() => { $('#notice').textContent = ''; }, 3200);
 }
+// These fictional excerpts are kept separate from visitors' editable profiles.
+const trip = [
+  ['leaf', 'green', 'Decision', 'We’ll avoid crowded places.'],
+  ['check', 'blue', 'Progress', 'We booked a hotel by Kyoto Station.'],
+  ['clock', 'orange', 'Next', 'Plan a morning walk before check-in.'],
+  ['lock', 'purple', 'Budget', 'Our daily budget is $60 each.']
+];
+let showingReply = false;
+const detailBoxes = trip.map(([symbol, color, label, text], i) => {
+  const row = document.createElement('div');
+  row.className = 'memory';
+  row.innerHTML = '<label><span class="badge ' + color + '">' + icon(symbol) +
+    '</span><span><small>' + label + '</small>' + text + '</span><input type="checkbox"></label>';
+  const box = row.querySelector('input');
+  box.checked = i < 3;
+  box.onchange = renderHandoff;
+  $('#details').append(row);
+  return box;
+});
+
+function sampleReply([quiet, hotel, walk, budget]) {
+  const start = hotel ? 'Kyoto Station' : 'central Kyoto';
+  const stop = quiet ? 'the quieter paths along the Kamo River' : 'Nishiki Market for a taste of local food';
+  const plan = walk
+    ? 'At 9 am, start at ' + start + ' and walk to ' + stop + '.'
+    : 'From ' + start + ', I’d suggest ' + stop + '.';
+  const cost = budget ? 'With $60 each for the day, set aside $10 for a café stop.' : 'Take a break for tea and a sweet rice cake.';
+  return plan + '\n\n' + cost + (walk ? '' : '\n\nWould you like a walking route or a day plan?');
+}
+
+function renderHandoff() {
+  const included = detailBoxes.map(box => box.checked);
+  const lines = trip.filter((_, i) => included[i]).map(([, , label, text]) => label + ' — ' + text);
+  const result = $('#result');
+  if (!lines.length) {
+    showingReply = false;
+    result.replaceChildren();
+  } else if (showingReply) {
+    result.textContent = sampleReply(included);
+  } else {
+    const title = document.createElement('strong');
+    title.textContent = 'Project recap · Kyoto trip';
+    result.replaceChildren(title);
+    for (const line of lines) {
+      const detail = document.createElement('span');
+      detail.textContent = line;
+      result.append('\n', detail);
+    }
+  }
+  $('#target-title span').textContent = showingReply ? 'Sample reply' : 'Claude draft';
+  $('#copy-draft').hidden = showingReply;
+  $('#simulate').textContent = showingReply ? '← Back to draft' : 'See sample reply →';
+  $('#copy-draft').disabled = $('#simulate').disabled = !lines.length;
+}
+$('#view-chat').onclick = () => $('#source-chat').showModal();
+$('#simulate').onclick = () => {
+  showingReply = !showingReply;
+  renderHandoff();
+};
+$('#copy-draft').onclick = async () => {
+  const result = $('#result');
+  try {
+    await navigator.clipboard.writeText(result.textContent);
+    notify('Draft copied. Paste it into a chat when you’re ready.');
+  } catch {
+    window.getSelection().selectAllChildren(result);
+    notify('Use your device’s Copy command on the selected text.');
+  }
+};
+
+function showProfiles(open) {
+  $('#handoff').hidden = open;
+  $('#profiles-demo').hidden = !open;
+  if (open) profile(tabs.length - 1);
+  $(open ? '#profiles-demo h1' : '#handoff h1').focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+$('#open-profiles').onclick = () => showProfiles(true);
+$('#back-handoff').onclick = () => showProfiles(false);
+renderHandoff();
+
 function item() { return examples[active] || personal; }
 function selected() { return item().notes.filter(note => note.checked); }
 function draft() { return selected().map(note => '- ' + note.text).join('\n'); }
@@ -662,6 +888,33 @@ function memoryRow(note) {
   }
   return row;
 }
+function installGuide(edge) {
+  const store=$('#store');
+  const id=edge ? store.dataset.edge : store.dataset.chrome;
+  const live=/^[a-p]{32}$/.test(id);
+  store.hidden=!live;
+  $('.setup').hidden=$('#unpacked').hidden=$('#install .upgrade').hidden=live;
+  if(live){
+    store.href=(edge?'https://microsoftedge.microsoft.com/addons/detail/':'https://chromewebstore.google.com/detail/')+id;
+    store.textContent=edge?'Get it for Edge':'Add to Chrome';
+  }else store.removeAttribute('href');
+  $('#edge-guide').setAttribute('aria-pressed', edge);
+  $('#chrome-guide').setAttribute('aria-pressed', !edge);
+  $('#manager').textContent = edge ? 'edge://extensions' : 'chrome://extensions';
+  $('#copy-address').textContent = 'Copy address';
+}
+installGuide(navigator.userAgent.includes('Edg/'));
+$('#chrome-guide').onclick = () => installGuide(false);
+$('#edge-guide').onclick = () => installGuide(true);
+$('#copy-address').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('#manager').textContent);
+    $('#copy-address').textContent = 'Copied';
+  } catch {
+    window.getSelection().selectAllChildren($('#manager'));
+    $('#copy-address').textContent = 'Copy manually';
+  }
+};
 $('.get').onclick = () => $('#install').showModal();
 $('#export').onclick = () => {
   if (item() !== personal || !draft()) return;
@@ -704,7 +957,7 @@ function profile(index) {
   tabs.forEach((button, i) => button.setAttribute('aria-pressed', index === i));
   const own = item() === personal;
   for (const selector of ['#fill', '#mine', '.personal', '#export']) $(selector).hidden = !own;
-  for (const selector of ['#tools', '#memories', '.chat', '#review']) $(selector).hidden = own;
+  for (const selector of ['#tools', '#memories', '#profiles-demo .chat', '#review']) $(selector).hidden = own;
   if (own) {
     $('#empty').hidden = $('#filter').hidden = true;
     updatePersonal();

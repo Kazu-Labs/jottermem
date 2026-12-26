@@ -32,7 +32,7 @@ body.workspace { width:auto; margin:0; font-size:15px; line-height:1.55 }
 #choices,.share,.filters,.row { display:flex; gap:10px; align-items:center; flex-wrap:wrap }
 .row { justify-content:space-between }
 .row:has(h3) { align-items:baseline }
-#choices { margin:18px 0 24px }
+#choices { margin:12px 0 24px }
 #choices label,#onboard>label { display:flex; gap:10px; align-items:center; margin:0; cursor:pointer; font-size:15px }
 #choices label { border:1px solid var(--line); border-radius:12px; flex:1; padding:14px }
 #choices label:has(:checked) { border-color:var(--accent); color:var(--accent) }
@@ -86,3 +86,25 @@ dialog::backdrop { background:#17151165 }
 #details input { width:16px; height:16px; margin:0; accent-color:#b44e30; align-self:start; margin-top:2px }
 #draft-preview:not(:empty) { white-space:pre-wrap; overflow-wrap:anywhere; margin-top:9px; padding:14px 16px; background:var(--subtle); border-radius:12px; font-size:14px }
 #recap-status { margin-bottom:0 }
+#starter label { font:25px Georgia,serif; margin:0 0 15px; letter-spacing:-.5px }
+#starter-text { background:var(--bg); font-size:16px; line-height:1.55 }
+#starter .row { margin:18px 0 0 }
+#capture-help,.connect-more { border-top:1px solid var(--line); padding-top:18px; margin-top:22px }
+#capture-help summary { cursor:pointer; font-weight:500 }
+#capture-help .share,.connect-more .share { border:0; padding:0; margin-top:12px }
+.saved-text { white-space:pre-wrap; overflow-wrap:anywhere; margin:15px 0; padding:18px; border-radius:12px; background:var(--subtle); font-size:16px }
+#feature .share button { white-space:normal }
+@media(max-width:500px){
+  #choices { flex-direction:column; align-items:stretch }
+  #starter label { font-size:22px }
+}
+.paused #capture-help { display:none }
+#recent > button.quiet { margin-top:16px }
+#welcome em { font-weight:400;color:var(--accent) }
+#connections { margin-top:14px }
+#assistant-list { display:flex;flex-wrap:wrap;gap:12px;margin:5px 0 12px }
+#assistant-list div { display:grid;gap:2px;flex:1;min-width:145px;border:1px solid var(--line);background:var(--field);padding:12px 16px;border-radius:13px }
+#assistant-list strong { font-weight:550;font-size:14px }
+#entries details { padding:15px 20px; margin-top:12px }
+#entries summary { cursor:pointer }
+#entries .saved-text { margin-bottom:0;font-size:14px }

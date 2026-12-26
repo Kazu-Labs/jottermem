@@ -4,9 +4,15 @@
 [![CI](https://github.com/Kazu-Labs/jottermem/actions/workflows/ci.yml/badge.svg)](https://github.com/Kazu-Labs/jottermem/actions/workflows/ci.yml)
 [Public beta](https://github.com/Kazu-Labs/jottermem/releases/latest) · [Apache 2.0](https://github.com/Kazu-Labs/jottermem/blob/main/LICENSE)
 
-**Stop retyping the same background in every AI chat.** Save your preferences and project notes as Markdown on your computer. Choose a few details, review exactly what you’ll share and paste them into ChatGPT, Claude, Gemini or any other assistant. No account or API key required.
+**Switch AI. Keep your context.** Save preferences and project notes locally. Review what to bring into your next chat and choose when to send it. No Jottermem account or API key required.
 
-[Download the interactive demo](https://github.com/Kazu-Labs/jottermem/releases/download/v0.3.1/Jottermem-demo.html) · [Open the editor](#open-the-editor) · [Connect an assistant](#connect-an-assistant) · [Use Python](#add-memory-to-a-python-app) · [Get help](#get-help)
+[Try a handoff](#try-a-handoff) · [Open the editor](#open-the-editor) · [Connect an assistant](#connect-an-assistant) · [Use Python](#add-memory-to-a-python-app) · [Get help](#get-help)
+
+## Try a handoff
+
+**Start in ChatGPT. Pick up in Claude.** Open [docs/index.html](docs/index.html) locally in a browser. On GitHub, use **Download raw file** first. Choose which details from a sample Kyoto trip to carry over. Toggle **Budget** to see exactly what changes in the draft, then choose **See sample reply**. The conversation is simulated in your tab. No account, installation or chat access is needed.
+
+**Try your own notes** opens a blank profile. Copy the result into a chat or save a Markdown file before reloading. To work with real conversations, [set up the v0.8 extension preview](#connect-an-assistant). The v0.3.1 downloads cover manual notes only.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Kazu-Labs/jottermem/v0.3.1/docs/editor-dark.png">
@@ -17,7 +23,7 @@
 
 Watch the [22-second video](https://github.com/Kazu-Labs/jottermem/raw/refs/tags/v0.3.1/docs/jottermem-demo.mp4) to see how to build a **Python tutor** profile while keeping a travel note private.
 
-**Try it without installing anything.** Open the [downloaded demo](https://github.com/Kazu-Labs/jottermem/releases/download/v0.3.1/Jottermem-demo.html) in a browser. Toggle **I like to start after 10 am** to see the sample itinerary change. Replies are simulated. Choose **My own** to write real notes, then **Copy context** or **Save .md** before reloading. Bring the file into the editor with **Import memories**.
+**Prefer the profile demo?** Open the [v0.3.1 demo](https://github.com/Kazu-Labs/jottermem/releases/download/v0.3.1/Jottermem-demo.html) in a browser. Toggle **I like to start after 10 am** to see the sample itinerary change. Replies are simulated. Choose **My own** to write real notes, then **Copy context** or **Save .md** before reloading. Bring the file into the editor with **Import memories**.
 
 ## Open the editor
 
@@ -58,13 +64,24 @@ The files are plain text. Anyone with file access can read them. The editor make
 
 **Copy context** works with any chat. The [desktop browser extension](https://github.com/Kazu-Labs/jottermem/blob/main/docs/assistants.md#browser-extension) can insert a saved memory into a ChatGPT, Claude or Gemini draft when you choose.
 
-### Your AI memory, everywhere · v0.5 preview
+### Browser extension · v0.8 preview
 
 **Start in ChatGPT and pick up in Claude.** The preview works entirely in desktop Chrome or Edge. No Python, terminal or API key is needed for the extension. The published v0.3.1 downloads above support manual snapshots only.
 
-1. From the extracted preview or this checkout, [load the extension](docs/assistants.md#install-and-try-it). On Home, choose your assistants, check **Summarize conversations** and choose **Connect assistants**. Approve browser access for those sites.
-2. Try “I’m building Wander. We chose Next.js. We finished the map. Should we add offline mode?” in ChatGPT. Open the pinned extension and choose **Save summary**.
-3. On **Home**, review the summary and click **Continue in Claude**. Jottermem puts that note in a fresh draft. You send it when you’re ready.
+1. [Download the source ZIP](https://github.com/Kazu-Labs/jottermem/archive/refs/heads/main.zip) and extract it. In Chrome or Edge 127+, turn on **Developer mode** and use **Load unpacked** to select the `extension` folder. [Step-by-step setup](docs/assistants.md#install-and-try-it)
+2. On **Home**, connect ChatGPT and Claude, or choose **Start without site access**. Keep the example or write your own preference and choose **Save memory**.
+3. Review the saved text. Choose **Continue in Claude** to open it in a new draft, or **Copy draft** to paste it yourself. Jottermem never presses Send.
+
+**Want to continue a real project?** Enable **Summarize conversations** during setup or **Summaries** for ChatGPT in Settings. Try “I’m building Wander. We chose Next.js. We finished the map. Should we add offline mode?” Open the extension and choose **Save summary**. On Home, use **Choose details** to leave anything private out of the next draft.
+
+**Already in Claude?** Type “Continue Wander” in a connected chat. Open the Jottermem button to review the match. Use **Choose details** to leave out lines, then **Add context here** or **Dismiss**. The website can read text as soon as it enters the draft.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/docs/chatgpt-handoff.png" width="36%" alt="ChatGPT side panel showing the saved Wander project and Continue in Claude button.">
+  <img src="https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/docs/claude-suggestion.png" width="36%" alt="Claude side panel showing the selected Wander details with a progress update excluded from the draft.">
+</p>
+
+**Just one detail?** Highlight text in ChatGPT, Claude or Gemini, right-click and choose **Remember with Jottermem**. Edit the selection before saving. The side panel also lets you [pause a conversation, undo a save or forget linked notes](docs/assistants.md#in-the-chat).
 
 **Switching back?** Once a project has two saved conversations, choose **Build recap** on Home. Pick decisions and progress from both assistants. Check the draft preview before choosing where to continue.
 

@@ -4,7 +4,9 @@ import { groups, headline, source, search, conflicts, project } from "./insights
 import { navigation, destinations, el, button } from "./workspace.mjs";
 import { $, request, status } from "./ui.mjs";
 
-let notes = [],
+let paused,
+  resumeAt,
+  notes = [],
   modes = {},
   touched = {},
   selected,
@@ -141,10 +143,14 @@ function reviewRecap(group) {
     $("total").textContent = recap.length + " of " + choices.length + " selected";
     actions.replaceChildren();
     $("draft-preview").textContent = "";
+    dialog.querySelector(".manual-copy")?.remove();
     try {
       $("draft-preview").textContent = composeRecap(recap, group.notes);
       destinations(actions, { recap }, modes, "", report);
-      report("Only this draft goes to the selected assistant. You send it.");
+      actions.append(
+        button("Copy draft", () => copyText($("draft-preview").textContent, dialog, "Draft copied.", report)),
+      );
+      report("Review the draft before copying or continuing. You decide when to send.");
     } catch (e) {
       report(e.message);
     }
@@ -170,6 +176,124 @@ function reviewRecap(group) {
   details.scrollTop = 0;
 }
 
+async function connect(origins, auto = false, summaries = false) {
+  if (!(await chrome.permissions.request({ origins: origins.map((o) => o + "/*") })))
+    throw Error("Site access was declined. You can still use manual notes.");
+  await request({ type: "setup", origins, auto, summaries });
+  await refresh();
+}
+
+async function copyText(text, container, message, report = status) {
+  try {
+    await navigator.clipboard.writeText(text);
+    report(message);
+  } catch {
+    let field = container.querySelector(".manual-copy");
+    if (!field) {
+      field = el("textarea", null, "manual-copy");
+      field.setAttribute("aria-label", "Text to copy");
+      field.readOnly = true;
+      container.append(field);
+    }
+    field.value = text;
+    field.select();
+    report("Use Copy on the selected text.");
+  }
+}
+
+function handoffActions(card, note) {
+  const from = source(note) || note.capturedBy;
+  const connected = Object.keys(modes).length;
+  const controls = el("div", null, "share");
+  destinations(controls, note, modes, from, status, connected === 1);
+  controls.append(
+    button(
+      "Copy draft",
+      () => copyText(note.text, card, "Draft copied. Paste it into any chat."),
+      connected ? "" : "primary",
+    ),
+  );
+  card.append(controls);
+  if (connected)
+    card.append(el("p", "Only this memory goes into the new draft. You decide when to send.", "caption"));
+  if (connected >= 2) return;
+
+  const options = el("div", null, "connect-more");
+  options.append(
+    el("strong", connected ? "Continue in another assistant" : "Want to open a draft directly?"),
+  );
+  options.append(
+    el(
+      "p",
+      "Allow access to drafts and new messages on one site. Review before saving. Connecting won’t share this memory.",
+    ),
+  );
+  const buttons = el("div", null, "share");
+  for (const [origin, name] of Object.entries(sites)) {
+    if (modes[origin]) continue;
+    buttons.append(
+      button("Connect " + name, async () => {
+        for (const b of buttons.children) b.disabled = true;
+        try {
+          await connect([origin]);
+          status(name + " connected. Choose a draft when you’re ready.");
+        } catch (error) {
+          status(error.message);
+        } finally {
+          for (const b of buttons.children) b.disabled = false;
+        }
+      }),
+    );
+  }
+  options.append(buttons);
+  card.append(options);
+}
+
+function starter() {
+  const origin = Object.keys(modes).find((o) => summaries[o]) || Object.keys(modes)[0];
+  $("home-title").textContent = "Save your first memory";
+  const names = Object.keys(modes)
+    .map((o) => sites[o])
+    .join(" · ");
+  $("lead").textContent = origin
+    ? "Connected to " + names
+    : "Save a detail and copy it into any chat. No site access needed.";
+  $("starter").hidden = false;
+  $("capture-help").querySelector(".manual-copy")?.remove();
+  $("manage").textContent = origin ? "Manage assistants" : "Connect assistants";
+  $("manage").href = origin ? "settings.html" : "home.html";
+  $("capture-help").hidden = !origin;
+  if (!origin) return;
+  const summary = summaries[origin];
+  $("capture-help").querySelector("summary").textContent = "Try saving from " + sites[origin] + " instead";
+  $("sample").textContent = summary
+    ? "I’m building Wander. We chose Next.js. We finished the map. Should we add offline mode?"
+    : "I prefer short answers.";
+  $("capture-hint").textContent =
+    "Send the example in " +
+    sites[origin] +
+    ". " +
+    (modes[origin] === "review"
+      ? "Open Jottermem in the chat and choose " + (summary ? "Save summary." : "Save memory.")
+      : "Matching details save automatically.") +
+    " Return here to try a new draft.";
+  $("open-chat").textContent = "Open " + sites[origin];
+  $("open-chat").onclick = () => chrome.tabs.create({ url: origin });
+}
+
+function savedMemory(note) {
+  const card = el("article", null, "card");
+  const row = el("div", null, "row");
+  row.append(
+    el("span", meta(note), "meta"),
+    button("Edit", () => edit(note), "quiet"),
+  );
+  const preview = el("div", note.text, "saved-text");
+  card.append(row, preview);
+  handoffActions(card, note);
+  $("feature").replaceChildren(card);
+}
+
 function feature(group, note = group.notes[0]) {
   const card = el("article", null, "card");
   const row = el("div", null, "row");
@@ -177,10 +301,14 @@ function feature(group, note = group.notes[0]) {
     el("span", group.notes.length > 1 ? group.notes.length + " conversations" : meta(note), "meta"),
     button("Edit", () => edit(note), "quiet"),
   );
-  if (group.notes.length > 1 && Object.keys(modes).length && recapOptions(group.notes).length) {
+  if (project(note) && recapOptions(group.notes).length) {
     const controls = el("div", null, "row");
     controls.append(
-      button("Build recap", () => reviewRecap(group), "quiet recap-link"),
+      button(
+        group.notes.length > 1 ? "Build recap" : "Choose details",
+        () => reviewRecap(group),
+        "quiet recap-link",
+      ),
       row.lastChild,
     );
     row.append(controls);
@@ -214,23 +342,35 @@ function feature(group, note = group.notes[0]) {
     body.append(item);
   }
   card.append(body);
-  const controls = el("div", null, "share");
-  destinations(controls, note, modes, source(note));
-  if (!controls.childElementCount && Object.keys(modes).length) destinations(controls, note, modes);
-  if (controls.childElementCount) {
-    card.append(
-      controls,
-      el("p", "Shares only this summary in a new draft. You decide when to send.", "caption"),
-    );
-  } else card.append(link("Connect a destination", "settings.html"));
+  handoffActions(card, note);
   $("feature").replaceChildren(card);
 }
 
 function renderHome() {
-  const first = !Object.keys(modes).length && !notes.length;
+  const first = !Object.keys(modes).length && !notes.length && location.hash !== "#manual";
   $("welcome").hidden = !first;
   $("resume").hidden = first;
   if (first) return;
+  $("assistant-list").replaceChildren();
+  for (const [origin, mode] of Object.entries(modes)) {
+    const block = el("div");
+    block.append(
+      el("strong", sites[origin]),
+      el(
+        "span",
+        paused
+          ? "Paused"
+          : (mode === "review" ? "Ask first" : "Auto-save") + (summaries[origin] ? " · Summaries" : ""),
+        "meta",
+      ),
+    );
+    $("assistant-list").append(block);
+  }
+  if (!Object.keys(modes).length)
+    $("assistant-list").append(el("p", "Manual notes only. No sites connected."));
+  $("hour").hidden = !!paused || !Object.keys(modes).length;
+  $("resume-time").hidden = !paused || !resumeAt;
+  if (resumeAt) $("resume-time").textContent = "Resumes at " + new Date(resumeAt).toLocaleTimeString();
   const all = groups(notes);
   const current = all.find((g) => g.key === selected) || all[0];
   const projects = $("projects"),
@@ -238,8 +378,10 @@ function renderHome() {
   projects.replaceChildren();
   recent.replaceChildren();
   $("feature").replaceChildren();
+  $("starter").hidden = true;
+  $("home-title").textContent = "Continue working";
   if (current) {
-    $("lead").textContent = "Choose a conversation to continue in another assistant.";
+    $("lead").textContent = "Review your saved conversation before starting a new draft.";
     feature(
       current,
       current.notes.find((n) => n.id === selectedNote),
@@ -260,68 +402,74 @@ function renderHome() {
         ),
       );
     }
+  } else if (notes.length) {
+    $("home-title").textContent = notes.length === 1 ? "Your memory is saved" : "Use your latest memory";
+    $("lead").textContent = "Review the text below, then take it into a new chat.";
+    savedMemory(notes[0]);
   } else {
-    const origin = Object.keys(modes).find((o) => summaries[o]) || Object.keys(modes)[0];
-    $("lead").textContent = origin
-      ? "Connected to " +
-        Object.keys(modes)
-          .map((o) => sites[o])
-          .join(" · ")
-      : "Start with a note or connect your chat sites.";
-    const start = el("div", null, "card");
-    if (origin) {
-      const summary = summaries[origin];
-      const example = summary
-        ? "I’m building Wander. We chose Next.js. We finished the map. Should we add offline mode?"
-        : "I prefer short answers.";
-      start.append(
-        el("h2", summary ? "Try your first handoff" : "Save your first preference"),
-        el("p", "Send a message like this in " + sites[origin] + "."),
-        el("blockquote", example),
-        el(
-          "p",
-          (modes[origin] === "review"
-            ? "Open the pinned extension to save the suggestion. "
-            : "Matching details save automatically. ") +
-            (summary
-              ? "Return to Home to continue in a new draft."
-              : "Find your note in Memories. Turn on Summaries in Settings for project handoffs."),
-        ),
-        button("Open " + sites[origin], () => chrome.tabs.create({ url: origin }), "primary"),
-      );
-    } else {
-      start.append(
-        el("h2", "Take your notes into a chat"),
-        el("p", "Choose which assistants can suggest memories and receive drafts."),
-      );
-    }
-    start.append(link("Manage assistants", "settings.html"));
-    $("feature").append(start);
+    starter();
+    return;
   }
   const row = el("div", null, "row");
-  row.append(el("h3", "Recent memories"), link("View all", "#memories"));
+  row.append(el("h3", "Your memories"), link("View all", "#memories"));
   recent.append(
     row,
     ...notes
-      .filter((n) => !source(n))
+      .filter((n) => !source(n) && (current || n !== notes[0]))
       .slice(0, 5)
       .map((n) => noteRow(n)),
   );
   if (recent.childElementCount === 1) recent.append(button("+ New memory", () => edit(), "quiet"));
 }
+async function renderHistory() {
+  const { shares = [] } = await chrome.storage.session.get("shares");
+  $("erase-history").disabled = !shares.length;
+  $("entries").replaceChildren();
+  if (!shares.length) $("entries").append(el("p", "No drafts recorded this session."));
+  for (const entry of shares) {
+    const details = el("details", null, "card");
+    details.append(
+      el("summary", entry.site + " · " + new Date(entry.at).toLocaleString()),
+      el("div", entry.text, "saved-text"),
+    );
+    $("entries").append(details);
+  }
+}
+$("erase-history").onclick = async () => {
+  try {
+    await request({ type: "clearShares" });
+    await renderHistory();
+    status("Cleared local history. Existing drafts are unchanged.");
+  } catch (e) {
+    status(e.message);
+  }
+};
+$("hour").onclick = async () => {
+  try {
+    await request({ type: "pause", paused: true, hour: true });
+    status("Capture paused for one hour.");
+  } catch (e) {
+    status(e.message);
+  }
+};
 function render() {
-  const memories = location.hash === "#memories";
-  document.title = "Jottermem · " + (memories ? "Memories" : "Home");
-  $("home").hidden = memories;
-  $("memories").hidden = !memories;
-  if (memories) renderMemories();
+  const page = location.hash === "#history" ? "history" : location.hash === "#memories" ? "memories" : "home";
+  document.title = "Jottermem · " + { home: "Home", memories: "Memories", history: "Draft history" }[page];
+  for (const item of ["home", "history", "memories"]) $(item).hidden = page !== item;
+  if (page === "history") renderHistory().catch((e) => status(e.message));
+  else if (page === "memories") renderMemories();
   else renderHome();
 }
 async function refresh() {
   const data = await request({ type: "list" });
   notes = data.notes;
   touched = data.touched;
-  ({ modes = {}, summaries = {} } = await chrome.storage.local.get(["modes", "summaries"]));
+  ({
+    modes = {},
+    summaries = {},
+    paused,
+    resumeAt,
+  } = await chrome.storage.local.get(["modes", "summaries", "paused", "resumeAt"]));
   render();
 }
 function onboard() {
@@ -334,24 +482,44 @@ function onboard() {
     $("choices").append(label);
   }
   const chosen = () => Array.from($("choices").querySelectorAll(":checked"), (n) => n.value);
-  $("choices").onchange = () => ($("enable").disabled = !chosen().length);
+  $("choices").onchange = () => {
+    const origins = chosen();
+    $("enable").disabled = !origins.length;
+    $("enable").textContent = origins.length === 1 ? "Connect " + sites[origins[0]] : "Connect assistants";
+  };
   $("onboard").onsubmit = async (e) => {
     e.preventDefault();
     const origins = chosen();
     $("enable").disabled = true;
     try {
-      if (!(await chrome.permissions.request({ origins: origins.map((o) => o + "/*") })))
-        throw Error("Site access was declined. Choose sites again or use manual notes.");
-      await request({ type: "setup", origins, auto: $("auto").checked, summaries: $("summarize").checked });
-      await refresh();
-      status("Connected. Pin Jottermem in your browser toolbar.");
+      await connect(origins, $("auto").checked, $("summarize").checked);
+      status("Connected. Look for the Jottermem button in your chat.");
     } catch (error) {
       status(error.message);
     } finally {
-      $("enable").disabled = false;
+      $("enable").disabled = !chosen().length;
     }
   };
 }
+$("starter-text").value = "I prefer short answers.";
+$("copy-example").onclick = () =>
+  copyText($("sample").textContent, $("capture-help"), "Example copied. Paste it into the chat.");
+$("starter").onsubmit = async (event) => {
+  event.preventDefault();
+  const text = $("starter-text").value.trim();
+  if (!text) return status("Write a detail to save first.");
+  $("save-first").disabled = true;
+  try {
+    await request({ type: "save", name: "Notes", text });
+    $("starter-text").value = "I prefer short answers.";
+    await refresh();
+    status("Memory saved.");
+  } catch (error) {
+    status(error.message);
+  } finally {
+    $("save-first").disabled = false;
+  }
+};
 navigation();
 onboard();
 $("search").oninput = renderMemories;
@@ -364,8 +532,11 @@ window.addEventListener("hashchange", () => {
 });
 let last = "";
 chrome.storage.onChanged.addListener((changes) => {
-  if (changes.snapshots || changes.modes || changes.summaries) {
+  if (changes.shares && !$("history").hidden) renderHistory().catch((e) => status(e.message));
+  if (changes.snapshots || changes.modes || changes.summaries || changes.paused || changes.resumeAt) {
     const next = JSON.stringify([
+      changes.paused?.newValue,
+      changes.resumeAt?.newValue,
       changes.snapshots?.newValue,
       changes.modes?.newValue,
       changes.summaries?.newValue,

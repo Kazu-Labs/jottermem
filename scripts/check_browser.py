@@ -1,22 +1,39 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic
+from zipfile import ZipFile
 
+from build_extension import build_extension
 from check_demo import check_demo
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
-ext = str(root / "extension")
 with sync_playwright() as pw, TemporaryDirectory() as tmp:
     # The welcome tab opens automatically on installation. Keep the demo's
     # clipboard and download checks in a separate, focused browser.
     browser = pw.chromium.launch(channel="chromium")
     try:
-        check_demo(browser.new_page())
+        page = browser.new_page()
+        check_demo(page)
+        output = Path(tmp)
+        package = build_extension(output)
+        ext = str(output / "extension")
+        url = "http://127.0.0.1:3210/distribution"
+        page.route(
+            url, lambda route: route.fulfill(path=output / "Jottermem-demo.html")
+        )
+        page.goto(url)
+        page.click(".get")
+        assert "manifest.json" in page.inner_text("#folder-name")
+        with page.expect_download() as download:
+            page.click("#install .setup")
+        assert download.value.path().read_bytes() == package.read_bytes()
+        with ZipFile(download.value.path()) as archive:
+            archive.extractall(ext)
     finally:
         browser.close()
     c = pw.chromium.launch_persistent_context(
-        tmp,
+        str(Path(tmp) / "profile"),
         channel="chromium",
         args=[
             "--no-sandbox",
@@ -43,8 +60,22 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
             )
     assert welcome, "First installation did not open Home"
     welcome.wait_for_selector("#welcome")
+    options = welcome.evaluate("chrome.sidePanel.getOptions({})")
+    assert options["enabled"] and options["path"] == "panel.html"
+    assert welcome.evaluate("typeof chrome.contextMenus.create === 'function'")
     assert welcome.is_disabled("#enable")
-    print("Extension onboarding passed", flush=True)
+    welcome.click('a[href="#manual"]')
+    welcome.click("#save-first")
+    welcome.wait_for_selector(".saved-text")
+    assert welcome.inner_text(".saved-text") == "I prefer short answers."
+    assert not welcome.evaluate(
+        "(async () => ((await chrome.permissions.getAll()).origins ?? []).length)()"
+    )
+    welcome.click("#feature .quiet")
+    welcome.click("#delete")
+    welcome.click("#delete")
+    welcome.wait_for_selector("#starter")
+    print("Downloaded extension installed, manual onboarding passed", flush=True)
     p = c.new_page()
     errors = []
     p.on("pageerror", lambda e: errors.append(str(e)))

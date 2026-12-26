@@ -46,6 +46,11 @@ def check(browser):
         )
         page.evaluate("""() => {
           window.events = [];
+          const shadow = Element.prototype.attachShadow;
+          Element.prototype.attachShadow = function(options) {
+            window.launcher = shadow.call(this,options);
+            return launcher;
+          };
           window.chrome ||= {};
           window.chrome.runtime = {
             onMessage:{addListener:cb=>window.disable=cb,removeListener:()=>{}},
@@ -64,6 +69,22 @@ def check(browser):
             content=(root / "content.js").read_text().replace("https://" + host, base)
         )
         draft = page.locator("textarea,[contenteditable]")
+        page.wait_for_function("window.launcher?.querySelector('button')")
+        page.evaluate("launcher.querySelector('button').click()")
+        assert not page.evaluate("events.some(e=>e.type==='open')")
+        page.evaluate("window.disable({type:'muted',value:true})")
+        draft.fill("Do not capture")
+        draft.press("Enter")
+        page.evaluate("turn('Do not capture')")
+        page.wait_for_timeout(520)
+        assert not page.evaluate("JSON.stringify(events).includes('Do not capture')")
+        page.evaluate("window.disable({type:'muted',value:false})")
+        point = page.evaluate("""() => {
+          const r=launcher.querySelector('button').getBoundingClientRect();
+          return [r.x+r.width/2,r.y+r.height/2]
+        }""")
+        page.mouse.click(*point)
+        page.wait_for_function("events.some(e=>e.type==='open')")
         draft.fill("I prefer tea.")
         page.wait_for_function("events.some(e=>e.type==='draft')")
         draft.press("Shift+Enter")

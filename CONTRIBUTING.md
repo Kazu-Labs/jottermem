@@ -25,6 +25,7 @@ Tests use temporary stores and simulated services. No Google credentials are nee
 
 ## Find the right code
 
+- [Browser extension](extension/) contains the chat integration, review panel and local memory controls. [Build the demo and extension](#make-a-local-preview-bundle) with Python.
 - [Local editor and Markdown storage](src/jottermem/portable/) include the setup wizard, browser assets and folder MCP server.
 - [Python library](src/jottermem/memory.py) and [SQLite storage](src/jottermem/storage/) implement recall and deduplication. Run `python examples/quickstart.py` for a tour.
 - [Drive relay](src/jottermem/relay/README.md) is experimental. Keep credentials and local configuration out of Git.
@@ -36,13 +37,17 @@ Use a branch and a pull request against `main`. Include the reason for the chang
 
 ## Make a local preview bundle
 
-Build the wheel with `python -m build`, then run `python scripts/build_preview.py dist/jottermem-0.5.0a1-py3-none-any.whl dist/Jottermem-0.5-Preview.zip` from this checkout. Use the matching wheel version. Extract the archive before opening **Start here.html**.
+For just the browser extension, run `python scripts/build_extension.py`. It writes `dist/Jottermem-extension.zip` with the manifest at the archive root and `dist/Jottermem-demo.html` with that same ZIP embedded. Use the built HTML for standalone distribution. In Chrome or Edge, extract the ZIP and load the extracted directory. Keep the unpacked path stable when upgrading.
+
+After a store listing is approved and public, pass its 32-letter item ID with `--chrome-id` or `--edge-id` to the demo builder. The release workflow reads the corresponding repository variables `JOTTERMEM_CHROME_ID` and `JOTTERMEM_EDGE_ID`. Each unconfigured browser keeps the unpacked installation guide. Verify both choices with `python scripts/check_demo.py` and check the public listings before distribution.
+
+For the editor and extension together, build the wheel with `python -m build`, then run `python scripts/build_preview.py dist/jottermem-0.5.0a1-py3-none-any.whl dist/Jottermem-preview.zip` from this checkout. The wheel version follows the Python package. The browser extension has its own version in `extension/manifest.json`. Extract the archive before opening **Start here.html**.
 
 ## Maintainer release checklist
 
 Update both `pyproject.toml` and `src/jottermem/__init__.py`. Check installation instructions, screenshots and links in the README, which also becomes the next release’s PyPI description. Build and test a wheel outside the checkout. After CI passes and the PR is merged, publishing a matching GitHub Release triggers [PyPI Trusted Publishing](.github/workflows/publish.yml). Verify the published version in a fresh environment.
 
-The desktop workflow unpacks each archive, starts its native controller and checks the loopback editor before attaching downloads and checksums. It also attaches the standalone `docs/index.html` as `Jottermem-demo.html` and a ZIP of the contents of `extension/` as `Jottermem-extension.zip`. Keep the extension manifest version and README asset URLs in sync with the release tag.
+The desktop workflow unpacks each archive, starts its native controller and checks the loopback editor before attaching downloads and checksums. It also attaches the standalone demo and extension from `scripts/build_extension.py`. Keep the extension manifest version and README asset URLs in sync with the release tag.
 
 To run the browser checks on Linux, install Playwright and Chromium in your development environment.
 
@@ -50,17 +55,20 @@ To run the browser checks on Linux, install Playwright and Chromium in your deve
 python -m pip install playwright
 python -m playwright install chromium
 python scripts/check_editor.py
+python scripts/check_demo.py
 ```
+
+Open `docs/index.html` directly to try the standalone ChatGPT → Claude demo. Keep the demo self-contained. Check the draft and sample reply with the budget excluded and included, then try a personal profile. The source HTML links to the GitHub checkout. The built demo downloads the matching extension directly.
 
 The browser tests use temporary data and local chat fixtures. The separate semantic check downloads the default model and verifies retrieval with fictional notes.
 
 For the browser extension, use Node 22+ and the Playwright environment above.
 
 ```sh
-node --test scripts/memory.test.mjs
+node --test scripts/*.test.mjs
 python scripts/check_capture.py
 python scripts/check_extension.py
 python scripts/check_browser.py
 ```
 
-The first three checks use synthetic chats, simulated Chrome extension APIs, two isolated Chromium file stores and a real loopback editor running in a temporary folder. The final check loads the unpacked extension in Chromium. Keep grants and test memories in disposable profiles.
+The first three checks use synthetic chats, simulated Chrome extension APIs, two isolated Chromium file stores and a real loopback editor running in a temporary folder. The final check downloads the extension from the built demo, compares it to the ZIP, then installs it in a clean Playwright Chromium profile. It requires a browser policy that allows unpacked extensions. Keep grants and test memories in disposable profiles.

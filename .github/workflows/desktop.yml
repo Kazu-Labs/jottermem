@@ -8,6 +8,7 @@ on:
       - 'desktop/**'
       - 'docs/index.html'
       - 'extension/**'
+      - 'scripts/build_extension.py'
       - 'src/jottermem/portable/**'
       - '.github/workflows/desktop.yml'
       - 'pyproject.toml'
@@ -43,12 +44,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Package the standalone demo and extension
+        env:
+          CHROME_ID: ${{ vars.JOTTERMEM_CHROME_ID }}
+          EDGE_ID: ${{ vars.JOTTERMEM_EDGE_ID }}
         run: |
-          mkdir -p dist
-          cp docs/index.html dist/Jottermem-demo.html
-          cd extension
-          zip ../dist/Jottermem-extension.zip manifest.json *.html *.css *.js *.mjs mark.svg
-          unzip -t ../dist/Jottermem-extension.zip
+          python3 scripts/build_extension.py --chrome-id "$CHROME_ID" --edge-id "$EDGE_ID"
+          unzip -t dist/Jottermem-extension.zip
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-extras

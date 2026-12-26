@@ -1,0 +1,24 @@
+body{width:auto;margin:0;min-width:0;overflow-wrap:anywhere;font-size:14px}
+main,header {padding:16px}
+header{border-bottom:1px solid var(--line);margin:0}
+.brand{display:flex;gap:7px;align-items:center;color:inherit;font:23px Georgia,serif;letter-spacing:-.9px}
+a{color:var(--accent);text-decoration:none;font-size:13px}
+a:hover{text-decoration:underline}
+h1{font-size:26px;margin:8px 0 10px}
+#site-name{margin:0 0 13px}
+#preview,.saved,.quote {white-space:pre-wrap;border:1px solid var(--line);background:var(--field);border-radius:13px;padding:14px;line-height:1.6;margin-block:12px;max-height:38vh;overflow:auto}
+#choices{margin:14px 0;border-block:1px solid var(--line)}
+#choices label{display:flex;gap:10px;align-items:baseline;cursor:pointer;font-weight:400;font-size:14px}
+#choices input{width:16px;height:16px;margin:0;align-self:start;flex:none;accent-color:#b44e30}
+button{white-space:normal;font-size:14px;min-height:38px}
+.actions{flex-wrap:wrap;margin-top:10px}
+.actions .primary{flex-basis:100%}
+select{margin-bottom:10px}
+textarea{max-height:40vh}
+#privacy{border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
+summary{cursor:pointer;font-weight:550}
+#controls{display:grid;gap:7px;margin:12px 0}
+#controls .quote{max-height:95px;font-size:13px;margin:2px 0}
+[role=status]:not(:empty){color:var(--accent);margin-top:15px}
+[role=status]:empty{display:none}
+#reload{color:var(--accent)}

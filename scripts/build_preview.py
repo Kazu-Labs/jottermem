@@ -4,6 +4,8 @@ import argparse
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
+from build_extension import extension_files
+
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("wheel_file", type=Path)
@@ -62,6 +64,5 @@ if errorlevel 1 pause
         for f in wheel.namelist():
             if f.startswith("jottermem/"):
                 add("editor/" + f, wheel.read(f))
-    for path in sorted((root / "extension").iterdir()):
-        if path.suffix in (".js", ".mjs", ".css", ".json", ".svg", ".html"):
-            add(path.relative_to(root).as_posix(), path.read_bytes())
+    for path in extension_files():
+        add(path.relative_to(root).as_posix(), path.read_bytes())

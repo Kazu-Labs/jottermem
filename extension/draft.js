@@ -7,7 +7,8 @@ export function loadPreview() {
   if (text?.trim()) return { text, name: document.querySelector("main h1")?.textContent || "" };
 }
 
-export function insertDraft(origin, text, freshURL) {
+export function insertDraft(origin, text, freshURL, expectedURL) {
+  if (expectedURL && location.href !== expectedURL) return false;
   if (location.origin !== origin || (freshURL && location.href !== freshURL)) return false;
   const selector = {
     "https://chatgpt.com": "#prompt-textarea",
