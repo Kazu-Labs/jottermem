@@ -18,7 +18,7 @@ const patterns = [
   ["Personal", /^My (?:name|preferred language|timezone|time zone|favorite [a-z]+) is /i],
 ];
 
-const privateText =
+export const privateText =
   /@|https?:|www\.|\d[\d ().+-]{5,}\d|[\w-]{24,}|\b(?:password|passcode|credential|secret|token|key|pin|otp|ssn|address|email|phone|card|bank|account|salary|income|passport|diagnos\w*|medical|medication|health|therapy|religion|private|confidential|sensitive|forget|don['’]t (?:save|remember|store)|do not (?:save|remember|store))\b/i;
 
 export const canonical = (text) =>

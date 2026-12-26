@@ -3,8 +3,9 @@
 import re
 import shutil
 from pathlib import Path
-from playwright.sync_api import sync_playwright
 from urllib.parse import urlparse
+
+from playwright.sync_api import sync_playwright
 
 scripts = Path(__file__).resolve().parent
 assets = scripts.parent / "extension"
@@ -153,4 +154,7 @@ with sync_playwright() as pw:
     from check_link import check_link
 
     check_link(b, route)
+    from check_summary import check_summary
+
+    check_summary(b, route, base)
     b.close()

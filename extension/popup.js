@@ -12,14 +12,23 @@ async function start() {
   const menu = $("snapshots");
   let notes, pending, editing;
   function show(id, candidate) {
-    editing = notes.find((n) => n.id === id);
+    editing = candidate ? undefined : notes.find((n) => n.id === id);
     const note = candidate || editing;
     menu.value = editing?.id || "";
     name.value = note?.name || "";
     field.value = note?.text || "";
+    field.classList.toggle("summary", field.value.startsWith("Conversation summary · "));
+    field.rows = field.classList.contains("summary") ? 10 : 4;
+    $("review").querySelector("strong").textContent = candidate?.binding
+      ? "Review summary"
+      : "Remember this?";
+    $("review").querySelector("p").textContent = candidate?.binding
+      ? "Edit to keep a fixed copy, or save as shown for ongoing updates."
+      : "Edit below before saving, or ignore this suggestion.";
     $("remove").disabled = !editing;
     $("remove").textContent = "Remove";
     $("save").textContent = editing ? "Update" : candidate ? "Save memory" : "Save";
+    if (candidate?.binding) $("save").textContent = candidate.target ? "Update summary" : "Save summary";
     $("library").hidden = !!candidate;
     $("review").hidden = !candidate;
     $("ignore").hidden = !candidate;
@@ -27,7 +36,7 @@ async function start() {
     $("remove").hidden = $("copy").hidden = !!candidate;
     $("insert").hidden = !onChat || !!candidate;
     if (candidate) status("Unsaved suggestions expire in 15 minutes.");
-    else if (onChat) status("Insert shares the text with this site. You send the message.");
+    else if (onChat) status("Insert adds this to your draft. You decide when to send.");
   }
   async function refresh() {
     const data = await call("list");
@@ -35,13 +44,18 @@ async function start() {
     pending = data.pending;
     $("export").hidden = !notes.length;
     menu.replaceChildren(new Option("New memory", ""));
-    for (const n of notes) menu.add(new Option(n.name + " · " + n.text.slice(0, 52), n.id));
+    const preview = (n) => n.text.replace(/^Conversation summary · (.+)\n[^—]+ — /, "$1 · ");
+    for (const n of notes) {
+      const title = preview(n);
+      menu.add(new Option((title === n.text ? n.name + " · " : "") + title.slice(0, 52), n.id));
+    }
     const matches = data.ids.map((id) => notes.find((n) => n.id === id)).filter(Boolean);
     $("related").hidden = !matches.length || !!pending.length;
+    $("matches").hidden = matches.length < 2;
     $("matches").replaceChildren(
       ...matches.map((n) => {
         const button = document.createElement("button");
-        button.textContent = n.text;
+        button.textContent = preview(n);
         button.title = n.name;
         button.onclick = () => show(n.id);
         return button;

@@ -39,15 +39,27 @@ body:has(#insert:not([hidden])) #save { background:var(--field); color:var(--ink
 #matches { max-height:65px; overflow-y:auto; display:grid; grid-template-columns:minmax(0,1fr); margin-top:4px }
 #matches button { background:none; border:0; padding:4px 0; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:400 }
 #matches button:hover { color:var(--accent) }
-#related:not([hidden]) ~ label textarea { min-height:60px; height:65px }
+#related:not([hidden]) ~ label textarea:not(.summary) { min-height:60px; height:65px }
 body.settings { margin:36px auto 65px; width:min(580px,100% - 40px); font-size:15px }
 .settings h1 { font-size:24px }
 .settings p { font-size:14px; line-height:1.55 }
 .panel { background:var(--field); border:1px solid var(--line); padding:18px 22px; border-radius:18px; margin-top:18px }
 .panel p:first-child { margin-top:0 }
 .panel p:last-child { margin-bottom:0 }
-#sites label { font-size:15px; padding-bottom:11px; border-bottom:1px solid var(--line) }
-#sites label:first-child { margin-top:0 }
+#sites .site-row { display:flex; align-items:center; flex-wrap:wrap; gap:12px 24px; padding-bottom:12px; border-bottom:1px solid var(--line); margin-bottom:12px }
+#sites label { margin:0 }
+#sites label:first-child { flex:1; font-size:15px }
+#sites label:last-child { color:var(--muted); cursor:pointer; font-weight:450 }
+#sites label:has(:disabled) { opacity:.55; cursor:default }
+#sites input { width:16px; height:16px; margin:0; accent-color:#b44e30 }
+#related:not([hidden]):has(#matches[hidden]) { padding:0; margin-bottom:-6px; background:none }
+#related:not([hidden]):has(#matches[hidden]) + #library { font-size:0 }
+#related:not([hidden]) ~ label:has(#name) { display:flex; align-items:center; gap:12px }
+#related:not([hidden]) ~ label #name { margin:0 }
+textarea.summary { max-height:175px }
+#related:not([hidden]) ~ label textarea.summary { max-height:215px }
+#related:not([hidden]):has(#matches:not([hidden])) ~ label textarea.summary { max-height:114px }
+#editor-state:not([hidden]) ~ label textarea.summary { max-height:125px }
 #sites select { width:145px; margin:0; background:var(--bg) }
 .settings .actions { flex-wrap:wrap; margin-top:14px }
 .settings button { padding:10px 15px; font-size:14px }

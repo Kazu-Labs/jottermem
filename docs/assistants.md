@@ -36,9 +36,22 @@ The extension’s topic field maps to a Markdown topic. Saved bullets, edits and
 
 On enabled sites, Jottermem compares draft words and common topics with saved notes locally. It displays up to three matches in the extension. It never automatically inserts a note or sends a message. Disable a site by switching it to **Off**.
 
-Capture checks a send gesture and a matching new user turn. It skips existing history and assistant replies. Short English statements such as “I use TypeScript” are recognized by local rules. Some statements will be missed or misclassified. Filters for likely secrets are imperfect. Keep capture off in sensitive chats. Private browsing is disabled. If a site changes its layout or a send goes undetected, save a note manually in the popup.
+Capture checks a send gesture and a matching new user turn. It skips existing history. Reading new assistant replies requires a separate opt-in for each site. Short English statements such as “I use TypeScript” are recognized by local rules. Some statements will be missed or misclassified. Filters for likely secrets are imperfect. Keep capture off in sensitive chats. Private browsing is disabled. If a site changes its layout or a send goes undetected, save a note manually in the popup.
 
 Pending suggestions stay in browser session storage for up to about 15 minutes and are cleared on tab close or reload. Drafts are processed in memory. Saved notes are plain text in the local browser profile. The extension runs its matching rules locally. Only saved notes go to your connected editor or encrypted folder.
+
+### Conversation summaries
+
+1. In extension **Settings**, choose **Ask first** for ChatGPT and Claude. Check **Summaries** beside ChatGPT. To summarize new Claude conversations too, check its box separately. Gemini works the same way.
+2. In ChatGPT, send “I’m building a travel app called Wander. We chose Next.js.” Then try “We finished the map. Should we support offline maps?” Wait for the reply. Click **Review summary** or open the pinned extension. Choose **Save summary**.
+3. Type “Continue Wander” in Claude. Open Jottermem, review the suggested note, then choose **Insert**. This shares the text with the site as soon as it enters the draft. You can edit it before sending.
+
+**One evolving note.** New turns can update the same note under **Chat summaries**. **Ask first** lets you save or ignore each proposed update. **Auto-save** applies updates immediately, including to linked libraries and devices. Editing a summary yourself stops automatic updates to that copy. Switching a site’s capture settings clears its unapproved suggestions. Turning summaries off leaves saved notes in your library.
+
+**What it captures.** Local English rules pick short sentences from new messages. They keep a project description, up to three decisions, two progress updates, two questions, one next step and one clearly attributed assistant suggestion. A new reply can contribute a suggestion after a matching user turn. Only your own messages supply decisions. No remote model is called. Jottermem stores excerpts, which may include sensitive text. Review them before sharing.
+
+**Limits.** Messages over 1,200 characters and replies over 4,000 characters are skipped. Long sentences, code, likely secrets and some streaming replies may be missed. A question can remain after it is answered. Review the summary for accuracy. The browser uses a local fingerprint to recognize a conversation. Saved notes can sync, while conversation tracking stays on the originating browser. Reopening a chat that lacked a stable link at capture time can start a new note.
+
 
 ### Sync computers
 

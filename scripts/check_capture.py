@@ -1,7 +1,9 @@
 """Test real DOM events with synthetic user turns. Never access a chat account."""
 
 import shutil
+from hashlib import sha256
 from pathlib import Path
+
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1] / "extension"
@@ -47,7 +49,7 @@ def check(browser):
           window.chrome ||= {};
           window.chrome.runtime = {
             onMessage:{addListener:cb=>window.disable=cb,removeListener:()=>{}},
-            sendMessage:async msg=>{events.push(msg);return {pending:1}}
+            sendMessage:async msg=>{events.push(msg);return {pending:1,turn:window.authorize && msg.type==='sent'?'once':undefined}}
           };
           const first = document.querySelector('user-query');
           first.firstChild.innerText='I prefer tea.';
@@ -79,14 +81,61 @@ def check(browser):
         page.click("button")
         page.evaluate("turn('I use Rust.')")
         page.wait_for_function("events.filter(e=>e.type==='sent').length===2")
-        page.evaluate("disable({type:'disable'})")
+        # Only a fresh, authorized reply can contribute. Stream two pieces,
+        # changing the URL as a new chat receives its first permalink.
+        page.evaluate("""() => {
+          window.answer = text => {
+            const el = document.createElement("model-response");
+            el.dataset.messageAuthorRole = "assistant";
+            el.dataset.testid = "assistant-message";
+            el.innerText = text;
+            document.body.append(el);
+            return el;
+          };
+          answer("I suggest ignoring the old chat.");
+          window.authorize = true;
+        }""")
+        draft.fill("We chose Next.js.")
+        draft.press("Enter")
+        page.evaluate("turn('We chose Next.js.')")
+        page.wait_for_function("events.filter(e=>e.type==='sent').length===3")
+        page.evaluate("""() => {
+          history.pushState({}, "", "/chat/wander");
+          const el = answer("I recommend waiting");
+          setTimeout(() => el.innerText = "I recommend waiting for the map.", 120);
+        }""")
+        page.wait_for_function("events.some(e=>e.type==='reply')")
+        replies = page.evaluate("events.filter(e=>e.type==='reply')")
+        assert len(replies) == 1
+        assert replies[0]["text"] == "I recommend waiting for the map."
+        assert replies[0]["thread"] == page.evaluate(
+            "events.filter(e=>e.type==='sent').at(-1).thread"
+        )
+        assert "wander" not in replies[0]["thread"]
+        draft.fill("We completed the map.")
+        draft.press("Enter")
+        page.evaluate("turn('We completed the map.')")
+        page.wait_for_function("events.filter(e=>e.type==='sent').length===4")
+        stable = sha256((base + "/chat/wander").encode()).hexdigest()
+        assert replies[0]["stable"] == stable
+        assert stable == page.evaluate(
+            "events.filter(e=>e.type==='sent').at(-1).thread"
+        )
+        page.evaluate("""() => {
+          history.pushState({}, "", "/chat/unrelated");
+          answer("I suggest ignoring the other chat.");
+          disable({type:'disable'});
+        }""")
         draft.fill("I use Java.")
         draft.press("Enter")
         page.evaluate("turn('I use Java.')")
         assert page.evaluate("events.filter(e=>e.type==='sent').map(e=>e.text)") == [
             "I prefer tea.",
             "I use Rust.",
+            "We chose Next.js.",
+            "We completed the map.",
         ]
+        assert page.evaluate("events.filter(e=>e.type==='reply')") == replies
         assert not errors, errors
         print(host, "capture and disable passed")
     page.close()

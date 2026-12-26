@@ -3,9 +3,17 @@ import { connection, pairingCode } from "./sync.mjs";
 import { request, $, status, syncLabel } from "./ui.mjs";
 
 async function siteControls() {
-  const { modes = {} } = await chrome.storage.local.get("modes");
+  const { modes = {}, summaries = {} } = await chrome.storage.local.get(["modes", "summaries"]);
   for (const [origin, name] of Object.entries(sites)) {
+    const row = document.createElement("div");
+    row.className = "site-row";
     const label = document.createElement("label");
+    const toggle = document.createElement("label");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.setAttribute("aria-label", name + " summaries");
+    box.setAttribute("aria-describedby", "summary-info");
+    toggle.append(box, "Summaries");
     const select = document.createElement("select");
     const origins = [origin + "/*"];
     label.textContent = name;
@@ -14,26 +22,37 @@ async function siteControls() {
     select.add(new Option("Auto-save", "auto"));
     let previous = modes[origin] || "off";
     select.value = previous;
+    let enabled = !!summaries[origin];
+    box.checked = enabled;
+    box.disabled = previous === "off";
     const error = document.createElement("small");
     error.setAttribute("role", "alert");
-    select.onchange = async () => {
-      select.disabled = true;
+    select.onchange = box.onchange = async () => {
+      select.disabled = box.disabled = true;
       error.textContent = "";
       try {
-        if (select.value !== "off" && !(await chrome.permissions.request({ origins }))) {
+        if (
+          previous === "off" &&
+          select.value !== "off" &&
+          !(await chrome.permissions.request({ origins }))
+        ) {
           throw Error("Allow site access to enable memory suggestions.");
         }
-        await request({ type: "configure", origin, mode: select.value });
+        await request({ type: "configure", origin, mode: select.value, summaries: box.checked });
+        enabled = select.value !== "off" && box.checked;
         previous = select.value;
       } catch (e) {
         select.value = previous;
         error.textContent = e.message;
       } finally {
         select.disabled = false;
+        box.disabled = previous === "off";
+        box.checked = enabled;
       }
     };
     label.append(select);
-    $("sites").append(label, error);
+    row.append(label, toggle);
+    $("sites").append(row, error);
   }
 }
 

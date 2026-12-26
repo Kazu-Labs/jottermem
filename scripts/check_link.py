@@ -92,6 +92,15 @@ def check_link(browser, route):
             p.wait_for_function(
                 "document.querySelector('#snapshots').innerText.includes('learning Spanish')"
             )
+            p.evaluate("""async () => {
+              await chrome.runtime.sendMessage({type:"configure",origin:"https://chatgpt.com",mode:"auto",summaries:true});
+              const thread = "a".repeat(64);
+              await chat({type:"sent",thread,text:"I'm building Wander. We chose Next.js."});
+              await chat({type:"sent",thread,text:"We finished the map."});
+              await chrome.runtime.sendMessage({type:"list"});
+            }""")
+            summary = store.read("Chat summaries")
+            assert summary.count("Wander") == 1 and "finished the map" in summary
         # Queue a change while the editor is stopped. Another open library must not receive it.
         p.evaluate("chat({type:'sent',text:'I work at Example.'})")
         p.wait_for_selector(
