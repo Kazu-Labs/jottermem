@@ -1,3 +1,4 @@
+import { recapPrefix } from "./recap.mjs";
 import { centralSentence, conflicts, mentionedProject, project, source } from "./insights.mjs";
 import { handoff } from "./handoff.mjs";
 import { sites, canonical, extract, relevant } from "./memory.mjs";
@@ -174,6 +175,13 @@ async function chat(request, sender) {
     state.ids = [];
     delete state.reply;
     if (state.context?.thread !== request.thread) delete state.context;
+    if (summaries[origin] && typeof request.text === "string" && request.text.includes(recapPrefix)) {
+      const header = request.text.split(recapPrefix)[1].split("\n")[0].trim();
+      const match = data.snapshots.find((n) => !n.deleted && header && project(n) === header);
+      if (match && request.thread) state.context = { id: match.id, thread: request.thread };
+      await update(tabId, state);
+      return;
+    }
     if (summaries[origin] && request.thread && safeTurn(request.text)) {
       const name = mentionedProject(request.text, data.snapshots);
       const match = name && data.snapshots.find((n) => !n.deleted && project(n) === name);

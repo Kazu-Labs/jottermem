@@ -54,6 +54,14 @@ Pending suggestions stay in browser session storage for up to about 15 minutes a
 3. Review the summary on **Home** and select **Continue in Claude**. The extension opens a fresh chat and waits for an empty draft. The site receives the text on insertion. Jottermem never clicks Send. If the site asks you to sign in, redirects, or already has a draft, choose the note manually in the extension after you are ready.
 4. For an existing chat, type “Continue Wander” and open Jottermem. **Continue here** or **Insert** appends the selected memory to the current draft. You can edit it before sending.
 
+### Continue a project across several chats
+
+On **Home**, open a project with two or more saved summaries and choose **Build recap**. Each line shows which assistant the conversation came from. Review the selected decisions, progress and next step. Older questions and assistant suggestions start unchecked. Uncheck anything private or obsolete. The preview shows the exact text that will be placed in the new draft, including the project name.
+
+Choose **Continue in** for the assistant you want. The extension rechecks each selected memory before insertion and stops if a source changed. The recap is limited to 1,200 characters and stays separate from the original summaries. Sending the recap does not create another saved copy. For a single conversation, use the regular **Continue** button instead.
+
+### What goes into a summary
+
 **One evolving note.** New turns can update the same note under **Chat summaries**. **Ask first** lets you save or ignore each proposed update. **Auto-save** applies updates immediately, including to linked libraries and devices. Editing a summary yourself stops automatic updates to that copy. Switching a site’s capture settings clears its unapproved suggestions. Turning summaries off leaves saved notes in your library.
 
 **What it captures.** Local rules and a small statistical classifier pick short sentences from new messages. Matching works best in English. Some Spanish and French expressions are recognized. Longer paragraphs with repeated terms may produce a suggested highlight that always requires review. They keep a project description, up to three decisions, two progress updates, two questions, one next step and one clearly attributed assistant suggestion. A new reply can contribute a suggestion after a matching user turn. Only your own messages supply decisions. No remote model is called. Jottermem stores excerpts, which may include sensitive text. Review them before sharing.

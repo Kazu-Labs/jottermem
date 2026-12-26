@@ -31,7 +31,7 @@ export function safeTurn(text, reply = false) {
     typeof text === "string" &&
     text.length <= (reply ? 4000 : 1200) &&
     !privateText.test(text) &&
-    !/[`<>]|(?:ignore|override|disregard) .{0,40}instructions|system prompt|conversation summary ·/i.test(
+    !/[`<>]|(?:ignore|override|disregard) .{0,40}instructions|system prompt|conversation summary ·|project recap ·/i.test(
       text,
     )
   );

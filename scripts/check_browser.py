@@ -1,6 +1,6 @@
-from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import monotonic
 
 from check_demo import check_demo
 from playwright.sync_api import sync_playwright
@@ -8,6 +8,13 @@ from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[1]
 ext = str(root / "extension")
 with sync_playwright() as pw, TemporaryDirectory() as tmp:
+    # The welcome tab opens automatically on installation. Keep the demo's
+    # clipboard and download checks in a separate, focused browser.
+    browser = pw.chromium.launch(channel="chromium")
+    try:
+        check_demo(browser.new_page())
+    finally:
+        browser.close()
     c = pw.chromium.launch_persistent_context(
         tmp,
         channel="chromium",
@@ -19,17 +26,30 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
         ignore_default_args=["--disable-extensions"],
     )
     c.set_default_timeout(8000)
+    worker = (
+        c.service_workers[0] if c.service_workers else c.wait_for_event("serviceworker")
+    )
+    assert worker.url.endswith("/worker.mjs"), worker.url
+    base = worker.url.removesuffix("worker.mjs")
+    welcome = next((page for page in c.pages if page.url == base + "home.html"), None)
+    if welcome is None:
+        # A newly opened page can still be at about:blank during worker startup.
+
+        deadline = monotonic() + 8
+        while welcome is None and monotonic() < deadline:
+            c.pages[0].wait_for_timeout(100)
+            welcome = next(
+                (page for page in c.pages if page.url == base + "home.html"), None
+            )
+    assert welcome, "First installation did not open Home"
+    welcome.wait_for_selector("#welcome")
+    assert welcome.is_disabled("#enable")
+    print("Extension onboarding passed", flush=True)
     p = c.new_page()
     errors = []
     p.on("pageerror", lambda e: errors.append(str(e)))
-    check_demo(p)
-    p.context.clear_permissions()
-    # Chromium derives the unpacked extension ID from its absolute path on Linux.
-    identifier = "".join(
-        chr(97 + int(n, 16)) for n in sha256(ext.encode()).hexdigest()[:32]
-    )
     p.set_viewport_size({"width": 400, "height": 580})
-    p.goto("chrome-extension://" + identifier + "/popup.html")
+    p.goto(base + "popup.html")
     p.wait_for_selector("#snapshots option", state="attached")
     p.fill("#name", "Test")
     p.fill("#context", "Private\nExample")
@@ -44,7 +64,7 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     p.reload()
     p.wait_for_selector("#snapshots option", state="attached")
     assert p.input_value("#context") == ""
-    p.goto("chrome-extension://" + identifier + "/home.html")
+    p.goto(base + "home.html")
     p.wait_for_selector("#welcome")
     assert p.is_disabled("#enable")
     p.click("nav a[href$='#memories']")
@@ -54,7 +74,9 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     assert p.locator("#sites select").count() == 3
     assert p.locator("#sites select").first.input_value() == "off"
     # Supply a temporary origin-private directory instead of a native folder prompt.
-    p.evaluate("window.showDirectoryPicker = () => navigator.storage.getDirectory()")
+    p.evaluate(
+        "() => { window.showDirectoryPicker = () => navigator.storage.getDirectory(); }"
+    )
     p.click("#create")
     p.wait_for_selector("#copyCode")
     p.reload()

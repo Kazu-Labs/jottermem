@@ -76,3 +76,13 @@ dialog::backdrop { background:#17151165 }
 }
 .note .detail { color:var(--ink); font-size:14px; overflow:hidden; text-overflow:ellipsis; grid-row:2 }
 .note>span:first-child>span:not(.detail) { text-overflow:ellipsis; overflow:hidden }
+#feature .row .row { margin:0; gap:20px }
+#feature .recap-link { color:var(--accent) }
+#recap { width:min(94%,650px); max-height:93vh }
+#close-recap { font-size:23px; padding:0 9px; border:0 }
+#details { margin:16px 0 22px; max-height:30vh; overflow:auto; border-block:1px solid var(--line) }
+#details label { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:baseline; padding:10px 3px; margin:0; font:14px/1.5 system-ui; cursor:pointer; overflow-wrap:anywhere }
+#details label:hover { background:var(--subtle) }
+#details input { width:16px; height:16px; margin:0; accent-color:#b44e30; align-self:start; margin-top:2px }
+#draft-preview:not(:empty) { white-space:pre-wrap; overflow-wrap:anywhere; margin-top:9px; padding:14px 16px; background:var(--subtle); border-radius:12px; font-size:14px }
+#recap-status { margin-bottom:0 }

@@ -66,6 +66,8 @@ The files are plain text. Anyone with file access can read them. The editor make
 2. Try “I’m building Wander. We chose Next.js. We finished the map. Should we add offline mode?” in ChatGPT. Open the pinned extension and choose **Save summary**.
 3. On **Home**, review the summary and click **Continue in Claude**. Jottermem puts that note in a fresh draft. You send it when you’re ready.
 
+**Switching back?** Once a project has two saved conversations, choose **Build recap** on Home. Pick decisions and progress from both assistants. Check the draft preview before choosing where to continue.
+
 **Home** groups named projects across chats. **Memories** searches saved excerpts, topics and sources, and lets you correct old details. **Pause capture** stops automatic capture and draft matching across enabled sites. **Settings** controls permissions, optional [Markdown editor access and encrypted device sync](docs/assistants.md#one-library).
 
 Matching runs locally. It can miss details and private information. Review what you share. [How summaries work](docs/assistants.md#conversation-summaries)

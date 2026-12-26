@@ -1,3 +1,4 @@
+import { composeRecap } from "./recap.mjs";
 import { sites } from "./memory.mjs";
 import { insertDraft } from "./draft.js";
 
@@ -17,6 +18,7 @@ export async function handoff(request) {
     const { modes = {}, snapshots = [] } = await chrome.storage.local.get(["modes", "snapshots"]);
     if (!modes[destination] || !(await chrome.permissions.contains({ origins: [destination + "/*"] })))
       throw Error("Connect " + sites[destination] + " in Settings first.");
+    if (request.recap) return { text: composeRecap(request.recap, snapshots) };
     const note = snapshots.find(
       (n) => n.id === id && !n.deleted && n.version === version && n.writer === writer,
     );
