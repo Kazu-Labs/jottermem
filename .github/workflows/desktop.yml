@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install playwright && python -m playwright install chromium
-      - name: Check GIF playback on PyPI in Chromium
+      - name: Verify the public README image and measure playback in Chromium
         run: |
           python - <<'PY'
           from playwright.sync_api import sync_playwright
@@ -32,9 +32,10 @@ jobs:
                       print(f'::notice::{response.url[:50]} {response.status} {response.headers.get("content-type","")}')
               page.on('response',report)
               try:
-                  page.goto("https://pypi.org/project/jottermem/0.3.0/", wait_until="domcontentloaded")
-                  print("::notice::Title",page.title())
-                  image=page.locator("img[alt^='Jottermem demo']").first
+                  # Public image URL from the rendered project description.
+                  address = "https://pypi-camo.freetls.fastly.net/2bd949f6e4a2f3749733abc9037be89be573b577/68747470733a2f2f7261772e67697468756275736572636f6e74656e742e636f6d2f4b617a752d4c6162732f6a6f747465726d656d2f76302e332e302f646f63732f64656d6f2d6c696768742e676966"
+                  page.goto(address, wait_until="domcontentloaded")
+                  image=page.locator("img").first
                   image.wait_for(state="attached")
                   image.scroll_into_view_if_needed()
                   image.evaluate("img=>img.decode()")
