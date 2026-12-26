@@ -25,6 +25,7 @@ Tests use temporary stores and simulated services. No Google credentials are nee
 
 ## Find the right code
 
+- [Browser extension](extension/) contains the chat integration, review panel and local memory controls. [Build the demo and extension](#make-a-local-preview-bundle) with Python.
 - [Local editor and Markdown storage](src/jottermem/portable/) include the setup wizard, browser assets and folder MCP server.
 - [Python library](src/jottermem/memory.py) and [SQLite storage](src/jottermem/storage/) implement recall and deduplication. Run `python examples/quickstart.py` for a tour.
 - [Drive relay](src/jottermem/relay/README.md) is experimental. Keep credentials and local configuration out of Git.
@@ -40,7 +41,7 @@ For just the browser extension, run `python scripts/build_extension.py`. It writ
 
 After a store listing is approved and public, pass its 32-letter item ID with `--chrome-id` or `--edge-id` to the demo builder. The release workflow reads the corresponding repository variables `JOTTERMEM_CHROME_ID` and `JOTTERMEM_EDGE_ID`. Each unconfigured browser keeps the unpacked installation guide. Verify both choices with `python scripts/check_demo.py` and check the public listings before distribution.
 
-For the editor and extension together, build the wheel with `python -m build`, then run `python scripts/build_preview.py dist/jottermem-0.5.0a1-py3-none-any.whl dist/Jottermem-0.5-Preview.zip` from this checkout. Use the matching wheel version. Extract the archive before opening **Start here.html**.
+For the editor and extension together, build the wheel with `python -m build`, then run `python scripts/build_preview.py dist/jottermem-0.5.0a1-py3-none-any.whl dist/Jottermem-preview.zip` from this checkout. The wheel version follows the Python package. The browser extension has its own version in `extension/manifest.json`. Extract the archive before opening **Start here.html**.
 
 ## Maintainer release checklist
 

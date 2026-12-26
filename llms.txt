@@ -4,6 +4,8 @@
 
 Install with `python -m pip install --upgrade jottermem`. Launch with `python -m jottermem`. Choose **Build a starter profile** to save answers to up to three prompts. Use **Copy context** to review and paste a profile, topic or selected search results into any chat. The editor does not automatically connect to a chat.
 
+The browser extension preview works independently in desktop Chrome or Edge 127+. It can capture new details from connected ChatGPT, Claude and Gemini chats with permission. Review is the default. Auto-save and summaries are optional. Saved notes stay in the browser profile unless you connect a library or enable sync. Jottermem can insert selected context into drafts on request and never sends a message.
+
 ## Choose a store
 
 - The editor and `jottermem-portable-mcp` share a Markdown folder. The default is `~/jottermem`. Choose a folder with `JOTTERMEM_PORTABLE_PATH` or the editor’s `--path` option. MCP tools are `list_memory`, `search_memory`, `read_memory` and `write_memory`. Use `jottermem-setup --read-only --topics learning,work` to omit writes and scope the portable MCP server. Profiles only affect manual sharing. Optional local semantic search uses `jottermem[sentence-transformers]` and `python -m jottermem --semantic`.
@@ -13,6 +15,8 @@ Install with `python -m pip install --upgrade jottermem`. Launch with `python -m
 
 - [Quickstart](https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/README.md)
 - [Install, back up and troubleshoot](https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/docs/getting-started.md)
+- [Browser extension setup](https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/docs/assistants.md#install-and-try-it)
+- [Extension privacy and data controls](https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/docs/extension-privacy.md)
 - [Local MCP setup and connection check](https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/docs/assistants.md)
 - [Python API and SQLite MCP server](https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/docs/python.md)
 - [Runnable Python tour](https://raw.githubusercontent.com/Kazu-Labs/jottermem/main/examples/quickstart.py)
