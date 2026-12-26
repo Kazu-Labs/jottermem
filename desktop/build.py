@@ -13,6 +13,11 @@ target = Path("dist").resolve()
 name = "Jottermem"
 system = platform.system()
 arch = platform.machine().lower().replace("amd64", "x86_64").replace("aarch64", "arm64")
+target_options = []
+if system == "Darwin":
+    arch = "universal2"
+    target_options = ["--target-architecture", arch]
+
 subprocess.run(
     [
         sys.executable,
@@ -21,6 +26,7 @@ subprocess.run(
         "--noconfirm",
         "--clean",
         "--windowed",
+        *target_options,
         "--name",
         name,
         "--collect-data",
@@ -59,6 +65,22 @@ with tempfile.TemporaryDirectory() as demo:
             "Darwin": "Contents/MacOS/Jottermem",
         }.get(system, name)
     )
+    if system == "Darwin":
+        # Check both executable slices and bundled libraries, including Tk.
+        for path in binary.parents[1].rglob("*"):
+            if path.is_symlink() or not path.is_file():
+                continue
+            with path.open("rb") as stream:
+                magic = stream.read(4)
+            if (
+                path == binary
+                or path.suffix in {".so", ".dylib"}
+                or magic
+                in {b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf"}
+            ):
+                subprocess.run(
+                    ["lipo", str(path), "-verify_arch", "arm64", "x86_64"], check=True
+                )
     subprocess.run(
         [str(binary), "--smoke-test"],
         check=True,

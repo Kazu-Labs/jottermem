@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-latest, macos-latest, macos-15-intel]
+        os: [ubuntu-24.04, windows-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -73,7 +73,7 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
         run: |
           cd downloads
-          for file in Jottermem-{demo.html,extension.zip,linux-x86_64.tar.gz,windows-x86_64.zip,macos-arm64.zip,macos-x86_64.zip}; do
+          for file in Jottermem-{demo.html,extension.zip,linux-x86_64.tar.gz,windows-x86_64.zip,macos-universal2.zip}; do
             test -s "$file"
           done
           sha256sum Jottermem-* > SHA256SUMS

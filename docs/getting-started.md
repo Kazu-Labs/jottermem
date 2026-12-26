@@ -8,8 +8,7 @@ Choose a [v0.3.0 release download](https://github.com/Kazu-Labs/jottermem/releas
 
 | System | Archive | Open |
 | --- | --- | --- |
-| macOS on Apple silicon | `Jottermem-macos-arm64.zip` | Jottermem.app |
-| macOS on Intel | `Jottermem-macos-x86_64.zip` | Jottermem.app |
+| macOS on Apple silicon or Intel | `Jottermem-macos-universal2.zip` | Jottermem.app |
 | Windows x64 | `Jottermem-windows-x86_64.zip` | Jottermem.exe |
 | Linux x64, built on Ubuntu 24.04 | `Jottermem-linux-x86_64.tar.gz` | Jottermem inside the extracted directory |
 
