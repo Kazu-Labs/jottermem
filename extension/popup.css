@@ -82,3 +82,5 @@ footer a { color:var(--accent); font-size:12px }
 body:has(#continue:not([hidden])) textarea.summary { max-height:127px }
 body:has(#continue:not([hidden])) #related:not([hidden]) ~ label textarea.summary { max-height:106px }
 #review p { overflow-wrap:anywhere }
+#previous { margin-top:10px; overflow-wrap:anywhere; font-size:13px }
+#previous summary { cursor:pointer; color:var(--accent); margin-bottom:6px }

@@ -46,6 +46,14 @@ def check_demo(page: Page):
         assert loc("#install").evaluate("e => e.scrollWidth <= e.clientWidth"), width
         page.keyboard.press("Escape")
 
+    click(".get")
+    for browser in ("edge", "chrome"):
+        click(f"#{browser}-guide")
+        click("#copy-address")
+        assert (
+            page.evaluate("navigator.clipboard.readText()") == f"{browser}://extensions"
+        )
+    page.keyboard.press("Escape")
     click("#open-profiles")
     tabs.first.click()
     for width in widths:

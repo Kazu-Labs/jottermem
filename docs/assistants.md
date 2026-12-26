@@ -8,13 +8,18 @@ This works with ChatGPT, Claude and other chats. You can stop here if you don’
 
 ## Browser extension
 
-The **v0.5 preview** runs in desktop Chrome or Edge 127+ without Python or an account with Jottermem. The published v0.3.1 packages support manual snapshots only.
+The **v0.5 preview** runs in desktop Chrome or Edge 127+ without Python or an account with Jottermem. The published v0.3.1 packages support manual snapshots only. [How the extension handles your data](extension-privacy.md)
 
 ### Install and try it
 
-1. [Download the v0.5 preview source ZIP](https://github.com/Kazu-Labs/jottermem/archive/446342e13caf1183cf6a4323e96aa25ed59d55eb.zip) and extract it into a permanent folder, or use this checkout. Open `chrome://extensions` or `edge://extensions`, enable **Developer mode**, choose **Load unpacked** and select the **extension** folder. Pin Jottermem. To upgrade an unpacked preview, replace its files in the same location, click **Reload** and refresh open chat tabs.
-2. On first install, **Home** opens automatically. You can also click the Jottermem name in the popup. Select the assistants you use. **Summarize conversations** includes new replies. **Save automatically** skips routine review. Both are optional and off by default. Click **Connect assistants** and allow the requested sites. You can also choose **Use manual notes**.
-3. Try “I prefer short answers.” in a connected chat. In **Ask first** mode, open the extension and save the suggestion. For project handoffs, follow [Conversation summaries](#conversation-summaries).
+1. From the packaged demo, choose **Get Jottermem → Download extension ZIP**. Extract `Jottermem-extension.zip` into a folder you’ll keep. If you have a [GitHub source ZIP](https://github.com/Kazu-Labs/jottermem/archive/refs/heads/main.zip) or the full preview bundle, use the **extension** folder inside it.
+2. Paste `chrome://extensions` or `edge://extensions` into a new tab. Turn on **Developer mode**, choose **Load unpacked** and select the folder containing `manifest.json`. Pin Jottermem from the browser’s Extensions menu. If your organization blocks unpacked extensions, use the [manual editor](../README.md#open-the-editor).
+3. **Home** opens automatically. Select your assistants and approve access only for the sites you choose, or select **Start without site access**. Summaries and automatic saving are optional and off by default.
+4. Edit the example or keep “I prefer short answers.” Choose **Save memory**. Review the saved text, then **Copy draft** or **Continue in Claude**. Connecting a second assistant from Home asks for that site alone and turns on review before saving. You still choose when to put the memory into a draft.
+
+**Already installed?** Back up your notes. Replace the files in the original extension folder, click **Reload** on the extensions page and refresh open chats. Changing the folder path can create a separate browser library.
+
+**Try capturing from a chat.** Before saving your first memory, expand **Try saving from ChatGPT instead** on Home. Copy the example, open ChatGPT and send it. In **Ask first** mode, open Jottermem in that tab and review the suggestion. If a reply changes the suggestion while you’re editing, choose **Review update**. Check **Your previous edits** before saving. Those edits last only in the open popup. For project handoffs, see [Conversation summaries](#conversation-summaries).
 
 ### Find, correct or pause
 
@@ -56,9 +61,9 @@ Pending suggestions stay in browser session storage for up to about 15 minutes a
 
 ### Continue a project across several chats
 
-On **Home**, open a project with two or more saved summaries and choose **Build recap**. Each line shows which assistant the conversation came from. Review the selected decisions, progress and next step. Older questions and assistant suggestions start unchecked. Uncheck anything private or obsolete. The preview shows the exact text that will be placed in the new draft, including the project name.
+On **Home**, select **Choose details** for a named project with one summary or **Build recap** for several conversations. Each line shows which assistant the conversation came from. Review the selected decisions, progress and next step. Older questions and assistant suggestions start unchecked. Uncheck anything private or obsolete. The preview shows the exact text that will be placed in the new draft, including the project name.
 
-Choose **Continue in** for the assistant you want. The extension rechecks each selected memory before insertion and stops if a source changed. The recap is limited to 1,200 characters and stays separate from the original summaries. Sending the recap does not create another saved copy. For a single conversation, use the regular **Continue** button instead.
+Choose **Copy draft** or **Continue in** for the assistant you want. The extension rechecks each selected memory before insertion and stops if a source changed. The recap is limited to 1,200 characters and stays separate from the original summaries. Sending the recap does not create another saved copy. To share the entire conversation summary, use its regular **Continue** button.
 
 ### What goes into a summary
 

@@ -68,9 +68,11 @@ The files are plain text. Anyone with file access can read them. The editor make
 
 **Start in ChatGPT and pick up in Claude.** The preview works entirely in desktop Chrome or Edge. No Python, terminal or API key is needed for the extension. The published v0.3.1 downloads above support manual snapshots only.
 
-1. [Download the preview source ZIP](https://github.com/Kazu-Labs/jottermem/archive/446342e13caf1183cf6a4323e96aa25ed59d55eb.zip), extract it and [load the extension](docs/assistants.md#install-and-try-it). On Home, choose your assistants, check **Summarize conversations** and choose **Connect assistants**. Approve browser access for those sites.
-2. Try “I’m building Wander. We chose Next.js. We finished the map. Should we add offline mode?” in ChatGPT. Open the pinned extension and choose **Save summary**.
-3. On **Home**, review the summary and click **Continue in Claude**. Jottermem puts that note in a fresh draft. You send it when you’re ready.
+1. Choose **Get Jottermem → Download extension ZIP** in the packaged demo, or [download the GitHub source](https://github.com/Kazu-Labs/jottermem/archive/refs/heads/main.zip). [Load the extracted extension](docs/assistants.md#install-and-try-it) in desktop Chrome or Edge 127+. Developer mode is required for this preview.
+2. On **Home**, connect ChatGPT and Claude, or choose **Start without site access**. Keep the example or write your own preference and choose **Save memory**.
+3. Review the saved text. Choose **Continue in Claude** to open it in a new draft, or **Copy draft** to paste it yourself. Jottermem never presses Send.
+
+**Want to continue a real project?** Enable **Summarize conversations** during setup or **Summaries** for ChatGPT in Settings. Try “I’m building Wander. We chose Next.js. We finished the map. Should we add offline mode?” Open the extension and choose **Save summary**. On Home, use **Choose details** to leave anything private out of the next draft.
 
 **Switching back?** Once a project has two saved conversations, choose **Build recap** on Home. Pick decisions and progress from both assistants. Check the draft preview before choosing where to continue.
 

@@ -3,8 +3,11 @@
 import re
 import shutil
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.parse import urlparse
+from zipfile import ZipFile
 
+from build_extension import build_extension
 from playwright.sync_api import sync_playwright
 
 scripts = Path(__file__).resolve().parent
@@ -55,7 +58,10 @@ def transfer(source, destination):
     )
 
 
-with sync_playwright() as pw:
+with TemporaryDirectory() as tmp, sync_playwright() as pw:
+    assets = Path(tmp) / "unpacked"
+    with ZipFile(build_extension(Path(tmp))) as archive:
+        archive.extractall(assets)
     b = pw.chromium.launch(executable_path=shutil.which("chromium"))
     p = b.new_page(
         viewport={"width": 810, "height": 1080},
@@ -161,4 +167,7 @@ with sync_playwright() as pw:
     from check_workspace import check_workspace
 
     check_workspace(b, route, base)
+    from check_onboarding import check_onboarding
+
+    check_onboarding(b, route, base)
     b.close()

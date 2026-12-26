@@ -77,13 +77,13 @@ export function navigation() {
   privacy(toggle);
 }
 
-export function destinations(container, note, modes, from, report = status) {
+export function destinations(container, note, modes, from, report = status, sameSite = false) {
   container.replaceChildren();
   if (!note) return;
   for (const [origin, name] of Object.entries(sites)) {
-    if (!modes[origin] || from === name) continue;
+    if (!modes[origin] || (from === name && !sameSite)) continue;
     const action = button(
-      "Continue in " + name,
+      from === name ? "New " + name + " draft" : "Continue in " + name,
       async () => {
         for (const node of container.children) node.disabled = true;
         report("Opening " + name + "…");

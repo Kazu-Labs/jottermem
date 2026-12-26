@@ -300,7 +300,13 @@ textarea { resize: vertical; min-height: 116px; max-height: 45vh; display: block
 #source-chat p { font-size: 15px; color: var(--ink); padding: 14px; background: var(--subtle); border-radius: 12px }
 #source-chat small { color: var(--muted) }
 #install ol { padding-left: 21px; font-size: 14px; overflow-wrap: anywhere }
-#install li { margin-bottom: 8px }
+#install li { margin-bottom: 12px }
+#install .row:has(#manager) { flex-wrap: wrap; gap: 4px; background: var(--subtle); margin-block: 8px; border-radius: 9px; padding: 5px 10px }
+#install .switch { width: fit-content; margin-top: 12px }
+#install #copy-address { min-height: 32px; color: var(--accent); padding: 0 4px; font-size: 13px }
+#install .setup { margin: 4px 10px 6px 0 }
+#install code { font-size: 13px }
+#install .upgrade { font-size: 13px }
 #install h3 { margin: 18px 0 6px }
 #install h3 + p { margin: 0 0 9px }
 #install .setup { color: white; padding: 0 14px; white-space: normal }
@@ -506,15 +512,22 @@ textarea { resize: vertical; min-height: 116px; max-height: 45vh; display: block
 </dialog>
 <dialog id="install" aria-labelledby="install-title">
   <div class="row"><h2 id="install-title">Get Jottermem</h2><button aria-label="Close" class="icon-button close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#close"/></svg></button></div>
-  <h3>Continue a chat · Extension preview</h3>
+  <h3>Browser extension · v0.5 preview</h3>
   <p>Use desktop Chrome or Edge 127+. You choose which sites to connect and when to send.</p>
-  <ol>
-    <li>Download the source ZIP below, extract it and keep the folder.</li>
-    <li>Open <code>chrome://extensions</code> or <code>edge://extensions</code>. Turn on <strong>Developer mode</strong>, choose <strong>Load unpacked</strong> and select the <strong>extension</strong> folder inside.</li>
-    <li>On Home, select your assistants and enable <strong>Summarize conversations</strong>. Connect the sites, then review and save a new summary before switching chats.</li>
-  </ol>
-  <a class="primary setup" href="https://github.com/Kazu-Labs/jottermem/archive/446342e13caf1183cf6a4323e96aa25ed59d55eb.zip">Download v0.5 preview ZIP</a>
+  <a class="primary setup" href="https://github.com/Kazu-Labs/jottermem/archive/refs/heads/main.zip">Download GitHub source</a>
   <a href="https://github.com/Kazu-Labs/jottermem/blob/main/docs/assistants.md#install-and-try-it" target="_blank" rel="noopener">Setup guide</a>
+  <div class="switch" role="group" aria-label="Installation instructions">
+    <button id="chrome-guide">Chrome</button><button id="edge-guide">Edge</button>
+  </div>
+  <ol>
+    <li>Extract the ZIP into a folder you’ll keep.</li>
+    <li>Paste this address into a new tab.
+      <div class="row"><code id="manager"></code><button id="copy-address">Copy address</button></div>
+      Turn on <strong>Developer mode</strong>, choose <strong>Load unpacked</strong> and select <span id="folder-name">the <strong>extension</strong> folder inside the download</span>.
+    </li>
+    <li>On Home, choose your assistants or start with manual notes. Save a detail, then review your first draft.</li>
+  </ol>
+  <p class="upgrade">Already using the preview? Replace the files in the same extension folder and choose <strong>Reload</strong> to keep your notes.</p>
   <details><summary>Manual notes · Desktop beta v0.3.1</summary>
   <p>Extract the entire archive, then open Jottermem. The editor runs in your browser and saves Markdown files on your computer.</p>
   <div class="downloads">
@@ -877,6 +890,24 @@ function memoryRow(note) {
   }
   return row;
 }
+function installGuide(edge) {
+  $('#edge-guide').setAttribute('aria-pressed', edge);
+  $('#chrome-guide').setAttribute('aria-pressed', !edge);
+  $('#manager').textContent = edge ? 'edge://extensions' : 'chrome://extensions';
+  $('#copy-address').textContent = 'Copy address';
+}
+installGuide(navigator.userAgent.includes('Edg/'));
+$('#chrome-guide').onclick = () => installGuide(false);
+$('#edge-guide').onclick = () => installGuide(true);
+$('#copy-address').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('#manager').textContent);
+    $('#copy-address').textContent = 'Copied';
+  } catch {
+    window.getSelection().selectAllChildren($('#manager'));
+    $('#copy-address').textContent = 'Copy manually';
+  }
+};
 $('.get').onclick = () => $('#install').showModal();
 $('#export').onclick = () => {
   if (item() !== personal || !draft()) return;

@@ -16,6 +16,8 @@ async function start() {
   const menu = $("snapshots");
   let notes, pending, editing;
   function show(id, candidate) {
+    $("review-update").hidden = true;
+    $("save").hidden = false;
     editing = candidate ? undefined : notes.find((n) => n.id === id);
     const note = candidate || editing;
     menu.value = editing?.id || "";
@@ -60,8 +62,8 @@ async function start() {
     else if (onChat) status("Insert adds this to your draft. You decide when to send.");
     else if (!editor) status("Open Jottermem above for projects and setup.");
   }
-  async function refresh() {
-    const data = await call("list");
+  async function refresh(data) {
+    data ??= await call("list");
     notes = data.notes;
     pending = data.pending;
     $("export").hidden = !notes.length;
@@ -176,14 +178,49 @@ async function start() {
         name: name.value,
         text: field.value,
       });
+      $("previous").hidden = true;
+      $("previous-topic").textContent = $("previous").querySelector("textarea").value = "";
       await refresh();
       status(
         type === "ignore" ? "Suggestion dismissed." : type === "remove" ? "Memory removed." : "Memory saved.",
       );
     } catch (e) {
+      if (e.code === "STALE_SUGGESTION") {
+        $("save").hidden = $("ignore").hidden = $("both").hidden = true;
+        $("review-update").hidden = false;
+      }
       status(e.message);
     }
   }
+  $("review-update").onclick = async () => {
+    $("review-update").disabled = true;
+    try {
+      const data = await call("list");
+      if (!data.pending.length) {
+        $("review-update").hidden = true;
+        $("copy").hidden = false;
+        status("This suggestion expired. Copy the text before closing if you want to keep it.");
+        field.focus();
+        field.select();
+        return;
+      }
+      // Never apply an old edit to a new candidate. Keep it available only in
+      // this popup while the user reviews the current suggestion from scratch.
+      if (name.value !== pending[0].name || field.value !== pending[0].text) {
+        $("previous-topic").textContent = name.value;
+        $("previous").querySelector("textarea").value = field.value;
+        $("previous").open = false;
+        $("previous").hidden = false;
+      }
+      await refresh(data);
+      status("Review the current suggestion before saving.");
+      field.focus();
+    } catch (e) {
+      status(e.message);
+    } finally {
+      $("review-update").disabled = false;
+    }
+  };
   $("save").onclick = () => change("save");
   $("both").onclick = () => change("save", true);
   $("ignore").onclick = () => change("ignore");

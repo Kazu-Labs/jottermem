@@ -11,24 +11,40 @@
 <main>
 <section id="home" hidden>
   <section id="welcome" hidden>
-    <h1>Your AI memory, everywhere.</h1>
-    <p class="lead">Start in ChatGPT. Pick up in Claude. Keep your notes on this device.</p>
+    <h1>Pick up a chat in another assistant</h1>
+    <p class="lead">Keep notes in this browser. Choose what goes into each new draft.</p>
     <form id="onboard" class="card">
-      <h2>Where do you chat?</h2>
-      <div id="choices"></div>
+      <h2>Which assistants do you use?</h2>
+      <p id="choice-hint">Choose two to move between chats, or start with one.</p>
+      <div id="choices" role="group" aria-label="Assistants" aria-describedby="choice-hint"></div>
       <label><input type="checkbox" id="summarize">Summarize conversations</label>
-      <p>Include new replies to track decisions, progress and open questions.</p>
+      <p>Include new replies to track project decisions, progress and next steps.</p>
       <label><input type="checkbox" id="auto">Save automatically</label>
-      <p>Leave off to review suggestions before saving.</p>
+      <p>Leave this off to review each suggestion before saving.</p>
       <div class="line"></div>
-      <p>Selected sites allow local processing of drafts and new messages. Use Pause capture for private chats.</p>
+      <p>Jottermem reads drafts and new messages on the sites you allow. Pause capture before private chats.</p>
       <button class="primary" id="enable" disabled>Connect assistants</button>
-      <a href="#memories">Use manual notes</a>
+      <a href="#manual">Start without site access</a>
     </form>
   </section>
   <div id="resume" hidden>
-    <h1>Pick up where you left off</h1>
+    <h1 id="home-title">Pick up where you left off</h1>
     <p class="lead" id="lead"></p>
+    <form id="starter" class="card" hidden>
+      <label for="starter-text">What should your next chat know?</label>
+      <textarea id="starter-text" rows="3" required maxlength="1200" placeholder="Write a preference or a project update…"></textarea>
+      <p>Use this example or replace it with your own. Saving keeps it in your library.</p>
+      <div class="row">
+        <button class="primary" id="save-first">Save memory</button>
+        <a href="settings.html" id="manage">Manage assistants</a>
+      </div>
+      <details id="capture-help">
+        <summary></summary>
+        <p id="capture-hint"></p>
+        <blockquote id="sample"></blockquote>
+        <div class="share"><button type="button" id="open-chat"></button><button type="button" id="copy-example">Copy example</button></div>
+      </details>
+    </form>
     <div id="feature"></div>
     <div id="projects"></div>
     <div id="recent"></div>

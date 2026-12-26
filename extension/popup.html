@@ -25,6 +25,7 @@
 <label>Topic<input id="name" placeholder="Python tutor" maxlength="60"></label>
 <label>Context<textarea id="context" rows="4" placeholder="Paste a note or load an open editor preview…"></textarea></label>
 <div class="actions">
+  <button id="review-update" class="primary" hidden>Review update</button>
   <button id="save" class="primary">Save</button>
   <button id="ignore" hidden>Ignore</button>
 <button id="both" hidden>Keep both</button>
@@ -32,6 +33,11 @@
   <button id="copy">Copy</button>
   <button id="insert" hidden>Insert</button>
 </div>
+<details id="previous" hidden>
+  <summary>Your previous edits</summary>
+  <strong id="previous-topic"></strong>
+  <textarea readonly aria-label="Previous context"></textarea>
+</details>
 <div id="continue" hidden></div>
 <p role="status">Open the local editor, then open Jottermem here to connect your library.</p>
 <footer><a href="home.html#memories" target="_blank">Memories</a><button class="quiet" id="sync">Sync devices</button><button class="quiet" id="export" hidden>Export Markdown</button></footer>

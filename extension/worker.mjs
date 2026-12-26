@@ -330,7 +330,10 @@ async function ui(r) {
     return { notes, touched: data.touched, current: data.current, pending: state.pending, ids: state.ids };
   }
   const candidate = state.pending.find((n) => n.id === r.pending);
-  if (r.pending && !candidate) throw Error("Suggestion updated or expired. Reopen Jottermem to review.");
+  if (r.pending && !candidate)
+    throw Object.assign(Error("Suggestion updated or expired. Nothing changed in your library."), {
+      code: "STALE_SUGGESTION",
+    });
   if (r.type === "ignore") {
     if (candidate?.binding && state.reply?.binding === candidate.binding) delete state.reply;
     state.pending = state.pending.filter((n) => n.id !== r.pending);
@@ -393,7 +396,7 @@ chrome.runtime.onMessage.addListener((r, sender, reply) => {
     trusted && r.type === "handoff" ? handoff(r) : enqueue(() => (trusted ? ui(r) : chat(r, sender)));
   job.then(
     (value) => reply(trusted ? { value } : value),
-    (err) => reply(trusted ? { error: err.message } : null),
+    (err) => reply(trusted ? { error: err.message, code: err.code } : null),
   );
   return true;
 });

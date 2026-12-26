@@ -6,6 +6,7 @@ on:
       - 'extension/**'
       - 'docs/index.html'
       - 'scripts/check_*.py'
+      - 'scripts/build_extension.py'
       - 'scripts/*.test.mjs'
       - 'scripts/fixtures/**'
       - 'src/jottermem/portable/**'

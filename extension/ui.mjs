@@ -13,6 +13,7 @@ export function syncLabel(value) {
 
 export async function request(message) {
   const response = await chrome.runtime.sendMessage(message);
-  if (!response || response.error) throw Error(response?.error || "Reopen the extension.");
+  if (!response || response.error)
+    throw Object.assign(Error(response?.error || "Reopen the extension."), { code: response?.code });
   return response.value;
 }
