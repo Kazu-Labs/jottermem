@@ -8,11 +8,11 @@ This works with ChatGPT, Claude and other chats. You can stop here if you don’
 
 ## Browser extension
 
-The **v0.8 preview** runs in desktop Chrome or Edge 127+ without Python or an account with Jottermem. The published v0.3.1 packages support manual snapshots only. [How the extension handles your data](extension-privacy.md)
+The **v0.8 preview** runs in desktop Chrome or Edge 127+ without Python or an account with Jottermem. The extension is a separate download. Connecting it to the local Markdown editor requires Jottermem 0.5.0 or later. [How the extension handles your data](extension-privacy.md)
 
 ### Install and try it
 
-1. From the packaged demo, choose **Get Jottermem → Download extension ZIP**. Extract `Jottermem-extension.zip` into a folder you’ll keep. If you have a [GitHub source ZIP](https://github.com/Kazu-Labs/jottermem/archive/refs/heads/main.zip) or the full preview bundle, use the **extension** folder inside it.
+1. [Download the extension ZIP](https://github.com/Kazu-Labs/jottermem/releases/download/v0.5.0/Jottermem-extension.zip) or choose **Get Jottermem → Download extension ZIP** in the packaged demo. Extract `Jottermem-extension.zip` into a folder you’ll keep. If you have a [GitHub source ZIP](https://github.com/Kazu-Labs/jottermem/archive/refs/heads/main.zip) or the full preview bundle, use the **extension** folder inside it.
 2. Paste `chrome://extensions` or `edge://extensions` into a new tab. Turn on **Developer mode**, choose **Load unpacked** and select the folder containing `manifest.json`. Pin Jottermem from the browser’s Extensions menu. If your organization blocks unpacked extensions, use the [manual editor](../README.md#open-the-editor).
 3. **Home** opens automatically. Select your assistants and approve access only for the sites you choose, or select **Start without site access**. Summaries and automatic saving are optional and off by default.
 4. Edit the example or keep “I prefer short answers.” Choose **Save memory**. Review the saved text, then **Copy draft** or **Continue in Claude**. Connecting a second assistant from Home asks for that site alone and turns on review before saving. You still choose when to put the memory into a draft.
@@ -45,7 +45,14 @@ Open **Privacy & activity** in the panel.
 
 ### One library
 
-The optional Markdown editor needs Python 3.9+ and the matching preview. With the bundled preview, open the included launcher or run `python3 start.py` from the extracted directory. On Windows use `py start.py`. For the source ZIP, [build the local preview bundle](../CONTRIBUTING.md#make-a-local-preview-bundle) first. In the editor tab, open Jottermem and choose **Connect library**. Back up the entire Markdown folder, including `index.json`, before connecting. This merges **all saved notes in both directions**. Connected devices also receive those notes.
+Open the [desktop editor](getting-started.md#desktop-downloads) or run these commands with Python 3.9+.
+
+```sh
+python -m pip install --upgrade jottermem
+python -m jottermem
+```
+
+Back up the entire Markdown folder, including `index.json`, before connecting. In the editor tab, open the Jottermem extension and choose **Connect library**. This merges **all saved notes in both directions**. Connected devices also receive those notes.
 
 The extension works while the editor is closed. Run the editor again and open its tab to catch up automatically. The extension checks on saves, when opened and roughly every minute while your browser runs. Reload the editor if the **Library updated** prompt appears. A non-empty draft is never refreshed automatically.
 

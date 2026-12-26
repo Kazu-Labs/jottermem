@@ -41,13 +41,13 @@ For just the browser extension, run `python scripts/build_extension.py`. It writ
 
 After a store listing is approved and public, pass its 32-letter item ID with `--chrome-id` or `--edge-id` to the demo builder. The release workflow reads the corresponding repository variables `JOTTERMEM_CHROME_ID` and `JOTTERMEM_EDGE_ID`. Each unconfigured browser keeps the unpacked installation guide. Verify both choices with `python scripts/check_demo.py` and check the public listings before distribution.
 
-For the editor and extension together, build the wheel with `python -m build`, then run `python scripts/build_preview.py dist/jottermem-0.5.0a1-py3-none-any.whl dist/Jottermem-preview.zip` from this checkout. The wheel version follows the Python package. The browser extension has its own version in `extension/manifest.json`. Extract the archive before opening **Start here.html**.
+For the editor and extension together, build the wheel with `python -m build`, then run `python scripts/build_preview.py dist/jottermem-0.5.0-py3-none-any.whl dist/Jottermem-preview.zip` from this checkout. The wheel version follows the Python package. The browser extension has its own version in `extension/manifest.json`. Extract the archive before opening **Start here.html**.
 
 ## Maintainer release checklist
 
 Update both `pyproject.toml` and `src/jottermem/__init__.py`. Check installation instructions, screenshots and links in the README, which also becomes the next release’s PyPI description. Build and test a wheel outside the checkout. After CI passes and the PR is merged, publishing a matching GitHub Release triggers [PyPI Trusted Publishing](.github/workflows/publish.yml). Verify the published version in a fresh environment.
 
-The desktop workflow unpacks each archive, starts its native controller and checks the loopback editor before attaching downloads and checksums. It also attaches the standalone demo and extension from `scripts/build_extension.py`. Keep the extension manifest version and README asset URLs in sync with the release tag.
+The desktop workflow unpacks each archive, starts its native controller and checks the loopback editor before attaching downloads and checksums. It also attaches the standalone demo and extension from `scripts/build_extension.py`. Check the extension version against its preview label and the README download URLs against the release tag.
 
 To run the browser checks on Linux, install Playwright and Chromium in your development environment.
 

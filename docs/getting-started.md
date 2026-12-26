@@ -6,7 +6,7 @@ Want to pick up a conversation in another assistant? [Install the Chrome or Edge
 
 ## Desktop downloads
 
-Choose a [v0.3.1 release download](https://github.com/Kazu-Labs/jottermem/releases/tag/v0.3.1). Extract the entire archive to a new folder and keep its contents together.
+Choose a [v0.5.0 release download](https://github.com/Kazu-Labs/jottermem/releases/tag/v0.5.0). Extract the entire archive to a new folder and keep its contents together.
 
 | System | Archive | Open |
 | --- | --- | --- |
