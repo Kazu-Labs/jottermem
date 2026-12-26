@@ -18,6 +18,8 @@ from __future__ import annotations
 import os
 from typing import TYPE_CHECKING, Any
 
+from .access import READ_ONLY, TOPICS, Access
+from .format import slugify
 from .store import PortableStore
 
 if TYPE_CHECKING:
@@ -44,13 +46,25 @@ def _default_store() -> PortableStore:
     return PortableStore(path)
 
 
-def create_server(store: PortableStore | None = None) -> "MCPServer":
+def create_server(store: PortableStore | None = None) -> MCPServer:
     from mcp.server.mcpserver import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
 
+    access = Access.parse(os.environ.get(READ_ONLY, "0"), os.environ.get(TOPICS))
     mem = store or _default_store()
-    server = MCPServer(name="jottermem-portable", instructions=SERVER_INSTRUCTIONS)
+    server = MCPServer(
+        name="jottermem-portable",
+        instructions=(
+            "Read only. Use list_memory, search_memory and read_memory for permitted topics."
+            if access.read_only
+            else SERVER_INSTRUCTIONS
+        ),
+    )
 
-    @server.tool()
+    def require_access(topic: str) -> None:
+        if not access.allows(topic):
+            raise ToolError("Topic is outside this connection’s allowed topics.")
+
     def write_memory(topic: str, text: str) -> dict[str, Any]:
         """Save `text` under `topic` (e.g. "work", "preferences", "health").
 
@@ -59,13 +73,18 @@ def create_server(store: PortableStore | None = None) -> "MCPServer":
         stored under this topic is skipped rather than duplicated. Returns
         whether a new line was actually written.
         """
+        require_access(topic)
         added = mem.write(topic, text)
         return {"topic": topic, "added": added}
+
+    if not access.read_only:
+        server.tool()(write_memory)
 
     @server.tool()
     def read_memory(topic: str) -> str:
         """Return the full markdown contents stored under `topic`, or an
         empty string if that topic doesn't exist yet."""
+        require_access(topic)
         return mem.read(topic) or ""
 
     @server.tool()
@@ -75,7 +94,18 @@ def create_server(store: PortableStore | None = None) -> "MCPServer":
         Optionally restrict the search to a single `topic`. Returns matching
         lines along with the topic each one came from.
         """
-        return [{"topic": hit.topic, "line": hit.line} for hit in mem.search(query, topic=topic)]
+        if topic is not None:
+            require_access(topic)
+        topics = (
+            [topic]
+            if topic is not None
+            else [t.slug for t in mem.list_topics() if access.allows(t.slug)]
+        )
+        return [
+            {"topic": hit.topic, "line": hit.line}
+            for slug in topics
+            for hit in mem.search(query, topic=slugify(slug))
+        ]
 
     @server.tool()
     def list_memory() -> list[dict[str, Any]]:
@@ -84,6 +114,7 @@ def create_server(store: PortableStore | None = None) -> "MCPServer":
         return [
             {"topic": t.topic, "file": t.file, "updated": t.updated, "count": t.count}
             for t in mem.list_topics()
+            if access.allows(t.slug)
         ]
 
     return server

@@ -13,9 +13,11 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlparse
 
 from .format import single_line, slugify
+from .library import parse_import
 from .mcp_server import DEFAULT_PATH, PATH_ENV
+from .semantic import SemanticSearch
 from .store import PortableStore, StaleTopic
-from .views import error_page, render
+from .views import error_page, import_preview, render
 
 DEFAULT_PORT = 8765
 
@@ -31,12 +33,18 @@ ASSETS = {
 def topic_name(value: str) -> str:
     name = single_line(value)
     if not re.search("[a-zA-Z0-9]", name) or len(slugify(name)) > 150:
-        raise ValueError("Use a short topic name with at least one English letter or number.")
+        raise ValueError(
+            "Use a short topic name with at least one English letter or number."
+        )
     return name
 
 
-def make_handler(store: PortableStore, csrf_token: str) -> type[BaseHTTPRequestHandler]:
-    assets = {url: (Path(__file__).parent / "web" / url[1:]).read_bytes() for url in ASSETS}
+def make_handler(
+    store: PortableStore, csrf_token: str, semantic: SemanticSearch | None = None
+) -> type[BaseHTTPRequestHandler]:
+    assets = {
+        url: (Path(__file__).parent / "web" / url[1:]).read_bytes() for url in ASSETS
+    }
 
     class Handler(BaseHTTPRequestHandler):
         server: ThreadingHTTPServer
@@ -44,12 +52,16 @@ def make_handler(store: PortableStore, csrf_token: str) -> type[BaseHTTPRequestH
         def log_message(self, format: str, *args: object) -> None:
             pass  # Keep private queries out of server logs.
 
-        def _send(self, body: str | bytes, status: int = 200, mime: str = "text/html") -> None:
+        def _send(
+            self, body: str | bytes, status: int = 200, mime: str = "text/html"
+        ) -> None:
             data = body.encode() if isinstance(body, str) else body
             self.send_response(status)
             self.send_header("Content-Type", mime + "; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))
-            self.send_header("Cache-Control", "no-store" if mime == "text/html" else "no-cache")
+            self.send_header(
+                "Cache-Control", "no-store" if mime == "text/html" else "no-cache"
+            )
             self.send_header("Referrer-Policy", "no-referrer")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header(
@@ -60,15 +72,22 @@ def make_handler(store: PortableStore, csrf_token: str) -> type[BaseHTTPRequestH
             self.end_headers()
             self.wfile.write(data)
 
-        def _redirect(self, location: str, notice: str) -> None:
+        def _redirect(self, location: str, notice: str, **extra: str) -> None:
             self.send_response(303)
-            self.send_header("Location", location + "?" + urlencode({"notice": notice}))
+            self.send_header(
+                "Location", location + "?" + urlencode({"notice": notice, **extra})
+            )
             self.end_headers()
 
         def _dispatch(self, post: bool) -> None:
             port = self.server.socket.getsockname()[1]
-            if self.headers.get("Host") not in {f"127.0.0.1:{port}", f"localhost:{port}"}:
-                self._send(error_page("Open the local address printed by jottermem-app."), 403)
+            if self.headers.get("Host") not in {
+                f"127.0.0.1:{port}",
+                f"localhost:{port}",
+            }:
+                self._send(
+                    error_page("Open the local address printed by jottermem-app."), 403
+                )
                 return
             try:
                 parsed = urlparse(self.path)
@@ -76,18 +95,28 @@ def make_handler(store: PortableStore, csrf_token: str) -> type[BaseHTTPRequestH
                     self._post(parsed.path)
                 elif parsed.path in assets:
                     self._send(assets[parsed.path], mime=ASSETS[parsed.path])
-                elif parsed.path in {"/", "/search"} or re.fullmatch(
-                    r"/topic/[a-z0-9]+(?:-[a-z0-9]+)*", parsed.path
+                elif parsed.path in {
+                    "/",
+                    "/search",
+                    "/trash",
+                    "/pinned",
+                    "/profiles/new",
+                } or re.fullmatch(
+                    r"/(?:topic/[a-z0-9]+(?:-[a-z0-9]+)*|profiles/[a-f0-9]{32}(?:/edit)?)",
+                    parsed.path,
                 ):
                     params = parse_qs(parsed.query)
-                    self._send(render(store, csrf_token, parsed.path, params))
+                    self._send(render(store, csrf_token, parsed.path, params, semantic))
                 else:
                     self._send(error_page("Page not found."), 404)
             except StaleTopic as exc:
                 self._send(error_page(str(exc)), 409)
             except (OSError, UnicodeError, json.JSONDecodeError):
                 self._send(
-                    error_page("Cannot access this folder. Check permissions and index.json."), 500
+                    error_page(
+                        "Cannot access this folder. Check permissions and index.json."
+                    ),
+                    500,
                 )
             except ValueError as exc:
                 self._send(error_page(str(exc)), 400)
@@ -104,11 +133,57 @@ def make_handler(store: PortableStore, csrf_token: str) -> type[BaseHTTPRequestH
                 self._send(error_page("Submit a form smaller than 8 MB."), 413)
                 return
             raw = self.rfile.read(length).decode("utf-8")
-            fields = {
-                k: v[0] for k, v in parse_qs(raw, keep_blank_values=True, max_num_fields=16).items()
-            }
-            if not secrets.compare_digest(fields.get("csrf_token", "").encode(), csrf_token.encode()):
-                self._send(error_page("This session expired. Reload the page and try again."), 403)
+            data = parse_qs(raw, keep_blank_values=True, max_num_fields=20000)
+            fields = {k: v[0] for k, v in data.items()}
+            if not secrets.compare_digest(
+                fields.get("csrf_token", "").encode(), csrf_token.encode()
+            ):
+                self._send(
+                    error_page("This session expired. Reload the page and try again."),
+                    403,
+                )
+                return
+
+            uid = fields.get("uid", "")
+            if path == "/pin":
+                store.set_pin(fields.get("ref", ""), fields.get("state") == "1")
+                self._send("ok", mime="text/plain")
+                return
+            if path == "/profile/save":
+                uid = store.save_profile(
+                    fields.get("name", ""),
+                    data.get("member", []),
+                    uid,
+                    fields.get("version", ""),
+                )
+                self._redirect("/profiles/" + uid, "profile")
+                return
+            if path == "/profile/delete":
+                store.delete_profile(uid, fields.get("version", ""))
+                self._redirect("/", "unlinked")
+                return
+            if path in {"/restore", "/purge"}:
+                restored = store.recover(uid, purge=path == "/purge")
+                self._redirect(
+                    "/topic/" + restored if restored else "/trash",
+                    "restored" if restored else "purged",
+                )
+                return
+            if path in {"/import/preview", "/import"}:
+                topic = topic_name(fields.get("topic", ""))
+                if path == "/import/preview":
+                    notes = parse_import(fields.get("raw", ""))
+                    self._send(import_preview(store, csrf_token, topic, notes))
+                else:
+                    chosen = data.get("note", [])
+                    if not 1 <= len(chosen) <= 500:
+                        raise ValueError("Choose 1 to 500 memories.")
+                    count = store.import_notes(topic, chosen)
+                    self._redirect(
+                        "/topic/" + slugify(topic),
+                        "imported" if count else "duplicate",
+                        count=str(count),
+                    )
                 return
 
             text = single_line(fields.get("text", ""))
@@ -122,7 +197,8 @@ def make_handler(store: PortableStore, csrf_token: str) -> type[BaseHTTPRequestH
                 return
 
             match = re.fullmatch(
-                r"/topic/([a-z0-9]+(?:-[a-z0-9]+)*)/(save|delete|rename|edit|remove)", path
+                r"/topic/([a-z0-9]+(?:-[a-z0-9]+)*)/(save|delete|rename|edit|remove)",
+                path,
             )
             if not match:
                 self._send(error_page("Page not found."), 404)
@@ -137,8 +213,8 @@ def make_handler(store: PortableStore, csrf_token: str) -> type[BaseHTTPRequestH
                 store.overwrite(slug, content, expected=expected)
                 self._redirect(target, "saved")
             elif action == "delete":
-                store.delete_topic(slug, expected=expected)
-                self._redirect("/", "deleted")
+                undo = store.trash_topic(slug, expected)
+                self._redirect("/", "deleted", undo=undo)
             elif action == "rename":
                 name = topic_name(fields.get("new_name", ""))
                 if store.rename_topic(slug, name):
@@ -146,14 +222,16 @@ def make_handler(store: PortableStore, csrf_token: str) -> type[BaseHTTPRequestH
                 else:
                     self._redirect(target, "taken")
             else:
-                store.change_fact(
+                undo = store.change_fact(
                     slug,
                     int(fields.get("line", "-1")),
                     expected or "",
                     text if action == "edit" else None,
                 )
                 self._redirect(
-                    target if fields.get("scoped") else "/", "saved" if action == "edit" else "removed"
+                    target if fields.get("scoped") else "/",
+                    "saved" if action == "edit" else "removed",
+                    undo=undo,
                 )
 
     return Handler
@@ -167,10 +245,16 @@ class Server(ThreadingHTTPServer):
     csrf_token: str
 
 
-def serve(path: str, port: int = DEFAULT_PORT, *, open_browser: bool = True) -> Server:
+def serve(
+    path: str,
+    port: int = DEFAULT_PORT,
+    *,
+    open_browser: bool = True,
+    semantic: SemanticSearch | None = None,
+) -> Server:
     store = PortableStore(path)
     csrf_token = secrets.token_urlsafe(16)
-    server = Server(("127.0.0.1", port), make_handler(store, csrf_token))
+    server = Server(("127.0.0.1", port), make_handler(store, csrf_token, semantic))
     server.csrf_token = csrf_token
     url = f"http://127.0.0.1:{server.server_address[1]}/"
     print(f"jottermem-app: browsing {store.root}")
@@ -185,22 +269,49 @@ def serve(path: str, port: int = DEFAULT_PORT, *, open_browser: bool = True) -> 
 def main() -> None:
     import os
 
-    parser = argparse.ArgumentParser(description="Browse and edit a jottermem memory folder.")
+    parser = argparse.ArgumentParser(
+        description="Browse and edit a jottermem memory folder."
+    )
     parser.add_argument(
         "--path",
         default=os.environ.get(PATH_ENV, DEFAULT_PATH),
         help="Memory folder (default: %(default)s)",
     )
     parser.add_argument(
-        "--port", type=int, default=DEFAULT_PORT, help="Local port (default: %(default)s)"
+        "--port",
+        type=int,
+        default=DEFAULT_PORT,
+        help="Local port (default: %(default)s)",
     )
     parser.add_argument(
-        "--no-browser", action="store_true", help="Print the address without opening a tab"
+        "--no-browser",
+        action="store_true",
+        help="Print the address without opening a tab",
+    )
+    parser.add_argument(
+        "--semantic",
+        nargs="?",
+        const="all-MiniLM-L6-v2",
+        metavar="MODEL",
+        help="Enable local semantic search. Downloads a model once or accepts a local model path.",
     )
     args = parser.parse_args()
 
     try:
-        server = serve(args.path, port=args.port, open_browser=not args.no_browser)
+        semantic = None
+        if args.semantic:
+            from ..embeddings import SentenceTransformerEmbedder
+
+            try:
+                semantic = SemanticSearch(SentenceTransformerEmbedder(args.semantic))
+            except (ImportError, OSError, ValueError) as exc:
+                parser.error(str(exc))
+        server = serve(
+            args.path,
+            port=args.port,
+            open_browser=not args.no_browser,
+            semantic=semantic,
+        )
     except (OSError, OverflowError) as exc:
         parser.error(f"{exc}. Check the folder and try another port with --port 8766.")
     try:

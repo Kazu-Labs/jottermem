@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>Try Jottermem · Local memory for AI chats</title>
+<style>
+* { box-sizing: border-box }
+:root { --bg: #fcfbf8; --card: #fffefa; --ink: #292824; --muted: #67655e; --line: #e4e1da; --accent: #ae472a }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #21211f; --card: #2b2b28; --ink: #f2efe6; --muted: #bdbbb4; --line: #484843; --accent: #f29b78 }
+}
+body { background: var(--bg); color: var(--ink); max-width: 1080px; margin: auto; padding: 30px 5%; font: 15px/1.55 system-ui, sans-serif }
+header, section, footer, .row, .brand { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.brand { font: bold 23px Georgia, serif; letter-spacing: -1px; gap: 6px }
+.brand svg { width: 30px }
+a, button { color: var(--accent); font: 600 14px system-ui; text-underline-offset: 4px }
+button { border: 0; cursor: pointer; background: transparent; padding: 12px 6px }
+section { margin: 60px 0 22px; position: relative }
+h1, h2 { font: 42px/1.1 Georgia, serif; letter-spacing: -1.5px; margin: 0 }
+h2 { font-size: 25px; letter-spacing: -.6px; margin-bottom: 18px }
+p, small, footer { color: var(--muted); margin: 12px 0 }
+small, footer { font-size: 13px }
+section svg { position: absolute; width: 33%; right: 0; bottom: -23px; z-index: -1 }
+section div { max-width: 64% }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px }
+article { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 26px; box-shadow: 0 5px 12px #47270006 }
+label { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); cursor: pointer; overflow-wrap: anywhere }
+label small { margin: 0; display: block; color: var(--accent); font-weight: 600 }
+input[type=checkbox] { accent-color: #b44e30; width: 17px; height: 17px; margin: 0; flex: none }
+form { display: flex; gap: 8px; margin-top: 10px }
+#note, textarea { width: 100%; min-width: 0; font: inherit; border: 1px solid var(--line); padding: 10px 14px; border-radius: 10px; background: var(--bg); color: inherit }
+textarea { min-height: 184px; flex: 1; resize: vertical }
+.preview { display: flex; flex-direction: column; gap: 12px }
+.preview h2 { margin-bottom: 6px }
+#copy { background: #b44e30; color: white; padding: 12px 16px; border-radius: 10px }
+button:disabled { opacity: .55; cursor: default }
+footer { margin-top: 20px }
+@media(max-width: 780px) {
+  body { padding: 20px 4% }
+  section { margin: 36px 0 12px }
+  section svg { display: none }
+  section div { max-width: none }
+  h1 { font-size: 34px }
+  .grid { grid-template-columns: 1fr; gap: 12px }
+  article { padding: 18px }
+  footer, .row { flex-wrap: wrap; gap: 4px }
+}
+</style>
+<header>
+  <div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="#cb603d">
+  <path d="M1 7q0-2 2-1l9 4q3 1 3 4v14L3 23q-2-1-2-3zM17 14q0-3 3-4l9-4q2-1 2 1v13q0 2-2 3l-12 5z"/>
+  <path d="M8 1q7 1 11 6l-3 3-8-4z" opacity=".7"/>
+</svg>
+ Jottermem</div>
+  <a href="https://github.com/Kazu-Labs/jottermem#open-the-editor">Get Jottermem ↗</a>
+</header>
+<main>
+  <section>
+    <div><h1>What should your AI know?</h1>
+    <p>Try building a Python tutor profile. Pick the details that belong in your next chat, then copy your introduction.</p></div>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 190">
+  <defs>
+    <linearGradient id="fade">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".27" stop-color="white"/>
+      <stop offset=".9" stop-color="white"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="edge"><rect width="480" height="190" fill="url(#fade)"/></mask>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#df8052"/><stop offset="1" stop-color="#f9cd87"/>
+    </linearGradient>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency=".57" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+      <feBlend in2="SourceGraphic" mode="soft-light"/>
+    </filter>
+    <filter id="paper" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency=".12 .32" numOctaves="4" result="fibres"/>
+      <feDisplacementMap in="SourceGraphic" in2="fibres" scale="6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <path id="pine" d="M0 0-3 14-1 13-7 23-4 22-9 31-5 30-12 42-7 40-14 51-8 49-16 61-2 58-1 72H1L2 58 16 62 9 50 14 52 6 39 12 42 5 29 10 32 4 21 7 23 2 13 4 15Z"/>
+    <g id="grove">
+      <use href="#pine" transform="translate(0 14) scale(.45 .8)"/>
+      <use href="#pine" transform="translate(10 26) scale(.36 .6)"/>
+      <use href="#pine" transform="translate(19 4) scale(.53 .94)"/>
+      <use href="#pine" transform="translate(27 21) scale(.4 .72)"/>
+      <use href="#pine" transform="translate(36) scale(.62 1)"/>
+      <use href="#pine" transform="translate(44 25) scale(.38 .65)"/>
+    </g>
+  </defs>
+  <g mask="url(#edge)">
+    <g filter="url(#grain)">
+      <circle fill="url(#sun)" cx="293" cy="86" r="44"/>
+      <g filter="url(#paper)">
+        <path fill="#e9d7b9" d="M0 165 90 134 147 112 165 111 201 97 254 112 301 101 353 80 375 85 405 73 480 97V199H0Z"/>
+        <path fill="#c2c5ad" d="M0 157 45 130 88 126 137 106 152 111 163 107 179 111 200 119 224 121 262 136 322 143 480 160V199H0Z"/>
+        <path fill="#9cae9e" d="M0 192 164 154 235 145 286 123 326 115 359 105 369 106 419 88 432 90 480 71V199H0Z"/>
+        <path fill="#758f82" d="M0 168 65 154 99 146 145 135 183 140 219 153 264 164 316 170 480 180V199H0Z"/>
+        <g fill="#516f69">
+          <path d="M20 198 197 176Q285 165 328 145T480 113V199Z"/>
+          <use href="#grove" transform="translate(293 140) scale(.32)"/>
+          <use href="#grove" transform="translate(309 124) scale(.39)"/>
+          <use href="#grove" transform="translate(329 123) scale(.34)"/>
+          <use href="#grove" transform="translate(346 107) scale(.52)"/>
+          <use href="#grove" transform="translate(369 95) scale(.61)"/>
+          <use href="#grove" transform="translate(400 86) scale(.7)"/>
+        </g>
+        <g fill="#324f4c">
+          <path d="M222 198Q333 163 382 155T480 136V199Z"/>
+          <use href="#grove" transform="translate(335 131) scale(.6)"/>
+          <use href="#grove" transform="translate(365 94) scale(.85 1.1)"/>
+          <use href="#grove" transform="translate(412 75) scale(1.2 1.3)"/>
+        </g>
+      </g>
+    </g>
+    <path stroke="#7d7060" fill="none" stroke-width="1.7" stroke-linecap="round" d="M176 66q6 0 9 4 2-6 8-7m10-14q4 0 7 3 1-4 6-5m-1 30q4-1 7 2 2-5 7-5"/>
+  </g>
+</svg>
+
+  </section>
+  <div class="grid">
+    <article>
+      <h2>Your memories</h2>
+      <div id="choices"></div>
+      <form><input id="note" required maxlength="300" placeholder="Try adding a memory" aria-label="New sample memory"><button>Add</button></form>
+    </article>
+    <article class="preview">
+      <h2 id="heading">Clipboard preview</h2>
+      <textarea aria-labelledby="heading" placeholder="Select memories or write your own introduction"></textarea>
+      <div class="row"><small role="status"></small><button id="copy">Copy context</button></div>
+    </article>
+  </div>
+</main>
+<footer>Demo only. Nothing is saved or sent. Changing your selection rebuilds the preview.<button id="reset">Reset demo</button></footer>
+<script>
+const choices = document.querySelector('#choices');
+const note = document.querySelector('#note');
+const preview = document.querySelector('textarea');
+const copy = document.querySelector('#copy');
+const statusLine = document.querySelector('[role=status]');
+function count() {
+  statusLine.textContent = '~' + Math.ceil(preview.value.trim().length / 4) + ' tokens';
+  copy.disabled = !preview.value.trim();
+}
+function update() {
+  preview.value = Array.from(choices.querySelectorAll(':checked'), box => box.value).join('\n');
+  count();
+}
+function add(topic, text, checked = true) {
+  const row = document.createElement('label');
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.checked = checked;
+  box.value = '- ' + topic + ': ' + text;
+  const label = document.createElement('small');
+  label.textContent = topic;
+  const detail = document.createElement('span');
+  detail.append(label, text);
+  row.append(box, detail);
+  choices.append(row);
+}
+function reset() {
+  choices.replaceChildren();
+  note.value = '';
+  add('Learning', 'I’m learning Python from scratch.');
+  add('Preferences', 'Show a short example before the theory.');
+  add('Travel', 'I prefer trains to flights.', false);
+  update();
+}
+document.querySelector('form').onsubmit = event => {
+  event.preventDefault();
+  if (!note.value.trim()) return;
+  add('General', note.value.trim());
+  note.value = '';
+  update();
+};
+choices.onchange = update;
+preview.oninput = count;
+document.querySelector('#reset').onclick = reset;
+copy.onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(preview.value);
+    statusLine.textContent = 'Copied to clipboard';
+  } catch {
+    preview.select();
+    statusLine.textContent = 'Copy the selected text manually';
+  }
+};
+reset();
+</script>
+</html>

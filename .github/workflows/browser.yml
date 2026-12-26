@@ -1,0 +1,25 @@
+name: Browser checks
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'extension/**'
+      - 'docs/index.html'
+      - 'scripts/check_*.py'
+      - 'src/jottermem/portable/**'
+      - '.github/workflows/browser.yml'
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install . playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python scripts/check_editor.py
+      - run: python scripts/check_browser.py

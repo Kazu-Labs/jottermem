@@ -6,11 +6,22 @@ Open a topic or search in the [editor](../README.md#open-the-editor). Click **Co
 
 This works with ChatGPT, Claude and other chats. You can stop here if you don’t want an assistant to access the folder directly.
 
+## Browser extension
+
+The optional beta extension works with desktop Chrome and Edge. It uses the active tab only when you open the extension and choose an action. There is no background sync.
+
+1. Download [Jottermem-extension.zip](https://github.com/Kazu-Labs/jottermem/releases/download/v0.3.0/Jottermem-extension.zip) and extract it. Keep the folder in place.
+2. Open `chrome://extensions` or `edge://extensions`, enable **Developer mode**, choose **Load unpacked** and select the folder containing `manifest.json`.
+3. In the local editor at `http://127.0.0.1`, open **Copy context** and make your selection. Leave the preview open. Open the extension and click **Load open preview**. Alternatively paste text into the extension.
+4. Review the text, give it a name and click **Save**. In a chat on `chatgpt.com`, `claude.ai` or `gemini.google.com`, open the extension, choose your snapshot and click **Insert**. Review the draft before sending it. If the site changes its editor, use **Copy** and paste manually.
+
+A snapshot is a separate plain-text copy in local browser storage. Edits and deletions in Jottermem won’t update it. Use **Update** or **Remove** in the extension. Inserting text makes it available to the site immediately, even before you send the message.
+
 ## Connect a local MCP client
 
 Use this option if the client can launch a local command over standard input and output (stdio). The client starts the server. The editor can be closed.
 
-**Access covers the whole folder**, including other topics. A client may send retrieved information to its AI provider. If you only want to share some memories, create a dedicated folder or use copy and paste.
+**Default access is read and write across all topics.** A client may send retrieved information to its AI provider. Profiles control manual copying. MCP permissions apply separately to each configured server connection.
 
 ### 1. Install the tools
 
@@ -49,6 +60,16 @@ If you already know your folder, you can skip the prompts. Replace the example p
 jottermem-setup --backend local --path "/absolute/path/to/my memories"
 ```
 
+### Limit access
+
+In **Connect AI**, check **Read only** to omit the write tool. Check **Limit topics** and select the topics this connection needs before copying the config. You can also generate restricted files in the terminal.
+
+```sh
+jottermem-setup --backend local --path "/absolute/path/to/my memories" --read-only --topics learning,preferences
+```
+
+The flags set `JOTTERMEM_READ_ONLY=1` and `JOTTERMEM_TOPICS=learning,preferences` in the server configuration. Use comma-separated filenames without the `.md` suffix. An empty or invalid list prevents startup. Limits cover listing, searching, reading and writing through this portable MCP server. They follow filenames, so check permissions after renaming a topic or reusing its name. They don’t restrict other clients, the relay, SQLite or direct filesystem access. Use a separate folder for stronger separation.
+
 ### 3. Add the server to your client
 
 | Client | Configuration |
@@ -61,7 +82,7 @@ Back up existing settings first. If the client already has an `mcpServers` objec
 
 ## Check the connection
 
-Try these two requests with fictional information.
+For read-only access, save a fictional example in an allowed topic in the editor first. Ask the assistant to list topics and search for it. Check that restricted topics and the write tool are absent. For a writable connection that includes Learning, try both requests below.
 
 > Use Jottermem to save “Show a short example first.” under Learning.
 

@@ -17,8 +17,19 @@ systemDark.addEventListener("change", applyTheme);
 document.addEventListener("DOMContentLoaded", () => {
   const $ = selector => document.querySelector(selector);
   const composer = $("#composer");
-  if (!composer) return;
-  const draft = composer.elements.text;
+  applyTheme();
+  const checkForm = $(".check-form");
+  if (checkForm) {
+    function count() {
+      const size = checkForm.querySelectorAll("input[type=checkbox]:checked").length;
+      checkForm.querySelector(".count").textContent = size + " selected";
+      checkForm.querySelector(".primary").disabled = !size;
+    }
+    checkForm.onchange = count;
+    count();
+  }
+  if (!$("#sidebar")) return;
+  const draft = composer?.elements.text;
   const search = $("input[type=search]");
   const narrow = matchMedia("(max-width:820px)");
   const toast = $("#toast");
@@ -30,9 +41,9 @@ document.addEventListener("DOMContentLoaded", () => {
     timer = setTimeout(() => { toast.textContent = ""; }, 3200);
   }
   if (toast.textContent) {
-    notify(toast.textContent);
+    timer = setTimeout(() => toast.replaceChildren(), toast.querySelector("form") ? 9000 : 3200);
     const url = new URL(location.href);
-    url.searchParams.delete("notice");
+    for (const key of ["notice","undo","count"]) url.searchParams.delete(key);
     history.replaceState(null, "", url);
   }
   applyTheme();
@@ -65,9 +76,18 @@ document.addEventListener("DOMContentLoaded", () => {
   function choose(name) {
     $("#choose").close();
     if (narrow.matches) sidebar(false);
+    if (!composer) {
+      location.assign("/?topic=" + encodeURIComponent(name));
+      return;
+    }
     composer.elements.topic.value = name;
     $(".picker span").textContent = name;
     draft.focus();
+  }
+  const chosenTopic = new URL(location.href).searchParams.get("topic");
+  if (chosenTopic && composer) {
+    choose(chosenTopic);
+    history.replaceState(null, "", "/");
   }
   $("#new-topic").onsubmit = event => {
     event.preventDefault();
@@ -93,11 +113,138 @@ document.addEventListener("DOMContentLoaded", () => {
     time.title = date.toLocaleString();
   }
 
+  const context = $("#context");
+  const choices = context.querySelector(".selection");
+  const preview = context.querySelector("textarea");
+  const selectAll = $("#choose-all");
+  const saveProfile = $('[data-open="save-profile"]');
+  const copySelection = context.querySelector("[data-copy]");
+  const selected = () => Array.from(choices.querySelectorAll("input:checked"));
+
+  function updateStats() {
+    const count = selected().length;
+    const tokens = Math.ceil(preview.value.trim().length / 4);
+    $("#summary").textContent = count + " selected · ~" + tokens + " tokens";
+    copySelection.disabled = !preview.value.trim();
+  }
+
+  function compose() {
+    const picked = selected();
+    choices.inert = false;
+    selectAll.disabled = false;
+    $("#edit-hint").hidden = true;
+    selectAll.textContent = picked.length === choices.childElementCount ? "Clear all" : "Select all";
+    saveProfile.disabled = !picked.length;
+    preview.value = picked.map(input => "- " + input.dataset.topic + ": " + input.dataset.text).join("\n");
+    updateStats();
+  }
+
+  function prepareContext() {
+    choices.replaceChildren();
+    for (const item of document.querySelectorAll("article[data-ref]")) {
+      const label = document.createElement("label");
+      label.className = "choice";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.value = item.dataset.ref;
+      input.checked = true;
+      const text = document.createElement("span");
+      text.textContent = input.dataset.text = item.querySelector("p").textContent;
+      const topic = document.createElement("small");
+      topic.textContent = input.dataset.topic = item.querySelector(".meta a").textContent;
+      label.append(input, text, topic);
+      choices.append(label);
+    }
+    choices.scrollTop = 0;
+    compose();
+  }
+  choices.onchange = compose;
+  selectAll.onclick = () => {
+    const all = selected().length === choices.childElementCount;
+    choices.querySelectorAll("input").forEach(input => { input.checked = !all; });
+    compose();
+  };
+  preview.oninput = () => {
+    // Never regenerate text over someone's redactions or save unredacted entries as a profile.
+    choices.inert = true;
+    saveProfile.disabled = selectAll.disabled = true;
+    $("#edit-hint").hidden = false;
+    updateStats();
+  };
+  $("#reset-preview").onclick = compose;
+
+  const config = $("#connect pre");
+  const template = config.textContent;
+  $("#connect").onchange = () => {
+    const options = JSON.parse(template);
+    const env = options.mcpServers.jottermem.env;
+    if ($("#readonly").checked) env.JOTTERMEM_READ_ONLY = "1";
+    const restricted = $("#restrict").checked;
+    $("#scope").hidden = !restricted;
+    const topics = Array.from(document.querySelectorAll("#scope input:checked"), input => input.value);
+    if (restricted) env.JOTTERMEM_TOPICS = topics.join(",");
+    const invalid = restricted && !topics.length;
+    $("#connect [data-copy]").disabled = invalid;
+    config.textContent = invalid ? "Select a topic below or create one first." : JSON.stringify(options, null, 2);
+  };
+
+  const importer = $("#import-form");
+  const fileInput = importer.querySelector("[type=file]");
+  fileInput.onchange = async () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+    try {
+      if (file.size > 256 * 1024) throw Error("Choose a file up to 256 KB.");
+      const text = new TextDecoder("utf-8", {fatal: true}).decode(await file.arrayBuffer());
+      if (text.includes("\0")) throw Error("Choose a text or Markdown file.");
+      importer.elements.raw.value = text;
+      importer.elements.raw.setCustomValidity("");
+      if (importer.elements.topic.value === "General") {
+        importer.elements.topic.value = file.name.replace(/\.[^.]*$/, "").slice(0,100);
+      }
+    } catch (e) {
+      importer.elements.raw.setCustomValidity(e.message || "Choose a UTF-8 text file.");
+      importer.elements.raw.reportValidity();
+    }
+    fileInput.value = "";
+  };
+  importer.elements.raw.oninput = () => importer.elements.raw.setCustomValidity("");
+
+  async function pin(button) {
+    const item = button.closest("article");
+    const state = button.getAttribute("aria-pressed") !== "true";
+    button.disabled = true;
+    try {
+      const body = new URLSearchParams({
+        csrf_token: importer.elements.csrf_token.value, ref: item.dataset.ref, state: state ? "1" : "0"
+      });
+      const response = await fetch("/pin", {method:"POST", body});
+      if (!response.ok) throw Error();
+      button.setAttribute("aria-pressed", String(state));
+      button.title = state ? "Unpin memory" : "Pin memory";
+      button.setAttribute("aria-label", button.title);
+      if (location.pathname === "/pinned" && !state) {
+        item.remove();
+        if (!$("article")) location.reload();
+      } else if (state && location.pathname !== "/search") {
+        $(".list-head").after(item);
+      }
+      notify(state ? "Pinned" : "Unpinned");
+    } catch {
+      notify("Couldn’t update pin. Reload and try again.");
+    } finally { button.disabled = false; }
+  }
+
   function prepare(dialog, article) {
-    if (dialog.id === "context") {
-      dialog.querySelector("textarea").value = Array.from(document.querySelectorAll("article"),
-        item => "- " + item.querySelector(".meta a").textContent + ": " + item.querySelector("p").textContent
-      ).join("\n");
+    if (dialog.id === "context") prepareContext();
+    if (dialog.id === "save-profile") {
+      $("#profile-refs").replaceChildren(...selected().map(checkbox => {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = "member";
+        input.value = checkbox.value;
+        return input;
+      }));
     }
     if (!article) return;
     const form = dialog.querySelector("form");
@@ -126,9 +273,12 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("click", event => {
     const button = event.target.closest("button");
     if (!button) return;
+    if (button.hasAttribute("data-pin")) pin(button);
+    if (button.hasAttribute("data-purge") && !confirm("Delete this item forever? This cannot be undone.")) event.preventDefault();
     if (button.hasAttribute("data-close")) button.closest("dialog").close();
     if (button.hasAttribute("data-copy")) copy(button);
     if (button.dataset.open) {
+      if (narrow.matches && document.body.classList.contains("drawer")) sidebar(false);
       const dialog = document.getElementById(button.dataset.open);
       prepare(dialog, button.closest("article"));
       dialog.showModal();

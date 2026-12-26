@@ -247,3 +247,24 @@ def test_invalid_topic_path_does_not_write(server, tmp_path):
         _post(server.url + "/topic/a/b/save", {"csrf_token": server.csrf, "content": "bad"})
     assert err.value.code == 404
     assert not list((tmp_path / "mem").glob("*.md"))
+
+
+def test_review_import_and_share_exact_selection(server):
+    from jottermem.portable.library import reference
+
+    token = {"csrf_token": server.csrf}
+    _, page = _post(server.url + "/import/preview", {
+        **token, "raw": "# Topic\n- <sample>\n- Private", "topic": "Learning"
+    })
+    assert "&lt;sample&gt;" in page and "Private" in page
+    assert "Private" not in _get(server.url + "/")[1]
+    _post(server.url + "/import", {**token, "topic": "Learning", "note": "<sample>"})
+    key = reference("learning", "<sample>")
+    _, page = _post(server.url + "/profile/save", {**token, "name":"Tutor", "member":key})
+    assert "Tutor" in page and "&lt;sample&gt;" in page and "Private" not in page
+    _post(server.url + "/pin", {**token, "ref":key, "state":"1"})
+    assert "&lt;sample&gt;" in _get(server.url + "/pinned")[1]
+    for path in ["/pin", "/import", "/profile/save", "/profile/delete", "/purge", "/restore"]:
+        with pytest.raises(urllib.error.HTTPError) as exc:
+            _post(server.url + path, {})
+        assert exc.value.code == 403

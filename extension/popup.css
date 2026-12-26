@@ -1,0 +1,16 @@
+:root { color-scheme: light dark; --line: #e4e1da; --accent: #b44e30; --muted: #69675f; --field: #fffefa }
+body { width: 336px; margin: 18px; background: #fcfbf8; color: #292824; font: 14px/1.45 system-ui }
+h1 { margin: 0; font: 26px Georgia, serif; display: flex; gap: 8px; align-items: center }
+p { color: var(--muted); margin: 10px 0; font-size: 13px }
+label { display: block; font-weight: 500; margin: 10px 0 }
+input, textarea, select, button { border: 1px solid var(--line); border-radius: 9px; padding: 8px; background: var(--field); color: inherit; font: 14px/1.4 system-ui }
+input, textarea, select { width: 100%; display: block; box-sizing: border-box; margin-top: 4px; resize: vertical }
+div { display: flex; gap: 6px }
+button { flex: auto; cursor: pointer }
+button:disabled { opacity: .5; cursor: default }
+button:hover:enabled, :focus-visible { outline: 2px solid var(--accent) }
+#insert, #load { background: var(--accent); border-color: transparent; color: white }
+@media (prefers-color-scheme: dark) {
+  :root { --line: #484843; --muted: #b1afa7; --field: #2b2b28 }
+  body { background: #21211f; color: #f2efe6 }
+}

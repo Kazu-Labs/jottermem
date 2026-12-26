@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Jottermem",
+  "version": "0.3.0",
+  "description": "Save a local context snapshot and insert it into a ChatGPT, Claude or Gemini draft when you choose.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Jottermem"
+  }
+}
