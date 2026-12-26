@@ -143,3 +143,33 @@ def test_scoped_setup(tmp_path):
     for mode, topics in [("yes", None), ("0", ""), ("1", "learning,"), ("0", "*")]:
         with pytest.raises(ValueError):
             Access.parse(mode, topics)
+
+
+def test_start_profile_preserves_order_and_deduplicates(tmp_path):
+    store = PortableStore(tmp_path)
+    uid = store.start_profile("About me", ["First\nanswer", "Second", "first answer"])
+    assert fact_texts(store.read("about-me")) == ["First answer", "Second"]
+    reopened = PortableStore(tmp_path)
+    page = render(reopened, "token", "/profiles/" + uid, {})
+    assert page.index(">First answer</p>") < page.index(">Second</p>")
+    assert 'value="About me 2"' in render(reopened, "token", "/profiles/start", {})
+
+
+@pytest.mark.parametrize("notes", [[], [" ", ""], ["A"] * 4, ["X" * 401]])
+def test_invalid_profile_does_not_create_notes(store, notes):
+    with pytest.raises(ValueError):
+        store.start_profile("Example", notes)
+    assert store.read("Example") is None
+    assert not store.library()["profiles"]
+
+
+def test_start_profile_protects_existing_files_and_profiles(store):
+    store.save_profile("Tutor", [reference("learning", "Python")])
+    (store.root / "draft.md").write_text("Unindexed")
+    for name in ["LEARNING!", "Draft", "tutor"]:
+        with pytest.raises(ValueError, match="in use"):
+            store.start_profile(name, ["Other"])
+    assert store.read("Draft") == "Unindexed"
+    assert fact_texts(store.read("Learning")) == ["Python"]
+    assert store.read("Tutor") is None
+    assert len(store.library()["profiles"]) == 1

@@ -4,22 +4,24 @@
 [![CI](https://github.com/Kazu-Labs/jottermem/actions/workflows/ci.yml/badge.svg)](https://github.com/Kazu-Labs/jottermem/actions/workflows/ci.yml)
 [Public beta](https://github.com/Kazu-Labs/jottermem/releases/latest) · [Apache 2.0](https://github.com/Kazu-Labs/jottermem/blob/main/LICENSE)
 
-**Save the details you keep retyping into AI chats.** Jottermem keeps preferences and project notes in Markdown files on your computer. Pick the details a chat needs, save that selection as a profile and reuse it in ChatGPT, Claude, Gemini or any other assistant. No account or API key required.
+**Stop retyping the same background in every AI chat.** Save your preferences and project notes as Markdown on your computer. Choose a few details, review exactly what you’ll share and paste them into ChatGPT, Claude, Gemini or any other assistant. No account or API key required.
 
-[Download the interactive demo](https://github.com/Kazu-Labs/jottermem/releases/download/v0.3.0/Jottermem-demo.html) · [Open the editor](#open-the-editor) · [Connect an assistant](#connect-an-assistant) · [Use Python](#add-memory-to-a-python-app) · [Get help](#get-help)
+[Download the interactive demo](https://github.com/Kazu-Labs/jottermem/releases/download/v0.3.1/Jottermem-demo.html) · [Open the editor](#open-the-editor) · [Connect an assistant](#connect-an-assistant) · [Use Python](#add-memory-to-a-python-app) · [Get help](#get-help)
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Kazu-Labs/jottermem/v0.3.0/docs/editor-dark.png">
-  <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/Kazu-Labs/jottermem/v0.3.0/docs/editor-light.png">
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Kazu-Labs/jottermem/v0.3.0/docs/demo-dark.gif">
-  <img alt="Jottermem demo showing how to select two memories, save a Python tutor profile and copy its context." src="https://raw.githubusercontent.com/Kazu-Labs/jottermem/v0.3.0/docs/demo-light.gif">
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Kazu-Labs/jottermem/v0.3.1/docs/editor-dark.png">
+  <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/Kazu-Labs/jottermem/v0.3.1/docs/editor-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Kazu-Labs/jottermem/v0.3.1/docs/demo-dark.gif">
+  <img alt="Jottermem demo showing how to select two memories, save a Python tutor profile and copy its context." src="https://raw.githubusercontent.com/Kazu-Labs/jottermem/v0.3.1/docs/demo-light.gif">
 </picture>
 
-The [22-second video](https://github.com/Kazu-Labs/jottermem/raw/refs/tags/v0.3.0/docs/jottermem-demo.mp4) shows how to build a **Python tutor** profile from two topics. The travel note stays private. To try it yourself, open the downloaded [demo HTML file](https://github.com/Kazu-Labs/jottermem/releases/download/v0.3.0/Jottermem-demo.html) in your browser. It uses sample notes and resets on reload.
+Watch the [22-second video](https://github.com/Kazu-Labs/jottermem/raw/refs/tags/v0.3.1/docs/jottermem-demo.mp4) to see how to build a **Python tutor** profile while keeping a travel note private.
+
+**Try it without installing anything.** Open the [downloaded demo](https://github.com/Kazu-Labs/jottermem/releases/download/v0.3.1/Jottermem-demo.html) in a browser. Toggle **I like to start after 10 am** to see the sample itinerary change. Replies are simulated. Choose **My own** to write real notes, then **Copy context** or **Save .md** before reloading. Bring the file into the editor with **Import memories**.
 
 ## Open the editor
 
-**Desktop beta** · [Download for macOS, Windows or Linux](https://github.com/Kazu-Labs/jottermem/releases/tag/v0.3.0). Extract the archive and open Jottermem. The launcher opens your browser and runs the editor locally. Close the launcher to stop it. These builds include Python and are unsigned. If your system blocks them, use the Python instructions below.
+**Desktop beta** · [Download for macOS, Windows or Linux](https://github.com/Kazu-Labs/jottermem/releases/tag/v0.3.1). Extract the archive and open Jottermem. The launcher opens your browser and runs the editor locally. Close the launcher to stop it. These builds include Python and are unsigned. If your system blocks them, use the Python instructions below.
 
 **Python** · The editor requires Python 3.9+ and has no package dependencies. We recommend [Python 3.11 or newer](https://www.python.org/downloads/) for assistant integrations.
 
@@ -36,9 +38,11 @@ Your browser opens the editor. Leave the terminal running. Press **Ctrl+C** in t
 
 ### Try it in a chat
 
-1. Save **I’m learning Python** under **Learning**. Save **Show an example before explaining the theory** under **Preferences**. You can also use **Import memories** to review a Markdown file or pasted notes.
-2. In **All memories**, click **Copy context**. Check the two notes, look over the preview and choose **Save as profile**. Name it **Python tutor**.
-3. In the profile, choose **Copy context → Copy to clipboard**. Paste into any chat and ask **How does a Python dictionary work?** Next time, open **Python tutor** in the sidebar.
+1. Choose **Build a starter profile** in the empty editor. Give it a name like **Python tutor**.
+2. Answer any of the three questions or choose **Use example** to try the Python prompts. Edit the answers and select **Save profile**.
+3. Choose **Copy context → Copy to clipboard** after reviewing the notes. Paste into a chat and ask **How does a Python dictionary work?** Open the same profile in the sidebar next time.
+
+Already have notes? Use **+** beside **Profiles** to combine memories across topics or start with guided questions.
 
 Pin frequently used notes, press **/** to search or open **Trash** to restore a deletion. [See editing, import and optional local semantic search](https://github.com/Kazu-Labs/jottermem/blob/main/docs/getting-started.md#manage-your-memories).
 

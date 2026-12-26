@@ -10,7 +10,7 @@ This works with ChatGPT, Claude and other chats. You can stop here if you don’
 
 The optional beta extension works with desktop Chrome and Edge. It uses the active tab only when you open the extension and choose an action. There is no background sync.
 
-1. Download [Jottermem-extension.zip](https://github.com/Kazu-Labs/jottermem/releases/download/v0.3.0/Jottermem-extension.zip) and extract it. Keep the folder in place.
+1. Download [Jottermem-extension.zip](https://github.com/Kazu-Labs/jottermem/releases/download/v0.3.1/Jottermem-extension.zip) and extract it. Keep the folder in place.
 2. Open `chrome://extensions` or `edge://extensions`, enable **Developer mode**, choose **Load unpacked** and select the folder containing `manifest.json`.
 3. In the local editor at `http://127.0.0.1`, open **Copy context** and make your selection. Leave the preview open. Open the extension and click **Load open preview**. Alternatively paste text into the extension.
 4. Review the text, give it a name and click **Save**. In a chat on `chatgpt.com`, `claude.ai` or `gemini.google.com`, open the extension, choose your snapshot and click **Insert**. Review the draft before sending it. If the site changes its editor, use **Copy** and paste manually.

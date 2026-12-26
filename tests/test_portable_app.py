@@ -203,7 +203,7 @@ def test_app_serves_offline_assets_and_protects_private_pages(server):
         body = page.read().decode()
         for mode in ("system", "light", "dark"):
             assert f'data-mode="{mode}"' in body
-    for asset in ("app.js", "app.css", "icons.svg", "hills.svg", "favicon.svg"):
+    for asset in ("app.js", "app.css", "icons.svg", "favicon.svg"):
         assert _get(f"{server.url}/{asset}")[0] == 200
     request = urllib.request.Request(server.url, headers={"Host": "other.example"})
     with pytest.raises(urllib.error.HTTPError) as err:
@@ -264,7 +264,17 @@ def test_review_import_and_share_exact_selection(server):
     assert "Tutor" in page and "&lt;sample&gt;" in page and "Private" not in page
     _post(server.url + "/pin", {**token, "ref":key, "state":"1"})
     assert "&lt;sample&gt;" in _get(server.url + "/pinned")[1]
-    for path in ["/pin", "/import", "/profile/save", "/profile/delete", "/purge", "/restore"]:
+    for path in ["/pin", "/profile/start", "/import", "/profile/save", "/profile/delete", "/purge", "/restore"]:
         with pytest.raises(urllib.error.HTTPError) as exc:
             _post(server.url + path, {})
         assert exc.value.code == 403
+
+
+def test_guided_first_profile(server):
+    assert 'id="starter"' in _get(server.url + "/profiles/new")[1]
+    fields = {"csrf_token": server.csrf, "name": "Writing", "note": "Use <examples>."}
+    status, page = _post(server.url + "/profile/start", fields)
+    assert status == 200 and "Use &lt;examples&gt;." in page
+    assert "Copy context" in page
+    page = _get(server.url + "/profiles/new")[1]
+    assert 'action="/profile/save"' in page and 'href="/profiles/start"' in page

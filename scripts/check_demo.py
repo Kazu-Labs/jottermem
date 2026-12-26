@@ -97,6 +97,7 @@ def check_demo(page: Page):
 
         tabs.last.click()
         assert loc("#copy").is_disabled()
+        assert loc("#export").is_disabled()
         click("#fill")
         assert "5K" in loc(".paper").inner_text()
         loc("#mine input").first.fill("My own goal")
@@ -106,6 +107,16 @@ def check_demo(page: Page):
         copied = page.evaluate("navigator.clipboard.readText()")
         assert "My own goal" in copied and "Kyoto" not in copied
         assert copied == loc(".paper").inner_text()
+        with page.expect_download() as download:
+            click("#export")
+        assert download.value.suggested_filename == "About me.md"
+        assert download.value.path().read_text() == copied.split("\n\n", 1)[1] + "\n"
+        click(".get")
+        assert loc("#install .downloads a").count() == 3
+        assert page.evaluate(
+            "document.querySelector('#install').scrollWidth <= document.querySelector('#install').clientWidth"
+        )
+        page.keyboard.press("Escape")
         click("#reset")
         click("#continue")
         assert boxes.count() == 4

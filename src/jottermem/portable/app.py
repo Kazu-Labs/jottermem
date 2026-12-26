@@ -26,7 +26,6 @@ ASSETS = {
     "/app.js": "text/javascript",
     "/favicon.svg": "image/svg+xml",
     "/icons.svg": "image/svg+xml",
-    "/hills.svg": "image/svg+xml",
 }
 
 
@@ -101,6 +100,7 @@ def make_handler(
                     "/trash",
                     "/pinned",
                     "/profiles/new",
+                    "/profiles/start",
                 } or re.fullmatch(
                     r"/(?:topic/[a-z0-9]+(?:-[a-z0-9]+)*|profiles/[a-f0-9]{32}(?:/edit)?)",
                     parsed.path,
@@ -148,6 +148,12 @@ def make_handler(
             if path == "/pin":
                 store.set_pin(fields.get("ref", ""), fields.get("state") == "1")
                 self._send("ok", mime="text/plain")
+                return
+            if path == "/profile/start":
+                uid = store.start_profile(
+                    topic_name(fields.get("name", "")), data.get("note", [])
+                )
+                self._redirect("/profiles/" + uid, "profile")
                 return
             if path == "/profile/save":
                 uid = store.save_profile(

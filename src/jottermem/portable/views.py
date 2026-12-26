@@ -153,7 +153,7 @@ def examples() -> str:
           <strong>{name}</strong><span>{sample}</span></button>"""
     return f"""<section class="starters" aria-label="No memories yet">
         <h2>Try an example</h2>
-        <p class="guide">Choose a card, make it yours, then save. You decide what to copy into a chat.</p><div class="cards">{cards}</div></section>"""
+        <p class="guide">Choose a card to edit it before saving.</p><div class="cards">{cards}</div></section>"""
 
 
 def render_entries(
@@ -383,6 +383,21 @@ def import_preview(
     )
 
 
+def starter_form(token: str, name: str, taken: set[str]) -> str:
+    return f"""<form id="starter" method="post" action="/profile/start" autocomplete="off" data-taken="{esc(json.dumps(sorted(taken)))}">{token}
+    <label>Profile name<input name="name" required maxlength="60" value="{esc(name)}"></label>
+    <label>What are you working on?
+      <input name="note" maxlength="400" placeholder="I’m learning Python to automate my weekly reports."></label>
+    <label>What should the assistant know?
+      <input name="note" maxlength="400" placeholder="I know spreadsheets but I’m new to code."></label>
+    <label>How should it respond?
+      <input name="note" maxlength="400" placeholder="Show a short example, then give me a practice problem."></label>
+    <div class="row"><button type="button" id="example">Use example</button>
+      <button class="primary">Save profile</button></div>
+    <p class="guide">Each answer becomes a memory in a new local topic with the same name.</p>
+    </form>"""
+
+
 def profile_form(
     token: str, uid: str, profile: dict, names: dict, contents: dict
 ) -> str:
@@ -450,7 +465,7 @@ def render(
         + toolbar()
     )
     title = "Your memories"
-    intro = "<p>Keep the details that matter across AI conversations.</p>"
+    intro = "<p>Save the details you repeat. Copy what you need into any AI chat.</p>"
     main = ""
     members = None
     scores = None
@@ -466,6 +481,19 @@ def render(
         intro = "<p>Your go-to memories, ready to reuse.</p>"
         members = pins
         heading = "Pinned memories"
+    elif path == "/profiles/start" or (
+        path == "/profiles/new"
+        and not any(any(iter_facts(c)) for c in contents.values())
+    ):
+        title = "Build a starter profile"
+        intro = "<p>Answer one or more questions. You’ll review what to copy into your chat.</p>"
+        taken = set(names) | {slugify(p["name"]) for p in profiles.values()}
+        default = "About me"
+        number = 1
+        while slugify(default) in taken:
+            number += 1
+            default = f"About me {number}"
+        main = starter_form(token, default, taken)
     elif path.startswith("/profiles/"):
         uid = path.split("/")[2]
         if uid == "new":
@@ -476,12 +504,19 @@ def render(
         if not uid or path.endswith("/edit"):
             title = "Edit profile" if uid else "New profile"
             intro = "<p>Pick memories from any topic to reuse together.</p>"
+            if not uid:
+                intro += (
+                    '<p><a href="/profiles/start">Start with guided questions</a></p>'
+                )
             main = profile_form(token, uid, profile, names, contents)
         else:
             title = profile["name"]
-            members = set(profile["members"])
+            # Keep the original selection order when copying the profile again.
+            scores = {ref: -float(i) for i, ref in enumerate(profile["members"])}
+            members = set(scores)
             heading = "Profile memories"
-            intro = f"""<div class="actions"><a href="{path}/edit">{icon("edit")}Edit profile</a>
+            intro = f"""<p>Choose Copy context to review these memories and paste them into a chat.</p>
+            <div class="actions"><a href="{path}/edit">{icon("edit")}Edit profile</a>
             {control("trash", "Remove profile", 'data-open="drop-profile"')}</div>"""
             body += dialog(
                 "drop-profile",
@@ -542,6 +577,10 @@ def render(
             )
             main += f'<p class="empty">{message} <button id="retry">Search again</button></p>'
         elif path == "/":
+            main += f"""<div class="start-links">
+                <a href="/profiles/start">{icon("profile")}Build a starter profile</a>
+                <button data-open="import">{icon("file")}Import notes</button>
+            </div>"""
             main += examples()
         elif path == "/pinned":
             main = '<p class="empty">Select the pin beside a memory to keep it here. <a href="/">See all memories</a></p>'
