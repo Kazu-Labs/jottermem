@@ -209,7 +209,25 @@ document.addEventListener("DOMContentLoaded", () => {
     if (restricted) env.JOTTERMEM_TOPICS = topics.join(",");
     const invalid = restricted && !topics.length;
     $("#connect [data-copy]").disabled = invalid;
-    config.textContent = invalid ? "Select a topic below or create one first." : JSON.stringify(options, null, 2);
+    const client = $("#mcp-client").value;
+    $("#config-guide").textContent = {
+      generic: "Merge this configuration into your client’s MCP settings, then restart the client.",
+      desktop: "Merge the Jottermem entry under mcpServers in Settings → Developer → Edit Config. Restart Claude Desktop.",
+      claude: "Merge into .mcp.json in your project and restart Claude Code. Keep personal paths out of Git.",
+      codex: "Merge both tables into ~/.codex/config.toml. Restart Codex and run codex mcp list.",
+      cursor: "Merge the Jottermem entry under mcpServers in ~/.cursor/mcp.json. Restart Cursor."
+    }[client];
+    if (invalid) {
+      config.textContent = "Choose at least one topic first.";
+      return;
+    }
+    config.textContent = client === "codex" ? [
+      "[mcp_servers.jottermem]",
+      "command = " + JSON.stringify(options.mcpServers.jottermem.command),
+      "",
+      "[mcp_servers.jottermem.env]",
+      ...Object.entries(env).map(([key, value]) => key + " = " + JSON.stringify(value))
+    ].join("\n") : JSON.stringify(options, null, 2);
   };
 
   const importer = $("#import-form");

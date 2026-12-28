@@ -108,3 +108,50 @@ dialog::backdrop { background:#17151165 }
 #entries details { padding:15px 20px; margin-top:12px }
 #entries summary { cursor:pointer }
 #entries .saved-text { margin-bottom:0;font-size:14px }
+
+.workspace details>summary{cursor:pointer;font-weight:550}
+.workspace .check-row{display:flex;gap:12px;align-items:flex-start;cursor:pointer;font-size:14px;font-weight:400;overflow-wrap:anywhere}
+.workspace .check-row input{flex:none;accent-color:var(--accent);margin:3px 0 0;width:16px;height:16px}
+#grants form{border-block-start:1px solid var(--line);margin-top:18px}
+#grants h3{margin-top:14px}
+
+#picker, #import-review, #backups {margin:25px 0}
+#picker details,#backups details{border-top:1px solid var(--line);padding-top:16px;margin-top:20px}
+#picker .row,#backups .row{margin-top:20px}
+#candidates{max-height:44vh;overflow:auto;margin-top:12px;border-block:1px solid var(--line)}
+#candidates label{margin:0;padding:14px 4px}
+#candidates label+label{border-top:1px solid var(--line)}
+#candidates span{white-space:pre-wrap}
+#candidates .meta{display:block;margin-bottom:4px}
+#backups .note{font-weight:400}
+#import-review .row{margin-top:4px}
+#backups h2{margin-top:40px}
+.workspace main>a:first-child{display:inline-block;margin-bottom:18px}
+#backups button{white-space:normal}
+#qr-modal :is(canvas,video){width:min(100%,320px);height:auto;margin:18px auto;display:block}
+#qr-modal h2{margin:0}
+#folder-help[open]{padding-bottom:16px}
+#folder-help{margin-bottom:16px}
+#pair #connect{margin-top:12px}
+#automatic p:last-child{margin-bottom:0}
+.first-links,#overview{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+#welcome .lead{margin-bottom:8px}
+#welcome .first-links{margin:0 0 22px}
+#welcome #try{color:var(--accent);font-weight:500}
+#welcome #try:hover{text-decoration:underline}
+#overview{margin-bottom:20px}
+#overview a{color:var(--muted);font-size:13px}
+#find-note{display:flex;flex:1;align-items:center;justify-content:space-between;color:var(--muted);gap:12px;font-weight:400}
+#find-note span{padding:0 6px;border:1px solid var(--line);border-radius:6px}
+#example-lines{padding-block:6px;border-block:1px solid var(--line)}
+#example-reply:empty{display:none}
+#trial .saved-text{font-size:15px}
+.workspace [role=status] a{color:inherit;text-decoration:underline}
+@media(max-width:480px){
+ .filters input{flex-basis:100%}
+ .filters select{flex:1;min-width:0}
+ .workspace.settings .bar{width:100%;padding-inline:12px}
+}
+#picker button,#import-review button { white-space:normal }
+#import-review .row + #candidates { margin-top:14px }
+#candidates + p { margin:14px 0 }

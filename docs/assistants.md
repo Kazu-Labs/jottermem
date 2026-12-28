@@ -8,11 +8,11 @@ This works with ChatGPT, Claude and other chats. You can stop here if you don’
 
 ## Browser extension
 
-The **v0.8 preview** runs in desktop Chrome or Edge 127+ without Python or an account with Jottermem. The extension is a separate download. Connecting it to the local Markdown editor requires Jottermem 0.5.0 or later. [How the extension handles your data](extension-privacy.md)
+The **v0.9 preview** runs in desktop Chrome or Edge 127+ without Python or an account with Jottermem. The extension is a separate download. Connecting it to the local Markdown editor requires Jottermem 0.5.0 or later. [How the extension handles your data](extension-privacy.md)
 
 ### Install and try it
 
-1. [Download the extension ZIP](https://github.com/Kazu-Labs/jottermem/releases/download/v0.5.0/Jottermem-extension.zip) or choose **Get Jottermem → Download extension ZIP** in the packaged demo. Extract `Jottermem-extension.zip` into a folder you’ll keep. If you have a [GitHub source ZIP](https://github.com/Kazu-Labs/jottermem/archive/refs/heads/main.zip) or the full preview bundle, use the **extension** folder inside it.
+1. [Download the extension ZIP](https://github.com/Kazu-Labs/jottermem/releases/download/v0.6.0/Jottermem-extension.zip) or choose **Get Jottermem → Download extension ZIP** in the packaged demo. Extract `Jottermem-extension.zip` into a folder you’ll keep. If you have a [GitHub source ZIP](https://github.com/Kazu-Labs/jottermem/archive/refs/heads/main.zip) or the full preview bundle, use the **extension** folder inside it.
 2. Paste `chrome://extensions` or `edge://extensions` into a new tab. Turn on **Developer mode**, choose **Load unpacked** and select the folder containing `manifest.json`. Pin Jottermem from the browser’s Extensions menu. If your organization blocks unpacked extensions, use the [manual editor](../README.md#open-the-editor).
 3. **Home** opens automatically. Select your assistants and approve access only for the sites you choose, or select **Start without site access**. Summaries and automatic saving are optional and off by default.
 4. Edit the example or keep “I prefer short answers.” Choose **Save memory**. Review the saved text, then **Copy draft** or **Continue in Claude**. Connecting a second assistant from Home asks for that site alone and turns on review before saving. You still choose when to put the memory into a draft.
@@ -20,6 +20,26 @@ The **v0.8 preview** runs in desktop Chrome or Edge 127+ without Python or an ac
 **Already installed?** Back up your notes. Replace the files in the original extension folder, click **Reload** on the extensions page and refresh open chats. Changing the folder path can create a separate browser library.
 
 **Try capturing from a chat.** Before saving your first memory, expand **Try saving from ChatGPT instead** on Home. Copy the example, open ChatGPT and send it. In **Ask first** mode, open Jottermem in that tab and review the suggestion. If a reply changes the suggestion while you’re editing, choose **Review update**. Check **Your previous edits** before saving. Those edits last only in the open popup. For project handoffs, see [Conversation summaries](#conversation-summaries).
+
+### Try the v0.9 preview
+
+The v0.6.0 release includes the v0.9 extension preview. Choose **Try a sample handoff** on Home for a fictional conversation. Change what’s checked and compare the sample reply. The example needs no site permissions and saves nothing.
+
+**Bring your notes.** Choose **Memories → Import**. Select ChatGPT or Claude `conversations.json`, Gemini Takeout `MyActivity.json` with English “Prompted” or “Asked” entries, or Markdown and plain text files. You can select a ZIP containing these files, including an Obsidian vault. Extract larger archives first. Imports accept up to 40 MB of files and 2,000 supported entries, and show up to 500 candidates at a time. Try smaller batches for the rest.
+
+Jottermem reads user messages on the active ChatGPT branch and human turns in Claude exports. It looks for useful details locally and skips assistant replies. Markdown and text files become individual lines. Inspect each candidate for sensitive or outdated content. No boxes start checked. Selected notes join your library and sync to connected editors and devices.
+
+**Find a memory.** Press `/` on Home to search, filter by type or source, or open **Needs review**. Temporary notes leave draft suggestions after seven days on this device, or if the local date is unknown. They remain available for manual review. Type a project name or “pick up where we left off” in a connected chat. The panel explains the match. Related words and some multilingual preferences are recognized locally. Results are suggestions. **Build recap** leaves explicitly replaced choices unchecked when it recognizes a switch.
+
+**Add a writing preference.** Save “I prefer short answers.” Open **Settings → Automatically add trusted preferences**, select the exact text and choose **Save for Claude**. Try typing a question in a new Claude chat. After a pause, Jottermem can append approved text to the focused draft. The site sees the text immediately. You can edit or remove it before sending. This is separate from Auto-save. You can authorize up to three preferences per connected ChatGPT, Claude or Gemini site. Editing a note or disconnecting the site invalidates approval. Uncheck the preference and save to turn it off. Pause capture to suspend additions.
+
+**Back up and recover.** In **Settings → Backups and version history**, choose **Download backup**. Save the `.jmb` file and use **Copy recovery code** to put the code in a password manager. Your device sync code is separate. To recover, expand **Restore a downloaded backup**, paste the recovery code and choose your file. Select the notes to add. Identical notes are skipped and existing versions are preserved. Restored memories get new IDs without automatic sharing permissions.
+
+Enable **Keep the last 12 versions** for local history. Downloads also create a local copy. History can contain deleted notes. Use **Clear history and reset code** to remove local versions and the recovery code. Save the code first if you still need your downloaded files. Uninstalling clears local history.
+
+**Pair a computer.** In **Settings → Sync devices**, expand **Where should I put the folder?** for provider instructions. After setting up sync, choose **Show QR code**. On the other computer select **Join another device** and scan with your camera, select a QR image or paste the code. Choose the same synced folder on both devices. Treat images of the code like the key itself. See [device sync](#sync-computers) for details.
+
+**Experimental assistants.** Perplexity, Copilot and Grok are under **Settings → More assistants**. Enable each separately. Layout changes can break detection. Use manual copy if a draft cannot be filled.
 
 ### In the chat
 
@@ -68,7 +88,7 @@ The extension’s topic field maps to a Markdown topic. Saved bullets, edits and
 | Ask first | Get suggestions from newly sent messages. Save only what you approve. |
 | Auto-save | Save matching details immediately. Review, edit or remove them from the extension. Connected devices receive saved changes. |
 
-On enabled sites, Jottermem compares draft words and common topics with saved notes locally. It displays up to three matches in the extension. It never automatically inserts a note or sends a message. Disable a site by switching it to **Off**.
+On enabled sites, Jottermem compares draft words and common topics with saved notes locally. It displays up to three matches in the extension. Insertion requires a user action by default. The v0.9 preview has a separate opt-in for writing preferences. Jottermem never sends a message. Disable a site by switching it to **Off**.
 
 Capture checks a send gesture and a matching new user turn. It skips existing history. Reading new replies requires enabling summaries for the selected sites. Short English statements such as “I use TypeScript” are recognized by local rules. Some statements will be missed or misclassified. Filters for likely secrets are imperfect. Keep capture off in sensitive chats. Private browsing is disabled. If a site changes its layout or a send goes undetected, save a note manually in the popup.
 
@@ -172,9 +192,11 @@ The flags set `JOTTERMEM_READ_ONLY=1` and `JOTTERMEM_TOPICS=learning,preferences
 | --- | --- |
 | Claude Desktop | Open **Settings → Developer → Edit Config**. Use the generated `connect/claude_desktop_config.json`. |
 | Claude Code | Use `connect/mcp.json` as the project’s `.mcp.json`. Keep personal paths and server settings out of shared commits. |
+| Cursor | Merge the `jottermem` entry from `connect/mcp.json` into `mcpServers` in `~/.cursor/mcp.json`. |
+| Codex | Merge both tables in `connect/codex.toml` into `~/.codex/config.toml`. Restart Codex and run `codex mcp list`. |
 | Other local MCP clients | Use the command and environment variable in `connect/mcp.json` with the client’s stdio settings. |
 
-Back up existing settings first. If the client already has an `mcpServers` object, copy only the **jottermem** entry into that object. Preserve other servers. The editor’s **Connect AI → Copy config** button also provides the JSON for the current folder. Restart the client and approve the server only if you trust it.
+Back up existing settings first. If the client already has an `mcpServers` object, copy only the **jottermem** entry into that object. Preserve other servers. The editor’s **Connect AI → Copy config** button provides the JSON for the current folder. Select **Codex** for TOML. The format changes preserve the chosen access limits. Restart the client and approve the server only if you trust it.
 
 ## Check the connection
 

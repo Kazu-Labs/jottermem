@@ -112,6 +112,7 @@ function draft(data, call, note, site) {
           : titled(note),
     ),
   );
+  if (data.reasons[note.id] && data.match) content.append(el("p", data.reasons[note.id]));
   const lines = note.text.split("\n");
   const time = data.touched[note.id];
   const meta = [
@@ -246,7 +247,7 @@ function privacy(data, call) {
       el("summary", "Forget this conversation"),
       el(
         "p",
-        "Remove these linked notes from your library and synced devices, clear pending suggestions and pause this chat. Other copies and the original chat remain.",
+        "Remove these linked notes from your library and synced devices, clear pending suggestions and pause this chat. Backups, version history and the original chat remain.",
       ),
     );
     for (const n of data.linked) details.append(el("div", n.text, "quote"));

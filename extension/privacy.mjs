@@ -11,7 +11,9 @@ async function scopeFor(tab, previous) {
   const { origin, pathname } = new URL(tab.url);
   const site = sites[origin];
   if (!site) return;
-  const path = pathname.match(/\/(?:c|chat|app)\/[a-zA-Z0-9_-]+\/?$/)?.[0].replace(/\/$/, "");
+  const path = pathname
+    .match(/\/(?:c|chat|app|search|chats|conversations)\/[a-zA-Z0-9_-]+\/?$/)?.[0]
+    .replace(/\/$/, "");
   if (!path) {
     const temporary = previous?.temporary && previous.origin === origin;
     return { origin, temporary: true, key: temporary ? previous.key : site + "-new-" + crypto.randomUUID() };

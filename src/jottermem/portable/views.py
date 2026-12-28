@@ -304,12 +304,22 @@ def dialogs(store: PortableStore, names: dict[str, str], token: str) -> str:
         <p>For any chat, copy a memory or use <strong>Copy context</strong> to preview the current list before sharing.</p>
         {browser_help}
         <h3>Connect a local MCP client</h3>
-        <p>Run <code>python -m pip install "jottermem[mcp]"</code> with Python 3.11 or newer. Merge this configuration into your client’s MCP settings, then restart the client.</p>
-        <pre>{snippet}</pre><button data-copy="pre">{icon("copy")}Copy config</button>
+        <p>Install once with Python 3.11 or newer.</p>
+        <code>python -m pip install "jottermem[mcp]"</code>
+        <label>Assistant
+        <select id="mcp-client">
+          <option value="generic">Other MCP client (JSON)</option>
+          <option value="desktop">Claude Desktop</option>
+          <option value="claude">Claude Code</option>
+          <option value="codex">Codex</option>
+          <option value="cursor">Cursor</option>
+        </select></label>
         <label class="check"><input type="checkbox" id="readonly">Read only</label>
         <label class="check"><input type="checkbox" id="restrict">Limit topics</label>
         <div id="scope" hidden>{"".join(f'<label class="check"><input type="checkbox" value="{s}">{esc(n)}</label>' for s, n in names.items())}</div>
-        <p>By default clients can read and write all topics. Select permissions before copying. Only connect clients you trust.</p>""",
+        <p>By default clients can read and write all topics. Only connect clients you trust.</p>
+        <p id="config-guide" aria-live="polite">Merge this configuration into your client’s MCP settings, then restart the client.</p>
+        <pre>{snippet}</pre><button data-copy="pre">{icon("copy")}Copy config</button>""",
     )
     result += dialog(
         "help",

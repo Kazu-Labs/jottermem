@@ -6,6 +6,9 @@ const paths = {
   "https://chatgpt.com": "/",
   "https://claude.ai": "/new",
   "https://gemini.google.com": "/app",
+  "https://www.perplexity.ai": "/",
+  "https://copilot.microsoft.com": "/",
+  "https://grok.com": "/",
 };
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 

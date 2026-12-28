@@ -41,7 +41,11 @@ For just the browser extension, run `python scripts/build_extension.py`. It writ
 
 After a store listing is approved and public, pass its 32-letter item ID with `--chrome-id` or `--edge-id` to the demo builder. The release workflow reads the corresponding repository variables `JOTTERMEM_CHROME_ID` and `JOTTERMEM_EDGE_ID`. Each unconfigured browser keeps the unpacked installation guide. Verify both choices with `python scripts/check_demo.py` and check the public listings before distribution.
 
-For the editor and extension together, build the wheel with `python -m build`, then run `python scripts/build_preview.py dist/jottermem-0.5.0-py3-none-any.whl dist/Jottermem-preview.zip` from this checkout. The wheel version follows the Python package. The browser extension has its own version in `extension/manifest.json`. Extract the archive before opening **Start here.html**.
+Use `python scripts/build_extension.py --firefox` to also build an unsigned Firefox 140+ developer preview. Load its extracted manifest as a temporary add-on from `about:debugging`. Firefox uses a sidebar and an event page. Folder sync requires Chrome or Edge. Test Firefox against the editor from the same checkout. Verify on a real browser before distribution.
+
+ZIP handling and QR support use local bundles checked into `extension/`. To reproduce them, run `npm ci --ignore-scripts` and `node build.mjs` in `scripts/vendor/`, then check the diff. Bundled notices are generated from pinned dependency licenses. No Node.js runtime is needed for installation.
+
+For the editor and extension together, build the wheel with `python -m build`, then run `python scripts/build_preview.py dist/jottermem-0.6.0-py3-none-any.whl dist/Jottermem-preview.zip` from this checkout. The wheel version follows the Python package. The browser extension has its own version in `extension/manifest.json`. Extract the archive before opening **Start here.html**.
 
 ## Maintainer release checklist
 

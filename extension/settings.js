@@ -1,5 +1,8 @@
-import { navigation } from "./workspace.mjs";
-import { sites } from "./memory.mjs";
+import { pairing } from "./pairing.mjs";
+import { canTrust, freshPaths } from "./trusted.mjs";
+import { conflicts } from "./insights.mjs";
+import { el, button, navigation } from "./workspace.mjs";
+import { sites, experimental } from "./memory.mjs";
 import { connection, pairingCode } from "./sync.mjs";
 import { request, $, status, syncLabel } from "./ui.mjs";
 
@@ -53,7 +56,7 @@ async function siteControls() {
     };
     label.append(select);
     row.append(label, toggle);
-    $("sites").append(row, error);
+    $(experimental[origin] ? "beta-sites" : "sites").append(row, error);
   }
 }
 
@@ -137,5 +140,69 @@ chrome.storage.onChanged.addListener((changes) => {
   if (changes.syncStatus || changes.editorStatus) display();
 });
 navigation();
+if (window.showDirectoryPicker) pairing();
+else {
+  $("sync-panel").hidden = $("sync-detail").hidden = true;
+  $("sync-help").textContent =
+    "Folder sync requires desktop Chrome or Edge. To move notes, use Backups and version history above.";
+}
 siteControls();
 display();
+
+async function grants() {
+  const {
+    modes = {},
+    trusted = {},
+    snapshots = [],
+  } = await chrome.storage.local.get(["modes", "trusted", "snapshots"]);
+  const box = $("grants");
+  box.replaceChildren();
+  const eligible = snapshots.filter((n) => canTrust(n) && !conflicts(n, snapshots).length);
+  if (!eligible.length) {
+    box.append(el("p", "Save a style preference like “I prefer short answers.” in Memories to get started."));
+    return;
+  }
+  for (const origin of Object.keys(freshPaths)) {
+    if (!modes[origin]) continue;
+    const form = el("form");
+    form.append(el("h3", sites[origin]));
+    const checks = eligible.map((note) => {
+      const input = el("input"),
+        label = el("label", null, "check-row");
+      input.type = "checkbox";
+      input.checked = !!trusted[origin]?.some(
+        (g) => g.id === note.id && g.writer === note.writer && g.version === note.version,
+      );
+      label.append(input, el("span", note.text));
+      form.append(label);
+      return input;
+    });
+    const submit = button("Save for " + sites[origin], null);
+    const message = el("p");
+    message.setAttribute("aria-live", "polite");
+    form.append(submit, message);
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      const refs = eligible
+        .filter((n, i) => checks[i].checked)
+        .map(({ id, writer, version }) => ({ id, writer, version }));
+      try {
+        await request({ type: "trust", origin, refs });
+        message.textContent = refs.length
+          ? "Enabled for new " + sites[origin] + " drafts."
+          : "Automatic additions are off.";
+      } catch (e) {
+        message.textContent = e.message;
+      }
+    };
+    submit.type = "submit";
+    box.append(form);
+  }
+  if (!box.childElementCount) box.append(el("p", "Connect ChatGPT, Claude or Gemini above first."));
+}
+$("automatic").ontoggle = () => {
+  if ($("automatic").open) grants();
+};
+chrome.storage.onChanged.addListener((c) => {
+  if ($("automatic").open && (c.modes || c.snapshots)) grants();
+});

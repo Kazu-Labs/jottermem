@@ -20,6 +20,24 @@
       "button.send-button,button[aria-label='Send message']",
       "model-response",
     ],
+    "https://www.perplexity.ai": [
+      '#ask-input,textarea[placeholder*="Ask"]',
+      '[data-testid="query-title"],[data-testid="user-message"]',
+      'button[aria-label="Submit"],button[data-testid="submit-button"]',
+      '[data-testid="answer"],[data-testid="assistant-message"]',
+    ],
+    "https://copilot.microsoft.com": [
+      'textarea#userInput,textarea[data-testid="composer-input"]',
+      '[data-content="user-message"],[data-testid="user-message"]',
+      'button[aria-label="Submit message"],button[data-testid="send-button"]',
+      '[data-content="ai-message"],[data-testid="assistant-message"]',
+    ],
+    "https://grok.com": [
+      'form textarea,textarea[aria-label*="Grok"],[contenteditable="true"].ProseMirror',
+      '[data-testid="user-message"],[data-role="user"]',
+      'button[aria-label="Submit"],button[data-testid="submit-button"]',
+      '[data-testid="assistant-message"],[data-role="assistant"]',
+    ],
   }[location.origin];
   if (!config) return;
   const [composer, author, sendButton, assistant] = config;
@@ -27,12 +45,19 @@
   const options = { capture: true, signal: controller.signal };
   const read = (field) => (field.value ?? field.innerText ?? "").trim();
   const normalize = (text) => text.replace(/\s+/g, " ").trim();
-  let timer, pendingTimer, observer, hint, hideTimer;
+  let preparation,
+    prepared = false,
+    timer,
+    pendingTimer,
+    observer,
+    hint,
+    hideTimer;
   const message = (payload) => chrome.runtime.sendMessage(payload).catch(() => null);
   let generation = 0,
     quietTimer;
   function cancel(clearDraft = true) {
     generation++;
+    clearTimeout(preparation);
     clearTimeout(quietTimer);
     observer?.disconnect();
     clearTimeout(pendingTimer);
@@ -47,6 +72,10 @@
   }
   function receive(event) {
     if (event.type === "disable") stop();
+    if (event.type === "grants") {
+      automatic = event.automatic;
+      clearTimeout(preparation);
+    }
     if (event.type === "muted") {
       muted = event.value;
       cancel();
@@ -62,7 +91,8 @@
 
   // A page can reposition its DOM. Only the browser-owned side panel can
   // see saved text or authorize an insertion, never this in-page launcher.
-  let muted = true;
+  let muted = true,
+    automatic = false;
   let pageURL = location.href;
   async function scope() {
     const href = location.href;
@@ -72,6 +102,7 @@
     if (!value || controller.signal.aborted) return;
     if (location.href !== href) return scope();
     muted = !!value.muted;
+    automatic = !!value.automatic;
     show(muted ? "Chat paused" : "");
   }
   function show(label, sticky = false) {
@@ -125,9 +156,14 @@
   }
   function switched() {
     if (pageURL === location.href) return;
+    prepared = false;
+    clearTimeout(preparation);
     const before = pageURL;
     pageURL = location.href;
-    if (permalink() && !/\/(?:c|chat|app)\/[a-zA-Z0-9_-]+/.test(new URL(before).pathname)) {
+    if (
+      permalink() &&
+      !/\/(?:c|chat|app|search|chats|conversations)\/[a-zA-Z0-9_-]+/.test(new URL(before).pathname)
+    ) {
       scope();
       return;
     }
@@ -141,7 +177,9 @@
   // New chats may acquire their permalink just after the first turn renders.
   // Keep the temporary identity only while that turn is still on the page.
   const permalink = () =>
-    location.pathname.match(/\/(?:c|chat|app)\/[a-zA-Z0-9_-]+\/?$/)?.[0].replace(/\/$/, "");
+    location.pathname
+      .match(/\/(?:c|chat|app|search|chats|conversations)\/[a-zA-Z0-9_-]+\/?$/)?.[0]
+      .replace(/\/$/, "");
   async function fingerprint(path) {
     const bytes = new TextEncoder().encode(location.origin + (path || crypto.randomUUID()));
     const hash = await crypto.subtle.digest("SHA-256", bytes);
@@ -267,6 +305,7 @@
     },
     options,
   );
+  document.addEventListener("compositionstart", () => clearTimeout(preparation), options);
   let lastMatch = "";
   document.addEventListener(
     "input",
@@ -274,6 +313,36 @@
       const field = event.target.closest(composer);
       if (muted || !field || !event.isTrusted) return;
       clearTimeout(timer);
+      clearTimeout(preparation);
+      const original = read(field);
+      if (
+        automatic &&
+        !prepared &&
+        event.inputType === "insertText" &&
+        original.length >= 8 &&
+        original.length <= 1200 &&
+        !event.isComposing &&
+        !permalink() &&
+        !document.querySelector(author)
+      ) {
+        preparation = setTimeout(async () => {
+          if (
+            muted ||
+            prepared ||
+            !field.isConnected ||
+            field !== document.activeElement ||
+            read(field) !== original ||
+            !document.hasFocus() ||
+            document.querySelector(author)
+          )
+            return;
+          const response = await message({ type: "prepare", text: original });
+          if (response?.prepared && !controller.signal.aborted) {
+            prepared = true;
+            show("Preference added · Review draft", true);
+          }
+        }, 1400);
+      }
       timer = setTimeout(async () => {
         const text = read(field);
         const result = await message({ type: "draft", text: text.slice(0, 1500) });

@@ -1,5 +1,6 @@
+import { category, expired } from "./recall.mjs";
 import { recapOptions, composeRecap } from "./recap.mjs";
-import { sites } from "./memory.mjs";
+import { sites, experimental } from "./memory.mjs";
 import { groups, headline, source, search, conflicts, project } from "./insights.mjs";
 import { navigation, destinations, el, button } from "./workspace.mjs";
 import { $, request, status } from "./ui.mjs";
@@ -28,7 +29,9 @@ function age(note) {
   return new Date(time).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 function meta(note) {
-  return [source(note) || note.name, note.capturedBy, age(note)].filter(Boolean).join(" · ");
+  return [source(note) || note.name, note.capturedBy, expired(note, touched) ? "Needs review" : age(note)]
+    .filter(Boolean)
+    .join(" · ");
 }
 function excerpt(note) {
   const lines = note.text.split("\n").slice(1);
@@ -60,6 +63,7 @@ function edit(note) {
   feedback("");
   destinations($("share"), note, modes, "", feedback);
   function dirty() {
+    $("expiry").hidden = category({ name: $("topic").value, text: $("text").value }) !== "Temporary";
     const changed = !note || note.text !== $("text").value || note.name !== $("topic").value;
     $("share").hidden = changed;
     $("commit").disabled = !changed;
@@ -96,9 +100,10 @@ function edit(note) {
 }
 
 function renderMemories() {
-  const filtered = search(notes, $("search").value).filter(
-    (n) => !$("filter").value || (source(n) || n.capturedBy || "Notes") === $("filter").value,
-  );
+  const kind = $("kind").value;
+  const filtered = search(notes, $("search").value)
+    .filter((n) => !kind || (kind === "expired" ? expired(n, touched) : category(n) === kind))
+    .filter((n) => !$("filter").value || (source(n) || n.capturedBy || "Notes") === $("filter").value);
   const issues = $("conflicts");
   issues.replaceChildren();
   const seen = new Set();
@@ -126,7 +131,7 @@ function renderMemories() {
       el(
         "p",
         notes.length
-          ? "No matches. Try a project name or change the source."
+          ? "No matches. Try another search or clear your filters."
           : "Save a detail here or connect an assistant on Home.",
       ),
     );
@@ -165,7 +170,11 @@ function reviewRecap(group) {
         choice.checked = input.checked;
         preview();
       };
-      label.append(input, el("span", choice.line), el("span", choice.site, "meta"));
+      label.append(
+        input,
+        el("span", choice.line),
+        el("span", choice.site + (choice.historical ? " · Previous decision" : ""), "meta"),
+      );
       return label;
     }),
   );
@@ -230,6 +239,7 @@ function handoffActions(card, note) {
   );
   const buttons = el("div", null, "share");
   for (const [origin, name] of Object.entries(sites)) {
+    if (experimental[origin]) continue;
     if (modes[origin]) continue;
     buttons.append(
       button("Connect " + name, async () => {
@@ -371,6 +381,7 @@ function renderHome() {
   $("hour").hidden = !!paused || !Object.keys(modes).length;
   $("resume-time").hidden = !paused || !resumeAt;
   if (resumeAt) $("resume-time").textContent = "Resumes at " + new Date(resumeAt).toLocaleTimeString();
+  $("overview").hidden = !notes.length;
   const all = groups(notes);
   const current = all.find((g) => g.key === selected) || all[0];
   const projects = $("projects"),
@@ -463,6 +474,7 @@ function render() {
 async function refresh() {
   const data = await request({ type: "list" });
   notes = data.notes;
+  await showLocation();
   touched = data.touched;
   ({
     modes = {},
@@ -472,8 +484,28 @@ async function refresh() {
   } = await chrome.storage.local.get(["modes", "summaries", "paused", "resumeAt"]));
   render();
 }
+async function showLocation() {
+  const { syncStatus, editor, editorStatus, backupError } = await chrome.storage.local.get([
+    "syncStatus",
+    "editor",
+    "editorStatus",
+    "backupError",
+  ]);
+  $("local-status").href = backupError ? "library.html#backups" : "settings.html";
+  $("local-status").textContent = backupError
+    ? "Check backup"
+    : syncStatus?.error || editorStatus?.error
+      ? "Check sync"
+      : syncStatus?.at
+        ? "Folder checked · " +
+          new Date(syncStatus.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+        : editor
+          ? "Editor connected"
+          : "Saved locally";
+}
 function onboard() {
   for (const [origin, name] of Object.entries(sites)) {
+    if (experimental[origin]) continue;
     const label = el("label");
     const box = el("input");
     box.type = "checkbox";
@@ -523,7 +555,57 @@ $("starter").onsubmit = async (event) => {
 navigation();
 onboard();
 $("search").oninput = renderMemories;
-$("filter").onchange = renderMemories;
+$("filter").onchange = $("kind").onchange = renderMemories;
+function findNote() {
+  location.hash = "#memories";
+  render();
+  $("search").focus();
+}
+$("find-note").onclick = findNote;
+window.addEventListener("keydown", (e) => {
+  if (
+    e.key === "/" &&
+    !e.metaKey &&
+    !e.ctrlKey &&
+    !e.altKey &&
+    !document.querySelector("dialog[open]") &&
+    !e.target.closest("input, textarea, select")
+  ) {
+    e.preventDefault();
+    findNote();
+  }
+});
+$("end-trial").onclick = () => $("trial").close();
+$("try").onclick = () => {
+  const rows = ["Wander is a walking guide to Kyoto.", "The map works offline.", "Our test budget is $200."];
+  const choices = rows.map((text, i) => {
+    const input = el("input"),
+      label = el("label", null, "check-row");
+    input.type = "checkbox";
+    input.checked = i !== 2;
+    label.append(input, el("span", text));
+    input.onchange = renderTrial;
+    return label;
+  });
+  function renderTrial() {
+    const text = rows.filter((_, i) => choices[i].firstChild.checked).join("\n");
+    $("example-preview").textContent = text
+      ? text + "\n\nWhat should we test next?"
+      : "Choose a detail to continue.";
+    $("example-next").disabled = !text;
+    $("example-reply").textContent = "";
+  }
+  $("example-lines").replaceChildren(...choices);
+  $("example-next").onclick = () => {
+    const [project, offline, budget] = choices.map((l) => l.firstChild.checked);
+    $("example-reply").textContent =
+      (project ? "Try a Kyoto walking route" : "Try a typical task") +
+      (offline ? " in airplane mode." : " with a first-time user.") +
+      (budget ? " Set aside $200 for testing." : "");
+  };
+  renderTrial();
+  $("trial").showModal();
+};
 $("new").onclick = () => edit();
 $("close").onclick = () => $("edit").close();
 window.addEventListener("hashchange", () => {
@@ -533,6 +615,7 @@ window.addEventListener("hashchange", () => {
 let last = "";
 chrome.storage.onChanged.addListener((changes) => {
   if (changes.shares && !$("history").hidden) renderHistory().catch((e) => status(e.message));
+  if (changes.syncStatus || changes.editorStatus || changes.editor || changes.backupError) showLocation();
   if (changes.snapshots || changes.modes || changes.summaries || changes.paused || changes.resumeAt) {
     const next = JSON.stringify([
       changes.paused?.newValue,

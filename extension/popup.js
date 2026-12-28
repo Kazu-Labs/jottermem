@@ -1,3 +1,4 @@
+import { openReview } from "./sidebar.mjs";
 import { privacy, destinations } from "./workspace.mjs";
 import { source, project } from "./insights.mjs";
 import { loadPreview } from "./draft.js";
@@ -144,8 +145,7 @@ async function start() {
   if (onChat) {
     $("panel").hidden = false;
     $("panel").onclick = () =>
-      chrome.sidePanel
-        .open({ tabId: tab.id })
+      openReview(tab.id)
         .then(() => window.close())
         .catch(() => status("Open Jottermem from the browser side panel."));
     const mode = modes[origin];

@@ -1,3 +1,4 @@
+import { openReview } from "./sidebar.mjs";
 import {
   activeScope,
   track,
@@ -10,11 +11,15 @@ import {
   purge,
   scopeKey,
 } from "./privacy.mjs";
+import { approved, canTrust, freshPaths } from "./trusted.mjs";
+import { appendRecords } from "./imports.mjs";
+import { checkpoint } from "./backups.mjs";
+import { rank } from "./recall.mjs";
 import { recapPrefix } from "./recap.mjs";
 import { centralSentence, conflicts, mentionedProject, project, source } from "./insights.mjs";
 import { insertDraft } from "./draft.js";
 import { handoff, selectedText } from "./handoff.mjs";
-import { sites, canonical, equivalent, extract, relevant } from "./memory.mjs";
+import { sites, canonical, equivalent, extract } from "./memory.mjs";
 import { safeTurn, summarize } from "./summary.mjs";
 import { connection, exchange } from "./sync.mjs";
 import { editorSync, linkEditor, unlinkEditor, localOrigin, permission } from "./editor.mjs";
@@ -25,7 +30,7 @@ const alarm = "sync";
 const perTab = (id) => "tab-" + id;
 const expires = 15 * 60 * 1000;
 const allowed = (origin) => chrome.permissions.contains({ origins: [origin + "/*"] });
-local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
+local.setAccessLevel?.({ accessLevel: "TRUSTED_CONTEXTS" });
 
 // Serialize read/modify/write operations, including delivery from different tabs
 // and sync alarms. UI edits also check the version originally displayed.
@@ -115,7 +120,15 @@ async function tabData(tabId, origin) {
 async function update(tabId, state) {
   const count = state.pending.length || state.ids.length;
   const key = perTab(tabId);
-  if (count || state.dismissed || state.warning || state.reply || state.context || state.latest)
+  if (
+    count ||
+    state.prepared ||
+    state.dismissed ||
+    state.warning ||
+    state.reply ||
+    state.context ||
+    state.latest
+  )
     await session.set({ [key]: state });
   else await session.remove(key);
   await chrome.action.setBadgeText({ tabId, text: count ? String(count) : "" }).catch(() => {});
@@ -195,25 +208,46 @@ async function chat(request, sender) {
   if (paused || !modes[origin]) return;
   const scope = await track({ ...sender.tab, url: sender.tab.url || sender.url });
   const muted = !!(await local.get("muted")).muted?.[scope?.key];
-  if (request.type === "scope") return { muted };
+  if (request.type === "scope") {
+    const { trusted = {} } = await local.get("trusted");
+    return { muted, automatic: !!trusted[origin]?.length };
+  }
   if (muted || !scope || scope.origin !== origin) return;
   const state = await tabData(tabId, origin);
   state.scope = scope.key;
   const data = await library();
+  if (request.type === "prepare") {
+    const url = sender.tab.url,
+      target = origin + freshPaths[origin];
+    if (!sender.tab.active || url !== target || state.prepared || state.dismissed || !request.text) return;
+    const { trusted = {} } = await local.get("trusted");
+    const notes = approved(origin, trusted, data.snapshots, data.touched, request.text);
+    if (!notes.length) return;
+    const text = notes.map((n) => n.text).join("\n");
+    const [result] = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: insertDraft,
+      args: [origin, text, null, url, request.text],
+    });
+    if (result?.result !== true) return;
+    state.prepared = true;
+    state.ids = [];
+    await update(tabId, state);
+    await rememberShare(
+      origin,
+      text,
+      notes.map((n) => n.id),
+    );
+    return { prepared: true };
+  }
   if (request.type === "draft") {
     const ordered = data.snapshots.sort((a, b) => (data.touched[b.id] || 0) - (data.touched[a.id] || 0));
     if (!request.text.trim()) delete state.dismissed;
-    const title = mentionedProject(request.text, ordered);
-    const matches =
-      title &&
-      ordered.filter(
-        (n) => !n.deleted && project(n) === title && !canonical(request.text).includes(canonical(n.text)),
-      );
-    state.ids = matches?.length ? matches.slice(0, 3).map((n) => n.id) : relevant(request.text, ordered);
-
-    if (state.dismissed) state.ids = state.ids.filter((id) => !state.dismissed.includes(id));
+    const matches = rank(request.text, ordered, data.touched).filter((m) => !state.dismissed?.includes(m.id));
+    state.ids = matches.map((m) => m.id);
+    state.reasons = Object.fromEntries(matches.map((m) => [m.id, m.confidence + " · " + m.reason]));
     await update(tabId, state);
-    return { matches: state.ids.length, project: !!matches?.length };
+    return { matches: matches.length, project: !!matches[0]?.project };
   }
   if (!["sent", "reply"].includes(request.type)) return;
   const sent = request.type === "sent";
@@ -319,8 +353,12 @@ async function configure(origin, mode, summarizeSite) {
       await update(Number(key.slice(4)), { pending: [], ids: [] });
   }
   if (mode === "off" || paused) {
-    if (mode === "off") delete modes[origin];
-    else modes[origin] = mode;
+    if (mode === "off") {
+      delete modes[origin];
+      const { trusted = {} } = await local.get("trusted");
+      delete trusted[origin];
+      await local.set({ trusted });
+    } else modes[origin] = mode;
     await local.set({ modes, summaries });
     if (registered.length) await chrome.scripting.unregisterContentScripts({ ids: [id] });
     for (const tab of await chrome.tabs.query({ url: matches })) {
@@ -364,6 +402,42 @@ async function setPaused(paused, hour = false) {
 }
 
 async function ui(r) {
+  if (r.type === "import") {
+    const { changes, count } = appendRecords(await library(), r.items);
+    await local.set(changes);
+    enqueue(() => sync());
+    return count;
+  }
+  if (r.type === "backup" && ["on", "off", "now", "clear"].includes(r.mode)) {
+    const { snapshots } = await library();
+    if (r.mode === "now" && !snapshots.some((n) => !n.deleted))
+      throw Error("Save a memory before downloading a backup.");
+    await checkpoint(snapshots, r.mode);
+    await local.remove("backupError");
+    await local.set({ backupAt: Date.now() });
+    return;
+  }
+  if (r.type === "trust") {
+    const { modes = {}, trusted = {} } = await local.get(["modes", "trusted"]);
+    const data = await library();
+    if (!Object.hasOwn(freshPaths, r.origin) || !modes[r.origin]) throw Error("Connect the assistant first.");
+    const selected = data.snapshots.filter((n) => r.refs.some((g) => sameVersion(n, g)));
+    if (
+      selected.length !== r.refs.length ||
+      selected.length > 3 ||
+      selected.some((n) => !canTrust(n) || conflicts(n, data.snapshots).length)
+    )
+      throw Error("Choose up to three current, non-conflicting style preferences.");
+    trusted[r.origin] = selected.map(ref);
+    await local.set({ trusted });
+    for (const tab of await chrome.tabs.query({ url: [r.origin + "/*"] })) {
+      if (!tab.incognito)
+        await chrome.tabs
+          .sendMessage(tab.id, { type: "grants", automatic: !!selected.length })
+          .catch(() => {});
+    }
+    return;
+  }
   if (r.type === "pause") return setPaused(r.paused === true, r.hour === true);
   if (r.type === "clearShares") return session.remove("shares");
   if (r.type === "panelSave") {
@@ -448,6 +522,7 @@ async function ui(r) {
       undo: undoNote,
       pending: state.pending,
       match: state.ids.includes(notes[0]?.id),
+      reasons: state.reasons || {},
     };
   }
   if (r.type === "setup") {
@@ -545,11 +620,12 @@ async function ui(r) {
 }
 
 chrome.runtime.onMessage.addListener((r, sender, reply) => {
+  if (!sender.origin && sender.url) sender = { ...sender, origin: new URL(sender.url).origin };
   if (sender.id !== chrome.runtime.id) return;
   const trusted = sender.url?.startsWith(chrome.runtime.getURL(""));
   if (!trusted && r.type === "open") {
     if (sender.frameId === 0 && !sender.tab.incognito && Object.hasOwn(sites, sender.origin)) {
-      chrome.sidePanel.open({ tabId: sender.tab.id }).then(
+      openReview(sender.tab.id).then(
         () => reply(true),
         () => reply(false),
       );
@@ -663,5 +739,19 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     state.pending.unshift(candidate);
     await update(tab.id, state);
   });
-  chrome.sidePanel.open({ tabId: tab.id }).catch(() => chrome.action.openPopup());
+  openReview(tab.id).catch(() => chrome.action.openPopup());
+});
+
+// Snapshot only saved records. Drafts, suggested notes, permissions and keys
+// stay outside history. A backup failure must never block a local save.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if ((area && area !== "local") || !changes.snapshots?.newValue) return;
+  enqueue(async () => {
+    try {
+      if (await checkpoint(changes.snapshots.newValue)) await local.set({ backupAt: Date.now() });
+      if ((await local.get("backupError")).backupError) await local.remove("backupError");
+    } catch (e) {
+      await local.set({ backupError: "Backup failed. " + e.message });
+    }
+  });
 });

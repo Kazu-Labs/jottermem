@@ -10,11 +10,33 @@ const defaults = new Map([
   ["Next", 1],
 ]);
 
+// An explicit switch is evidence about an exact, older choice. Retain
+// the original text and its source so the user can still include history.
+function decision(line) {
+  const text = canonical(line).replaceAll("’", "'");
+  const change = text.match(/^decision — (?:we|i) (?:switched|migrated|moved) from (.{1,80}?) to (.+)$/);
+  if (change && change[1] !== change[2]) return { from: change[1], to: change[2] };
+  const picked = text.match(
+    /^decision — (?:(?:we|i) (?:chose|picked|selected|decided on|settled on|went with|switched to)|let's (?:go with|use|choose)) (.+)$/,
+  );
+  return { to: picked?.[1] };
+}
+
 // The caller supplies newest conversations first. Prefer their latest updates,
 // then restore a readable order for the selection and the outgoing draft.
 export function recapOptions(notes) {
   const seen = new Set(),
     options = [];
+  const replaced = new Set(),
+    current = new Set();
+  for (const note of notes) {
+    for (const line of note.text.split("\n").reverse()) {
+      const { from, to } = decision(line);
+      if (!from) continue;
+      if (!current.has(from)) replaced.add(from);
+      if (!replaced.has(to)) current.add(to);
+    }
+  }
   const remaining = new Map(defaults);
   let length = recapPrefix.length + project(notes[0]).length;
   for (const note of notes) {
@@ -26,12 +48,20 @@ export function recapOptions(notes) {
       if (!line || seen.has(canonical(line))) continue;
       seen.add(canonical(line));
       if (label === "Project" && line === "Project — " + project(note)) continue;
-      const checked = remaining.get(label) > 0 && length + line.length + 1 <= recapLimit;
+      const historical = label === "Decision" && replaced.has(decision(line).to);
+      const checked = !historical && remaining.get(label) > 0 && length + line.length + 1 <= recapLimit;
       if (checked) {
         remaining.set(label, remaining.get(label) - 1);
         length += line.length + 1;
       }
-      options.push({ ref: { id, writer, version, index }, site: source(note), line, label, checked });
+      options.push({
+        ref: { id, writer, version, index },
+        site: source(note),
+        line,
+        label,
+        checked,
+        historical,
+      });
     }
   }
   const order = [...defaults.keys(), "Open question"];

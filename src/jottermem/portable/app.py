@@ -155,7 +155,11 @@ def make_handler(
             origin = self.headers.get("Origin")
             key = self.headers.get("X-Jottermem-Key", "")
             if (
-                origin and not re.fullmatch(r"chrome-extension://[a-p]{32}", origin)
+                origin
+                and not re.fullmatch(
+                    r"chrome-extension://[a-p]{32}|moz-extension://[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}",
+                    origin,
+                )
             ) or not re.fullmatch("[a-f0-9]{64}", key):
                 self._json({"error": "Access denied."}, 403)
                 return
