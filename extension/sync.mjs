@@ -13,7 +13,7 @@ export function pairingCode() {
     .replaceAll("+", "-");
 }
 
-function keyFromCode(code) {
+export function keyFromCode(code) {
   if (!/^[a-zA-Z0-9_-]{43}$/.test(code)) throw Error("Paste the complete sync code from your first device.");
   const bytes = Uint8Array.from(atob(code.replaceAll("_", "/").replaceAll("-", "+") + "="), (c) =>
     c.charCodeAt(0),

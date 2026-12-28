@@ -151,12 +151,15 @@ def test_browser_endpoints_require_explicit_grant_and_support_revocation(tmp_pat
                 {},
                 {"X-Jottermem-Key": "e" * 64},
                 {**headers, "Origin": "https://example.org"},
+                {**headers, "Origin": "moz-extension://invalid"},
             ]:
                 with pytest.raises(HTTPError) as denied:
                     post("sync", b"[]", bad)
                 assert denied.value.code == 403
             result = post("sync", json.dumps([record("Private")]).encode(), headers)
             assert result["changed"]
+            firefox = {**headers, "Origin": "moz-extension://e9fa8743-e172-4243-8731-ca5b863414bd"}
+            assert post("sync", b"[]", firefox)["records"] == result["records"]
             post("unlink", b"", headers)
             with pytest.raises(HTTPError) as denied:
                 post("sync", b"[]", headers)

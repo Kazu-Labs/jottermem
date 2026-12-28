@@ -89,6 +89,17 @@ The files are plain text. Anyone with file access can read them. The editor make
 
 Matching runs locally. It can miss details and private information. Review what you share. [How summaries work](https://github.com/Kazu-Labs/jottermem/blob/v0.5.0/docs/assistants.md#conversation-summaries)
 
+### Try the next extension preview from source
+
+The v0.9 preview lives in this checkout. The v0.5.0 release ZIP above contains the earlier v0.8 extension. To try the new features, choose **Load unpacked** and select this checkout’s `extension/` directory in desktop Chrome or Edge.
+
+- **Try a sample handoff** on Home. See exactly what a second assistant would receive before granting site access.
+- **Memories → Import** lets you review selected details from a chat export or Markdown notes. Press `/` on Home to find them again.
+- **Settings → Backups and version history** lets you download an encrypted copy. Save the recovery code separately.
+- **Settings → Automatically add trusted preferences** can add a specific writing preference to new drafts on a site you choose. This is off by default. The site can read the added text immediately.
+
+See the [preview guide](https://github.com/Kazu-Labs/jottermem/blob/main/docs/assistants.md#try-the-v09-preview) for limits, recovery and QR pairing.
+
 ### Connect an MCP client
 
 For direct folder access, use a trusted client that supports local [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) servers.

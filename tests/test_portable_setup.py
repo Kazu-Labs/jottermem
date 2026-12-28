@@ -1,6 +1,5 @@
 import json
 
-
 from jottermem.portable.setup import (
     _find_drive_folders,
     _looks_drive_synced,
@@ -178,3 +177,30 @@ def test_connection_guide_describes_folder_access_and_verification(tmp_path):
     assert "Check the connection" in guide
     assert "JOTTERMEM_PORTABLE_PATH" in guide
     assert "separate database" in guide
+
+
+def test_codex_and_cursor_respect_restricted_access(tmp_path, monkeypatch):
+    import sys
+
+    from jottermem.portable.access import Access
+
+    monkeypatch.setattr(
+        "jottermem.portable.setup._resolve_command",
+        lambda _: r"C:\My Tools\jottermem-portable-mcp.exe",
+    )
+    root = run_wizard(
+        backend="local",
+        path=str(tmp_path / "Mémoire 📝"),
+        access=Access.parse("1", "work,learning"),
+    )
+    folder = root / "connect"
+    server = json.loads((folder / "mcp.json").read_text())["mcpServers"]["jottermem"]
+    text = (folder / "codex.toml").read_text(encoding="utf-8")
+    assert 'JOTTERMEM_READ_ONLY = "1"' in text
+    assert 'JOTTERMEM_TOPICS = "work,learning"' in text
+    if sys.version_info >= (3, 11):
+        import tomllib
+
+        assert tomllib.loads(text)["mcp_servers"]["jottermem"] == server
+    guide = (folder / "CONNECT.md").read_text(encoding="utf-8")
+    assert "~/.cursor/mcp.json" in guide and "~/.codex/config.toml" in guide

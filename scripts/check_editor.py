@@ -1,3 +1,4 @@
+from shutil import which
 from tempfile import TemporaryDirectory
 from threading import Thread
 
@@ -121,6 +122,14 @@ def run(page, url):
     assert loc("#connect [data-copy]").is_disabled()
     click("#scope input[value=python]")
     assert '"JOTTERMEM_TOPICS": "python"' in loc("#connect pre").inner_text()
+    loc("#mcp-client").select_option("codex")
+    config = loc("#connect pre").text_content()
+    assert "[mcp_servers.jottermem.env]" in config
+    assert 'JOTTERMEM_TOPICS = "python"' in config
+    assert 'JOTTERMEM_READ_ONLY = "1"' in config
+    loc("#mcp-client").select_option("cursor")
+    assert "~/.cursor/mcp.json" in loc("#config-guide").inner_text()
+    assert '"JOTTERMEM_TOPICS": "python"' in loc("#connect pre").inner_text()
     shot("connect")
     print("Complete", errors)
     assert not errors, errors
@@ -132,7 +141,7 @@ with (
     serve(tmp, port=0, open_browser=False) as server,
 ):
     Thread(target=server.serve_forever, daemon=True).start()
-    b = pw.chromium.launch(channel="chromium")
+    b = pw.chromium.launch(executable_path=which("chromium"))
     pg = b.new_page(
         viewport={"width": 1100, "height": 830},
         permissions=["clipboard-read", "clipboard-write"],

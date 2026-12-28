@@ -11,7 +11,7 @@ def check_summary(browser, route, base):
     p.wait_for_selector("#sites select")
     box = p.get_by_label("ChatGPT summaries")
     assert box.is_disabled()
-    mode = p.locator("select").first
+    mode = p.locator("#sites select").first
     mode.select_option("review")
     p.wait_for_function("localStorage.disk?.includes('review')")
 
@@ -34,7 +34,7 @@ def check_summary(browser, route, base):
 
     assert not turn("We picked Rust.").get("turn")
     box.check()
-    p.locator("select").nth(1).select_option("review")
+    p.locator("#sites select").nth(1).select_option("review")
     p.wait_for_function("localStorage.disk.includes('claude.ai')")
     p.goto(base + "popup.html")
     p.wait_for_selector("#snapshots option", state="attached")

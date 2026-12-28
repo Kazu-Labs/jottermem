@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Import and recovery · Jottermem</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="popup.css">
+<link rel="stylesheet" href="workspace.css">
+<script type="module" src="library.js"></script>
+<body class="workspace">
+<main>
+<a href="home.html#memories">‹ Memories</a>
+<h1>Bring your notes</h1>
+<p class="lead">Choose what to keep. Your files are read in this browser.</p>
+<section class="card" id="picker">
+ <h2>Import memories</h2>
+ <p>Choose a ChatGPT or Claude export, Gemini activity JSON, Markdown, Obsidian notes or plain text. Use a ZIP for a folder of notes.</p>
+ <div class="row"><button class="primary" id="choose">Choose files</button><button hidden id="cancel-read">Cancel</button><span class="meta">ZIP, JSON, MD or TXT · 40 MB total</span></div>
+ <input type="file" id="files" hidden multiple accept=".json,.md,.txt,.zip">
+ <details><summary>How it works</summary><p>Jottermem looks for preferences and project updates in your own messages. Assistant replies are skipped. Text and Markdown are split into lines. Review every selection for private details.</p></details>
+</section>
+<section class="card" id="import-review" hidden>
+ <div class="row"><h2 id="count" tabindex="-1"></h2><button id="cancel" class="quiet">Cancel</button></div>
+ <p id="report"></p>
+ <div class="row"><button class="quiet" id="select">Select all</button><span id="picked" class="meta"></span></div>
+ <div id="candidates"></div>
+ <p>Only checked memories will be added. Connected editors and devices will receive them. Existing notes stay unchanged.</p>
+ <button id="save" class="primary" disabled>Save selected</button>
+</section>
+<p role="status" aria-live="polite"></p>
+<section id="backups">
+ <h2>Backups</h2>
+ <p>Keep encrypted copies of saved notes in this browser. Downloading also saves a local version. To open a download, you need your recovery code. Store the code separately in a password manager.</p>
+ <section class="card">
+  <label class="check-row"><input type="checkbox" id="auto-backup"><span>Keep the last 12 versions on this device</span></label>
+  <p>Local history can include notes you delete or forget. Clear history to remove those copies. Removing the extension removes local versions and the code.</p>
+  <div class="row"><button id="download">Download backup</button><button id="copy-key" disabled>Copy recovery code</button></div>
+  <p id="backup-info" aria-live="polite"></p>
+  <details id="previous" hidden><summary>Version history</summary>
+   <div id="versions"></div>
+   <button class="quiet" id="erase">Clear history and reset code</button>
+  </details>
+  <details id="from-disk"><summary>Restore a downloaded backup</summary>
+   <label>Recovery code<input id="recovery-code" type="password" autocomplete="off" spellcheck="false"></label>
+   <input id="file-backup" type="file" hidden accept=".jmb">
+   <button id="restore">Choose backup</button>
+  </details>
+ </section>
+</section>
+</main>
+</body>
+</html>

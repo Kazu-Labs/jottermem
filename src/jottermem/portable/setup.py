@@ -120,6 +120,18 @@ def _connect_markdown(
         f"claude mcp add{flags} --env JOTTERMEM_PORTABLE_PATH={shlex.quote(str(store_path))} jottermem -- {shlex.quote(command)}",
         "```",
         "",
+        "## Cursor",
+        "",
+        "Merge the `jottermem` entry in `connect/mcp.json` into `mcpServers` in",
+        "`~/.cursor/mcp.json`. Restart Cursor and check the MCP tools list.",
+        "",
+        "## Codex",
+        "",
+        "Copy the two tables in `connect/codex.toml` into `~/.codex/config.toml`.",
+        "Replace any existing Jottermem tables. Keep the environment settings",
+        "with the command to preserve your chosen folder and permissions.",
+        "Restart Codex and run `codex mcp list` to check the connection.",
+        "",
         "## ChatGPT",
         "",
         "In the editor, choose Copy context. Review the preview and paste it into a chat.",
@@ -164,6 +176,19 @@ def _write_connect_files(
     (connect_dir / "claude_desktop_config.json").write_text(
         json.dumps(snippet, indent=2) + "\n"
     )
+    server = snippet["mcpServers"]["jottermem"]
+    # TOML basic strings share JSON quoting. Preserve non-ASCII paths directly.
+    codex = [
+        "[mcp_servers.jottermem]",
+        f"command = {json.dumps(server['command'], ensure_ascii=False)}",
+        "",
+        "[mcp_servers.jottermem.env]",
+        *(
+            f"{key} = {json.dumps(value, ensure_ascii=False)}"
+            for key, value in server["env"].items()
+        ),
+    ]
+    (connect_dir / "codex.toml").write_text("\n".join(codex) + "\n", encoding="utf-8")
     (connect_dir / "CONNECT.md").write_text(
         _connect_markdown(store.root, backend, access), encoding="utf-8"
     )

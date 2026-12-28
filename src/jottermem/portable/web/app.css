@@ -140,6 +140,8 @@ dialog header { justify-content: space-between; margin-bottom: 17px }
 dialog p { color: var(--muted); font-size: 14px; margin: 12px 0 }
 dialog .primary, dialog .danger { margin: 20px 0 0 auto }
 dialog input { margin-top: 6px }
+#mcp-client { display:block; margin:6px 0 14px; width:100%; background:var(--bg); color:inherit; font:inherit; border:1px solid var(--line); border-radius:10px; padding:10px }
+#connect pre { max-height:28vh; overflow:auto; overflow-wrap:anywhere }
 .choices { max-height: 32vh; overflow-y: auto; margin-bottom: 15px; border-bottom: 1px solid var(--line); padding-bottom: 10px }
 .choices button { width: 100% }
 #markdown { width: min(800px,94%) }

@@ -6,7 +6,7 @@
 * { box-sizing:border-box }
 [hidden] { display:none !important }
 body { width:350px; margin:18px; background:var(--bg); color:var(--ink); font:14px/1.48 system-ui,sans-serif }
-header, h1, .actions, footer, #site, #sites label { display:flex; gap:8px; align-items:center; justify-content:space-between }
+header, h1, .actions, footer, #site, :is(#sites,#beta-sites) label { display:flex; gap:8px; align-items:center; justify-content:space-between }
 h1, h2 { margin:0; font:500 27px/1.15 Georgia,serif; letter-spacing:-.8px; justify-content:flex-start }
 h2 { margin-top:32px; font-size:32px }
 p { color:var(--muted); margin:10px 0; font-size:13px }
@@ -46,12 +46,12 @@ body.settings { margin:36px auto 65px; width:min(580px,100% - 40px); font-size:1
 .panel { background:var(--field); border:1px solid var(--line); padding:18px 22px; border-radius:18px; margin-top:18px }
 .panel p:first-child { margin-top:0 }
 .panel p:last-child { margin-bottom:0 }
-#sites .site-row { display:flex; align-items:center; flex-wrap:wrap; gap:12px 24px; padding-bottom:12px; border-bottom:1px solid var(--line); margin-bottom:12px }
-#sites label { margin:0 }
-#sites label:first-child { flex:1; font-size:15px }
-#sites label:last-child { color:var(--muted); cursor:pointer; font-weight:450 }
-#sites label:has(:disabled) { opacity:.55; cursor:default }
-#sites input { width:16px; height:16px; margin:0; accent-color:#b44e30 }
+:is(#sites,#beta-sites) .site-row { display:flex; align-items:center; flex-wrap:wrap; gap:12px 24px; padding-bottom:12px; border-bottom:1px solid var(--line); margin-bottom:12px }
+:is(#sites,#beta-sites) label { margin:0 }
+:is(#sites,#beta-sites) label:first-child { flex:1; font-size:15px }
+:is(#sites,#beta-sites) label:last-child { color:var(--muted); cursor:pointer; font-weight:450 }
+:is(#sites,#beta-sites) label:has(:disabled) { opacity:.55; cursor:default }
+:is(#sites,#beta-sites) input { width:16px; height:16px; margin:0; accent-color:#b44e30 }
 #related:not([hidden]):has(#matches[hidden]) { padding:0; margin-bottom:-6px; background:none }
 #related:not([hidden]):has(#matches[hidden]) + #library { font-size:0 }
 #related:not([hidden]) ~ label:has(#name) { display:flex; align-items:center; gap:12px }
@@ -60,7 +60,7 @@ textarea.summary { max-height:175px }
 #related:not([hidden]) ~ label textarea.summary { max-height:215px }
 #related:not([hidden]):has(#matches:not([hidden])) ~ label textarea.summary { max-height:114px }
 #editor-state:not([hidden]) ~ label textarea.summary { max-height:125px }
-#sites select { width:145px; margin:0; background:var(--bg) }
+:is(#sites,#beta-sites) select { width:145px; margin:0; background:var(--bg) }
 .settings .actions { flex-wrap:wrap; margin-top:14px }
 .settings button { padding:10px 15px; font-size:14px }
 .settings [role=status]:empty, small:empty { display:none }

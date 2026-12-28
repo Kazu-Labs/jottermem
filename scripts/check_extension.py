@@ -1,5 +1,6 @@
 """Run the popup and worker with a test Chrome API and real Chromium file handles."""
 
+import json
 import re
 import shutil
 from pathlib import Path
@@ -7,7 +8,7 @@ from tempfile import TemporaryDirectory
 from urllib.parse import urlparse
 from zipfile import ZipFile
 
-from build_extension import build_extension
+from build_extension import build_extension, package_files
 from playwright.sync_api import sync_playwright
 
 scripts = Path(__file__).resolve().parent
@@ -59,6 +60,12 @@ def transfer(source, destination):
 
 
 with TemporaryDirectory() as tmp, sync_playwright() as pw:
+    with ZipFile(package_files(Path(tmp), firefox=True)) as firefox:
+        manifest = json.loads(firefox.read("manifest.json"))
+        assert "sidePanel" not in manifest["permissions"]
+        assert manifest["sidebar_action"]["default_panel"] in firefox.namelist()
+        assert manifest["background"]["scripts"] == ["worker.mjs"]
+        assert b"browser.sidebarAction.open()" in firefox.read("sidebar.mjs")
     assets = Path(tmp) / "unpacked"
     with ZipFile(build_extension(Path(tmp))) as archive:
         archive.extractall(assets)
@@ -73,8 +80,8 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     p.on("pageerror", lambda e: errors.append(str(e)))
     p.on("console", lambda e: print(e.type, e.text) if e.type == "error" else None)
     p.goto(base + "settings.html")
-    p.wait_for_selector("select")
-    sel = p.locator("select").first
+    p.wait_for_selector("#sites select")
+    sel = p.locator("#sites select").first
     sel.select_option("review")
     p.wait_for_function("localStorage.disk?.includes('review')")
     p.evaluate("chat({type:'sent',text:'I prefer TypeScript. I use Python.'})")
@@ -173,4 +180,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     from check_panel import check_panel
 
     check_panel(b, route, base)
+    from check_continuity import check_continuity
+
+    check_continuity(b, route, base)
     b.close()

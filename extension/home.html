@@ -12,10 +12,11 @@
 <section id="home" hidden>
   <section id="welcome" hidden>
     <h1>Switch AI. <em>Keep your context.</em></h1>
-    <p class="lead">Choose which details to bring into ChatGPT, Claude and Gemini.</p>
+    <p class="lead">Bring your preferences and project decisions into your next chat.</p>
+    <p class="first-links"><button class="quiet" id="try">Try a sample handoff →</button><a href="library.html">Import existing notes</a></p>
     <form id="onboard" class="card">
-      <h2>Which assistants do you use?</h2>
-      <p id="choice-hint">Choose two to move between chats, or start with one.</p>
+      <h2>Where do you chat?</h2>
+      <p id="choice-hint">Choose one or more. You can connect others in Settings.</p>
       <div id="choices" role="group" aria-label="Assistants" aria-describedby="choice-hint"></div>
       <label><input type="checkbox" id="summarize">Summarize conversations</label>
       <p>Include new replies to track project decisions, progress and next steps.</p>
@@ -45,6 +46,10 @@
         <div class="share"><button type="button" id="open-chat"></button><button type="button" id="copy-example">Copy example</button></div>
       </details>
     </form>
+    <div id="overview" hidden>
+      <button id="find-note">Search memories <span>/</span></button>
+      <a href="settings.html" id="local-status"></a>
+    </div>
     <div id="feature"></div>
     <div id="projects"></div>
     <div id="recent"></div>
@@ -62,10 +67,11 @@
   <div id="entries"></div>
 </section>
 <section id="memories" hidden>
-  <div class="row"><h1>Memories</h1><button id="new" class="primary">+ New memory</button></div>
+  <div class="row"><h1>Memories</h1><div class="row"><a href="library.html">Import</a><button id="new" class="primary">+ New memory</button></div></div>
   <div class="filters">
     <input id="search" type="search" aria-label="Search memories" placeholder="Search projects, topics and saved text…" autocomplete="off">
-    <select id="filter" aria-label="Filter by source"><option value="">All sources</option><option>ChatGPT</option><option>Claude</option><option>Gemini</option><option>Notes</option></select>
+    <select id="kind" aria-label="Memory type"><option value="">All types</option><option>Personal</option><option>Preferences</option><option>Projects</option><option>Decisions</option><option>Temporary</option><option value="expired">Needs review</option></select>
+    <select id="filter" aria-label="Filter by source"><option value="">All sources</option><option>ChatGPT</option><option>Claude</option><option>Gemini</option><option>Perplexity</option><option>Copilot</option><option>Grok</option><option>Notes</option></select>
   </div>
   <a href="#history">View draft history →</a>
   <div id="conflicts"></div>
@@ -73,6 +79,15 @@
 </section>
 <p role="status" aria-live="polite"></p>
 </main>
+<dialog id="trial" aria-labelledby="trial-title">
+  <div class="row"><h2 id="trial-title">Try a handoff</h2><button id="end-trial" aria-label="Close sample" class="quiet">Close</button></div>
+  <p>Fictional notes from ChatGPT. Choose what Claude should see. Nothing is saved or sent.</p>
+  <div id="example-lines"></div>
+  <h3>Claude draft</h3>
+  <div id="example-preview" aria-live="polite" class="saved-text"></div>
+  <button id="example-next" class="primary">See sample reply</button>
+  <p id="example-reply" aria-live="polite"></p>
+</dialog>
 <dialog id="recap" aria-labelledby="recap-title">
   <div class="row"><h2 id="recap-title">Project recap</h2><button id="close-recap" aria-label="Close recap">×</button></div>
   <p>Choose details from your conversations. Check older decisions before sharing.</p>
@@ -85,7 +100,9 @@
 <dialog id="edit">
   <form id="form">
     <div class="row"><h2 id="title">Edit memory</h2><button id="close" type="button" aria-label="Close">×</button></div>
-    <label>Topic<input id="topic" maxlength="60" required></label>
+    <label>Topic<input list="topics" id="topic" maxlength="60" required></label>
+    <datalist id="topics"><option>Personal</option><option>Preferences</option><option>Projects</option><option>Decisions</option><option>Temporary</option></datalist>
+    <p id="expiry" hidden>Temporary notes stop appearing in suggestions after seven days. Edit the text or topic to renew.</p>
     <label>Context<textarea id="text" rows="7" required></textarea></label>
     <p id="fixed">Changing a summary keeps your edits and stops automatic updates to it.</p>
     <div class="row"><button type="button" id="delete">Remove</button><button class="primary" id="commit">Save memory</button></div>

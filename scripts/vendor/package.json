@@ -1,0 +1,10 @@
+{
+  "name": "jottermem-vendor",
+  "private": true,
+  "dependencies": {
+    "esbuild": "0.25.12",
+    "fflate": "0.8.4",
+    "jsqr": "1.4.0",
+    "qrcode-generator": "1.4.4"
+  }
+}

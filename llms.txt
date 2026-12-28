@@ -4,7 +4,7 @@
 
 Install with `python -m pip install --upgrade jottermem`. Launch with `python -m jottermem`. Choose **Build a starter profile** to save answers to up to three prompts. Use **Copy context** to review and paste a profile, topic or selected search results into any chat. The editor does not automatically connect to a chat.
 
-The browser extension preview works independently in desktop Chrome or Edge 127+. It can capture new details from connected ChatGPT, Claude and Gemini chats with permission. Review is the default. Auto-save and summaries are optional. Saved notes stay in the browser profile unless you connect a library or enable sync. Jottermem can insert selected context into drafts on request and never sends a message.
+The browser extension preview works independently in desktop Chrome or Edge 127+. It can capture new details from connected ChatGPT, Claude and Gemini chats with permission. Review is the default. Auto-save and summaries are optional. Saved notes stay in the browser profile unless you connect a library or enable sync. Jottermem can insert selected context into drafts on request and never sends a message. The v0.9 source preview adds opt-in automatic writing preferences for new drafts, reviewed file import and encrypted backups. Sites can read inserted text immediately.
 
 ## Choose a store
 

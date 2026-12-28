@@ -229,3 +229,4 @@ __marimo__/
 *.db-wal
 *.db-shm
 *.db-journal
+scripts/vendor/node_modules/

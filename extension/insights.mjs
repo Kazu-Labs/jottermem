@@ -3,7 +3,7 @@ import { answerLength } from "./memory.mjs";
 export const fold = (value) =>
   value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
 export const source = (note) =>
-  note.text.match(/^Conversation summary · (ChatGPT|Claude|Gemini)\n/)?.[1] || "";
+  note.text.match(/^Conversation summary · (ChatGPT|Claude|Gemini|Perplexity|Copilot|Grok)\n/)?.[1] || "";
 export const headline = (note) =>
   note.text
     .replace(/^Conversation summary · [^\n]+\n/, "")

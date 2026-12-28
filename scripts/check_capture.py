@@ -9,6 +9,24 @@ from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[1] / "extension"
 fixtures = [
     (
+        "www.perplexity.ai",
+        '<textarea id="ask-input"></textarea>',
+        '<div data-testid="query-title"></div>',
+        "submit-button",
+    ),
+    (
+        "copilot.microsoft.com",
+        '<textarea id="userInput"></textarea>',
+        '<div data-content="user-message"></div>',
+        "send-button",
+    ),
+    (
+        "grok.com",
+        '<textarea aria-label="Ask Grok"></textarea>',
+        '<div data-role="user"></div>',
+        "submit-button",
+    ),
+    (
         "chatgpt.com",
         '<textarea id="prompt-textarea"></textarea>',
         '<div data-message-author-role="user"></div>',
@@ -159,6 +177,32 @@ def check(browser):
         assert page.evaluate("events.filter(e=>e.type==='reply')") == replies
         assert not errors, errors
         print(host, "capture and disable passed")
+    # The isolated launcher should only request a draft change after consent.
+    page.goto(base + "/")
+    page.set_content('<textarea id="prompt-textarea"></textarea>')
+    page.evaluate("""() => {
+        window.events=[];
+        window.chrome.runtime={
+          onMessage:{addListener:fn=>window.notify=fn,removeListener:()=>{}},
+          sendMessage:async m=>{events.push(m);return {automatic:false}}
+        };
+    }""")
+    page.add_script_tag(
+        content=(root / "content.js").read_text().replace("https://chatgpt.com", base)
+    )
+    draft = page.locator("textarea")
+    draft.press_sequentially("Explain photosynthesis")
+    page.wait_for_timeout(1550)
+    assert not page.evaluate("events.some(e=>e.type==='prepare')")
+    page.evaluate("notify({type:'grants',automatic:true})")
+    draft.press("Space")
+    draft.press("a")
+    page.wait_for_function("events.some(e=>e.type==='prepare')")
+    page.evaluate("notify({type:'grants',automatic:false})")
+    draft.press("b")
+    page.wait_for_timeout(1550)
+    assert page.evaluate("events.filter(e=>e.type==='prepare').length") == 1
+    assert not errors, errors
     page.close()
 
 

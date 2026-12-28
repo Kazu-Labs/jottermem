@@ -1,8 +1,14 @@
-// Local, deliberately narrow English patterns. Never ask a remote model to classify chat text.
+// Narrow local rules. No remote classification.
+export const experimental = {
+  "https://www.perplexity.ai": "Perplexity",
+  "https://copilot.microsoft.com": "Copilot",
+  "https://grok.com": "Grok",
+};
 export const sites = {
   "https://chatgpt.com": "ChatGPT",
   "https://claude.ai": "Claude",
   "https://gemini.google.com": "Gemini",
+  ...experimental,
 };
 
 const patterns = [
@@ -37,6 +43,18 @@ export function answerLength(text) {
     .trim()
     .replace(/[.!?]+$/, "")
     .replace(/\s+/g, " ");
+  if (
+    /^(?:prefiero respuestas (?:cortas|breves|concisas)|je préfère (?:les|des) réponses (?:courtes|concises)|ich bevorzuge kurze antworten)$/.test(
+      clean,
+    )
+  )
+    return "short";
+  if (
+    /^(?:prefiero respuestas (?:largas|detalladas)|je préfère (?:les|des) réponses (?:longues|détaillées)|ich bevorzuge ausführliche antworten)$/.test(
+      clean,
+    )
+  )
+    return "long";
   const m = clean.match(
     /^(?:i (?:now )?prefer (short|brief|concise|long|detailed|in-depth) (?:answers|responses|replies)|(?:(?:could|can|would) you |please )?(?:keep (?:it|(?:the |your )?(?:answers|responses|replies)) |be (?:more )?)(short|brief|concise|detailed))(?:(?:,? please)|(?: (?:going forward|from now on)))?$/,
   );

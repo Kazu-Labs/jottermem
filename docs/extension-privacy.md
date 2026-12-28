@@ -6,7 +6,7 @@ Jottermem helps you save context and choose what to bring into another AI chat. 
 
 - **Manual notes.** The extension stores what you save. When you use the popup to insert a note or load a local editor preview, it can interact with the active tab for that action.
 - **Selected text.** On supported chat sites, the right-click command sends your selection to the extension for review, even without ongoing access. It saves a note only after you confirm.
-- **Connected sites.** You can allow access to ChatGPT, Claude or Gemini individually. The extension compares drafts to your saved notes locally and looks for useful details in newly sent messages. Optional conversation summaries also process new replies. It skips existing chat history. Recognition and sensitive text filters can make mistakes.
+- **Connected sites.** You can allow access to ChatGPT, Claude or Gemini individually. The v0.9 preview adds optional experimental access to Perplexity, Microsoft Copilot and Grok. The extension compares drafts to your saved notes locally and looks for useful details in newly sent messages. Optional conversation summaries also process new replies. It skips existing chat history. Recognition and sensitive text filters can make mistakes.
 - **Your choice of capture mode.** Review is the default for connected sites. You can turn on automatic saving. Before discussing something sensitive, use **Pause capture** or switch that site off in **Settings**. The side panel can pause just this conversation or pause all sites for one hour. Pausing clears unreviewed suggestions and stops matching in the affected chats. Saved notes can still sync.
 
 ## Storage and sharing
@@ -20,6 +20,13 @@ Session storage also holds the last save and its prior version for undo, plus th
 **Continue**, **Add context here** and **Insert** place the selected text in a chat draft. The destination website can read that text as soon as it enters the draft, even if you never send it. Jottermem never clicks Send. Copied text can be visible to other apps through the clipboard. Markdown exports are plain text.
 
 Connecting the optional local editor grants loopback access and syncs saved notes and deletions with your Markdown library. Optional device sync writes encrypted copies of saved records to a folder you select. Your chosen file provider can transfer those files. Keep the sync code separate and private. These connections are off by default.
+
+## Optional features in the v0.9 preview
+
+- **Automatic additions** are off by default. You can authorize specific saved writing preferences for new drafts on a particular site. That website can read inserted text immediately, even without sending. Authorizations stay on this browser and apply only to the approved versions. Pausing capture stops automatic additions. Turning a site off removes its approvals.
+- **Import** reads selected files in this browser. Review suggestions before saving. Connected editors and devices receive saved memories. Temporary notes can disappear from suggestions without being deleted.
+- **Backups** contain saved note text, topics and revision identifiers. Downloads and optional local version history use AES-GCM encryption. The recovery code is retained in this browser profile, so anyone with access to the profile may be able to restore local versions. Backups can include forgotten or deleted notes. Clear local history separately and manage downloaded copies yourself. Save the code before clearing history or uninstalling.
+- **QR pairing** displays the device sync key. Scanning uses a selected image or camera access on request. Images are processed locally. The camera stops when the pairing dialog closes. Keep the code and images private.
 
 ## Remove data or access
 

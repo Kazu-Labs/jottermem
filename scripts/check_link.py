@@ -70,7 +70,7 @@ def check_link(browser, route):
             """
             )
             p.goto(base + "settings.html")
-            p.locator("select").first.select_option("auto")
+            p.locator("#sites select").first.select_option("auto")
             p.wait_for_function("localStorage.disk?.includes('auto')")
             p.evaluate("chat({type:'sent',text:'I prefer tea.'})")
             p.goto(base + "popup.html")
