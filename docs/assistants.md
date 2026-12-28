@@ -8,11 +8,11 @@ This works with ChatGPT, Claude and other chats. You can stop here if you don’
 
 ## Browser extension
 
-The **v0.8 preview** runs in desktop Chrome or Edge 127+ without Python or an account with Jottermem. The extension is a separate download. Connecting it to the local Markdown editor requires Jottermem 0.5.0 or later. [How the extension handles your data](extension-privacy.md)
+The **v0.9 preview** runs in desktop Chrome or Edge 127+ without Python or an account with Jottermem. The extension is a separate download. Connecting it to the local Markdown editor requires Jottermem 0.5.0 or later. [How the extension handles your data](extension-privacy.md)
 
 ### Install and try it
 
-1. [Download the extension ZIP](https://github.com/Kazu-Labs/jottermem/releases/download/v0.5.0/Jottermem-extension.zip) or choose **Get Jottermem → Download extension ZIP** in the packaged demo. Extract `Jottermem-extension.zip` into a folder you’ll keep. If you have a [GitHub source ZIP](https://github.com/Kazu-Labs/jottermem/archive/refs/heads/main.zip) or the full preview bundle, use the **extension** folder inside it.
+1. [Download the extension ZIP](https://github.com/Kazu-Labs/jottermem/releases/download/v0.6.0/Jottermem-extension.zip) or choose **Get Jottermem → Download extension ZIP** in the packaged demo. Extract `Jottermem-extension.zip` into a folder you’ll keep. If you have a [GitHub source ZIP](https://github.com/Kazu-Labs/jottermem/archive/refs/heads/main.zip) or the full preview bundle, use the **extension** folder inside it.
 2. Paste `chrome://extensions` or `edge://extensions` into a new tab. Turn on **Developer mode**, choose **Load unpacked** and select the folder containing `manifest.json`. Pin Jottermem from the browser’s Extensions menu. If your organization blocks unpacked extensions, use the [manual editor](../README.md#open-the-editor).
 3. **Home** opens automatically. Select your assistants and approve access only for the sites you choose, or select **Start without site access**. Summaries and automatic saving are optional and off by default.
 4. Edit the example or keep “I prefer short answers.” Choose **Save memory**. Review the saved text, then **Copy draft** or **Continue in Claude**. Connecting a second assistant from Home asks for that site alone and turns on review before saving. You still choose when to put the memory into a draft.
@@ -23,7 +23,7 @@ The **v0.8 preview** runs in desktop Chrome or Edge 127+ without Python or an ac
 
 ### Try the v0.9 preview
 
-Use the `extension/` folder from this checkout or the matching v0.9 demo download. The published v0.5.0 release has the earlier v0.8 extension. Choose **Try a sample handoff** on Home for a fictional conversation. Change what’s checked and compare the sample reply. The example needs no site permissions and saves nothing.
+The v0.6.0 release includes the v0.9 extension preview. Choose **Try a sample handoff** on Home for a fictional conversation. Change what’s checked and compare the sample reply. The example needs no site permissions and saves nothing.
 
 **Bring your notes.** Choose **Memories → Import**. Select ChatGPT or Claude `conversations.json`, Gemini Takeout `MyActivity.json` with English “Prompted” or “Asked” entries, or Markdown and plain text files. You can select a ZIP containing these files, including an Obsidian vault. Extract larger archives first. Imports accept up to 40 MB of files and 2,000 supported entries, and show up to 500 candidates at a time. Try smaller batches for the rest.
 
@@ -193,10 +193,10 @@ The flags set `JOTTERMEM_READ_ONLY=1` and `JOTTERMEM_TOPICS=learning,preferences
 | Claude Desktop | Open **Settings → Developer → Edit Config**. Use the generated `connect/claude_desktop_config.json`. |
 | Claude Code | Use `connect/mcp.json` as the project’s `.mcp.json`. Keep personal paths and server settings out of shared commits. |
 | Cursor | Merge the `jottermem` entry from `connect/mcp.json` into `mcpServers` in `~/.cursor/mcp.json`. |
-| Codex | In this source preview, merge both tables in `connect/codex.toml` into `~/.codex/config.toml`. Restart Codex and run `codex mcp list`. |
+| Codex | Merge both tables in `connect/codex.toml` into `~/.codex/config.toml`. Restart Codex and run `codex mcp list`. |
 | Other local MCP clients | Use the command and environment variable in `connect/mcp.json` with the client’s stdio settings. |
 
-Back up existing settings first. If the client already has an `mcpServers` object, copy only the **jottermem** entry into that object. Preserve other servers. The editor’s **Connect AI → Copy config** button provides the JSON for the current folder. In this source preview, select **Codex** for TOML. The format changes preserve the chosen access limits. Restart the client and approve the server only if you trust it.
+Back up existing settings first. If the client already has an `mcpServers` object, copy only the **jottermem** entry into that object. Preserve other servers. The editor’s **Connect AI → Copy config** button provides the JSON for the current folder. Select **Codex** for TOML. The format changes preserve the chosen access limits. Restart the client and approve the server only if you trust it.
 
 ## Check the connection
 

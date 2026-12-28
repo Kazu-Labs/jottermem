@@ -45,7 +45,7 @@ Use `python scripts/build_extension.py --firefox` to also build an unsigned Fire
 
 ZIP handling and QR support use local bundles checked into `extension/`. To reproduce them, run `npm ci --ignore-scripts` and `node build.mjs` in `scripts/vendor/`, then check the diff. Bundled notices are generated from pinned dependency licenses. No Node.js runtime is needed for installation.
 
-For the editor and extension together, build the wheel with `python -m build`, then run `python scripts/build_preview.py dist/jottermem-0.6.0a1-py3-none-any.whl dist/Jottermem-preview.zip` from this checkout. The wheel version follows the Python package. The browser extension has its own version in `extension/manifest.json`. Extract the archive before opening **Start here.html**.
+For the editor and extension together, build the wheel with `python -m build`, then run `python scripts/build_preview.py dist/jottermem-0.6.0-py3-none-any.whl dist/Jottermem-preview.zip` from this checkout. The wheel version follows the Python package. The browser extension has its own version in `extension/manifest.json`. Extract the archive before opening **Start here.html**.
 
 ## Maintainer release checklist
 
