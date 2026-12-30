@@ -199,7 +199,8 @@
   function notice(result) {
     if (result?.saved && result.destination && !result.pending)
       show("Continue in " + result.destination + " →", true);
-    else if (result?.summary) show(result.saved ? "Summary saved" : "Review summary", true);
+    else if (result?.summary && result.pending) show(result.saved ? "Review suggestions" : "Review summary", true);
+    else if (result?.summary) show("Summary saved", true);
     else if (result?.pending) show("Remember this?");
     else if (result?.saved) show("Memory saved");
     else show("");

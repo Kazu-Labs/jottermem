@@ -12,7 +12,7 @@ from html import escape
 from typing import Any
 from urllib.parse import urlsplit
 
-from .access import Access
+from .access import MODES, Access
 from .mcp_server import create_server
 from .store import PortableStore
 
@@ -105,7 +105,9 @@ class PersonalAuth:
                 overflow-wrap:anywhere}}input,button{{box-sizing:border-box;width:100%;
                 padding:.8rem;font:inherit;margin:.5rem 0;border-radius:.7rem}}</style>
                 <h1>Connect Jottermem?</h1><p>{permission} these topics for up to 7 days
-                <strong>{topics}</strong>.</p><p>Return to {escape(self.callback)}</p>
+                <strong>{topics}</strong>.</p>
+                <p>Memory mode is {escape(self.access.memory_mode.title() or "Legacy")}.
+                The client decides when to use tools.</p><p>Return to {escape(self.callback)}</p>
                 <p>Approve only if you started this connection. The assistant can access
                 all text in the topics above. Close this page to cancel.</p>
                 <form method="post"><label>Owner key<input type="password" name="key"
@@ -289,12 +291,13 @@ def main() -> None:
     parser.add_argument(
         "--allow-write", action="store_true", help="Allow appending memories"
     )
+    parser.add_argument("--memory-mode", choices=MODES, default="smart")
     parser.add_argument("--port", type=int, default=8766)
     args = parser.parse_args()
     try:
         import uvicorn
 
-        policy = Access.parse("0" if args.allow_write else "1", args.topics)
+        policy = Access.parse("0" if args.allow_write else "1", args.topics, args.memory_mode)
         secret = os.environ.get("JOTTERMEM_OWNER_KEY")
         if not secret:
             if not sys.stdout.isatty():

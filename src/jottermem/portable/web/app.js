@@ -202,7 +202,15 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#connect").onchange = () => {
     const options = JSON.parse(template);
     const env = options.mcpServers.jottermem.env;
-    if ($("#readonly").checked) env.JOTTERMEM_READ_ONLY = "1";
+    const readOnly = $("#readonly").checked;
+    if (readOnly) env.JOTTERMEM_READ_ONLY = "1";
+    const mode = $("#memory-mode").value;
+    env.JOTTERMEM_MEMORY_MODE = mode;
+    $("#mode-help").textContent = {
+      manual: readOnly ? "Recall notes only when asked." : "Recall and save only when explicitly requested.",
+      smart: readOnly ? "Recall notes for related questions." : "Recall related notes and save clear preferences and decisions. Review uncertain details first.",
+      automatic: readOnly ? "Check for context and writing preferences before answering." : "Check for context before answering and save meaningful updates proactively."
+    }[mode];
     const restricted = $("#restrict").checked;
     $("#scope").hidden = !restricted;
     const topics = Array.from(document.querySelectorAll("#scope input:checked"), input => input.value);

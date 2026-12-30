@@ -126,8 +126,11 @@ need to stay online for remote tool calls. Remote MCP does not capture conversat
 ```sh
 python -m pip install ".[remote]"
 jottermem-remote --folder ~/jottermem --topics travel,preferences \
-  --origin https://notes.example.com --callback https://assistant.example.com/callback
+  --origin https://notes.example.com --callback https://assistant.example.com/callback \
+  --memory-mode smart
 ```
+
+Choose [Manual, Smart or Automatic](assistants.md#memory-modes-for-mcp) with `--memory-mode manual`, `--memory-mode smart` (default) or `--memory-mode automatic`. All three remain read-only until you explicitly enable writes. Automatic can request proactive context checks, subject to the assistant calling tools.
 
 3. Add `https://notes.example.com/mcp` with your actual hostname to the assistant.
    Check the approval page’s domain, callback, topic list and permissions.

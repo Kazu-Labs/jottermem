@@ -48,7 +48,7 @@ function resolves(question, decision) {
   return choice === option;
 }
 
-export function summarize(previous, site, text, reply = false) {
+export function summarize(previous, site, text, reply = false, projectOnly = false) {
   if (!safeTurn(text, reply)) return previous;
   const groups = Object.fromEntries(Object.keys(limits).map((key) => [key, []]));
   const prefix = "Conversation summary · " + site;
@@ -75,6 +75,7 @@ export function summarize(previous, site, text, reply = false) {
     }
     const clean = part.replaceAll("’", "'");
     if (!reply && answerLength(clean)) continue;
+    if (projectOnly && clean.includes("?")) continue;
     // An explicit project lead-in belongs to the same decision, not a
     // separate anonymous conversation. Keep the exact excerpts.
     let scoped;
@@ -114,6 +115,7 @@ export function summarize(previous, site, text, reply = false) {
       )
     )
       continue;
+    if (projectOnly && (!key || key === "Open question" || key === "Suggestion")) continue;
     if (key === "Decision" && /^(?:we|i) (?:now |decided to )?switched (?:from .+ )?to /i.test(clean)) {
       const old = clean.match(/switched from (.+?) to /i)?.[1];
       if (old)

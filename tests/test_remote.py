@@ -94,7 +94,7 @@ def test_remote_grants_and_tools(tmp_path, write):
     store = PortableStore(tmp_path)
     store.write("Travel", "Visit Kyoto")
     store.write("Private", "Visit a doctor")
-    app = create_app(store, ORIGIN, CALLBACK, SECRET, Access(not write, ("travel",)))
+    app = create_app(store, ORIGIN, CALLBACK, SECRET, Access(not write, ("travel",), "automatic"))
     with TestClient(app, base_url=ORIGIN, follow_redirects=False) as client:
         assert rpc(client, "unknown").status_code == 401
         metadata = client.get("/.well-known/oauth-protected-resource/mcp").json()
@@ -114,6 +114,9 @@ def test_remote_grants_and_tools(tmp_path, write):
         def call(name, **args):
             return rpc(client, token, "tools/call", {"name": name, "arguments": args})
 
+        assert "suggest_context" in tools
+        context = call("suggest_context", query="Visit")
+        assert "Kyoto" in context.text and "doctor" not in context.text
         result = call("search_memory", query="Visit")
         assert "Kyoto" in result.text and "doctor" not in result.text
         assert "Private" not in call("list_memory").text

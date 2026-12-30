@@ -1,3 +1,4 @@
+import { modeNames, captures } from "./modes.mjs";
 import { pairing } from "./pairing.mjs";
 import { canTrust, freshPaths } from "./trusted.mjs";
 import { conflicts } from "./insights.mjs";
@@ -22,13 +23,14 @@ async function siteControls() {
     const origins = [origin + "/*"];
     label.textContent = name;
     select.add(new Option("Off", "off"));
-    select.add(new Option("Ask first", "review"));
-    select.add(new Option("Auto-save", "auto"));
+    for (const [key, title] of Object.entries(modeNames)) {
+      if (key !== "auto" || modes[origin] === key) select.add(new Option(title, key));
+    }
     let previous = modes[origin] || "off";
     select.value = previous;
     let enabled = !!summaries[origin];
     box.checked = enabled;
-    box.disabled = previous === "off";
+    box.disabled = !captures(previous);
     const error = document.createElement("small");
     error.setAttribute("role", "alert");
     select.onchange = box.onchange = async () => {
@@ -43,14 +45,14 @@ async function siteControls() {
           throw Error("Allow site access to enable memory suggestions.");
         }
         await request({ type: "configure", origin, mode: select.value, summaries: box.checked });
-        enabled = select.value !== "off" && box.checked;
+        enabled = captures(select.value) && box.checked;
         previous = select.value;
       } catch (e) {
         select.value = previous;
         error.textContent = e.message;
       } finally {
         select.disabled = false;
-        box.disabled = previous === "off";
+        box.disabled = !captures(previous);
         box.checked = enabled;
       }
     };
@@ -163,7 +165,7 @@ async function grants() {
     return;
   }
   for (const origin of Object.keys(freshPaths)) {
-    if (!modes[origin]) continue;
+    if (!captures(modes[origin])) continue;
     const form = el("form");
     form.append(el("h3", sites[origin]));
     const checks = eligible.map((note) => {

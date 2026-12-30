@@ -1,3 +1,4 @@
+import { modeNames, reviewHint } from "./modes.mjs";
 import { openReview } from "./sidebar.mjs";
 import { privacy, destinations } from "./workspace.mjs";
 import { source, project } from "./insights.mjs";
@@ -47,6 +48,7 @@ async function start() {
       $("review").querySelector("strong").textContent = "Save this highlight?";
       $("review").querySelector("p").textContent = "Selected from your message. Check it before saving.";
     }
+    if (candidate?.sensitive && !candidate.conflict) $("review").querySelector("p").textContent = reviewHint;
     destinations($("continue"), editing, modes, sites[origin] || (editing && source(editing)));
     $("continue").hidden = !$("continue").childElementCount;
     field.oninput = name.oninput = () => {
@@ -155,11 +157,7 @@ async function start() {
       " · " +
       (paused
         ? "Capture paused"
-        : mode === "auto"
-          ? "Auto-save on"
-          : mode === "review"
-            ? "Ask before saving"
-            : "Capture off");
+        : modeNames[mode] || "Capture off");
     $("configure").textContent = mode ? "Change" : "Set up";
   }
   function displaySync(value) {

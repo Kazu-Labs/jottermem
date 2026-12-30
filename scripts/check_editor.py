@@ -117,6 +117,10 @@ def run(page, url):
     click(".discard button")
     assert loc("article").count() == 2
     click("[data-open=connect]")
+    assert '"JOTTERMEM_MEMORY_MODE": "smart"' in loc("#connect pre").inner_text()
+    loc("#memory-mode").select_option("manual")
+    assert '"JOTTERMEM_MEMORY_MODE": "manual"' in loc("#connect pre").inner_text()
+    loc("#memory-mode").select_option("automatic")
     click("#readonly")
     click("#restrict")
     assert loc("#connect [data-copy]").is_disabled()
@@ -126,6 +130,7 @@ def run(page, url):
     config = loc("#connect pre").text_content()
     assert "[mcp_servers.jottermem.env]" in config
     assert 'JOTTERMEM_TOPICS = "python"' in config
+    assert 'JOTTERMEM_MEMORY_MODE = "automatic"' in config
     assert 'JOTTERMEM_READ_ONLY = "1"' in config
     loc("#mcp-client").select_option("cursor")
     assert "~/.cursor/mcp.json" in loc("#config-guide").inner_text()

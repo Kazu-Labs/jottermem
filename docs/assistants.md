@@ -14,7 +14,7 @@ The **v0.9 preview** runs in desktop Chrome or Edge 127+ without Python or an ac
 
 1. [Download the extension ZIP](https://github.com/Kazu-Labs/jottermem/releases/download/v0.6.0/Jottermem-extension.zip) or choose **Get Jottermem → Download extension ZIP** in the packaged demo. Extract `Jottermem-extension.zip` into a folder you’ll keep. If you have a [GitHub source ZIP](https://github.com/Kazu-Labs/jottermem/archive/refs/heads/main.zip) or the full preview bundle, use the **extension** folder inside it.
 2. Paste `chrome://extensions` or `edge://extensions` into a new tab. Turn on **Developer mode**, choose **Load unpacked** and select the folder containing `manifest.json`. Pin Jottermem from the browser’s Extensions menu. If your organization blocks unpacked extensions, use the [manual editor](../README.md#open-the-editor).
-3. **Home** opens automatically. Select your assistants and approve access only for the sites you choose, or select **Start without site access**. Summaries and automatic saving are optional and off by default.
+3. **Home** opens automatically. Select your assistants and approve access only for the sites you choose, or select **Start without site access**. All sites start off. In the source preview, choose a [memory mode](#what-happens-automatically) before connecting. Reading assistant replies is a separate opt-in.
 4. Edit the example or keep “I prefer short answers.” Choose **Save memory**. Review the saved text, then **Copy draft** or **Continue in Claude**. Connecting a second assistant from Home asks for that site alone and turns on review before saving. You still choose when to put the memory into a draft.
 
 **Already installed?** Back up your notes. Replace the files in the original extension folder, click **Reload** on the extensions page and refresh open chats. Changing the folder path can create a separate browser library.
@@ -82,13 +82,20 @@ The extension’s topic field maps to a Markdown topic. Saved bullets, edits and
 
 ### What happens automatically
 
+**Source preview.** Run `python scripts/build_extension.py` from this checkout and use `dist/Jottermem-extension.zip` for preview 2. The published v0.6.0 ZIP uses the original Ask first and Auto-save controls. Existing site settings keep their original scope when upgraded. Smart is preselected for new connections during onboarding. Adding another site later from Home starts it in Ask first.
+
+Try connecting ChatGPT and Claude in **Smart**. Send “I’m building Wander. We chose Python. We finished the map.” in ChatGPT. Type “Continue Wander” in Claude and open Jottermem to review the match. To save only when asked, change the site to **Manual** in Settings.
+
 | Site setting | Behavior |
 | --- | --- |
 | Off (default) | Use manual save, copy and insert. No automatic chat access. |
-| Ask first | Get suggestions from newly sent messages. Save only what you approve. |
-| Auto-save | Save matching details immediately. Review, edit or remove them from the extension. Connected devices receive saved changes. |
+| Manual | Keep site permission for deliberate handoffs. Stop background capture and draft matching, and remove trusted insertion approvals. |
+| Smart | Save recognized writing preferences and project updates from your sent messages. Review other facts, conflicts and flagged personal details. |
+| Automatic | Also save other recognized facts such as “I use Rust.” Inferred preferences, conflicts and flagged details still need review. |
+| Ask first | Review every suggestion. Select **Review every save** in setup or **Ask first** in Settings. |
+| Auto-save (existing installs) | Keep previous automatic capture settings until you choose a new mode. |
 
-On enabled sites, Jottermem compares draft words and common topics with saved notes locally. It displays up to three matches in the extension. Insertion requires a user action by default. The v0.9 preview has a separate opt-in for writing preferences. Jottermem never sends a message. Disable a site by switching it to **Off**.
+On sites with capture enabled, Jottermem compares draft words and common topics with saved notes locally. It displays up to three matches in the extension. Insertion requires a user action by default. The v0.9 preview has a separate opt-in for writing preferences. Jottermem never sends a message. Disable a site by switching it to **Off**.
 
 Capture checks a send gesture and a matching new user turn. It skips existing history. Reading new replies requires enabling summaries for the selected sites. Short English statements such as “I use TypeScript” are recognized by local rules. Some statements will be missed or misclassified. Filters for likely secrets are imperfect. Keep capture off in sensitive chats. Private browsing is disabled. If a site changes its layout or a send goes undetected, save a note manually in the popup.
 
@@ -109,7 +116,7 @@ Choose **Copy draft** or **Continue in** for the assistant you want. The extensi
 
 ### What goes into a summary
 
-**One evolving note.** New turns can update the same note under **Chat summaries**. **Ask first** lets you save or ignore each proposed update. **Auto-save** applies updates immediately, including to linked libraries and devices. Editing a summary yourself stops automatic updates to that copy. Switching a site’s capture settings clears its unapproved suggestions. Turning summaries off leaves saved notes in your library.
+**One evolving note.** New turns can update the same note under **Chat summaries**. **Ask first** lets you save or ignore each proposed update. **Smart** and **Automatic** can update a project note from your sent messages. **Summaries** adds open questions and assistant suggestions. Smart holds these for review. In Ask first and the original Auto-save mode, project notes require **Summaries**. Editing a summary yourself stops automatic updates to that copy. Switching a site’s capture settings clears its unapproved suggestions. Turning summaries off leaves saved notes in your library.
 
 **What it captures.** Local rules and a small statistical classifier pick short sentences from new messages. Matching works best in English. Some Spanish and French expressions are recognized. Longer paragraphs with repeated terms may produce a suggested highlight that always requires review. They keep a project description, up to three decisions, two progress updates, two questions, one next step and one clearly attributed assistant suggestion. A new reply can contribute a suggestion after a matching user turn. Only your own messages supply decisions. No remote model is called. Jottermem stores excerpts, which may include sensitive text. Review them before sharing.
 
@@ -132,6 +139,18 @@ If the code is wrong or a file is incomplete, sync stops and keeps the local lib
 ### Optional manual sharing
 
 If you prefer separate libraries, skip **Connect library**. Open **Copy context** in the editor and leave the preview open. Choose **Load open preview** in the extension, review the text, choose a topic and save. **Export Markdown** creates an unencrypted file you can review through **Import memories**. No manual transfer is needed when connected.
+
+## Memory modes for MCP
+
+For the source preview, run `python -m pip install ".[mcp]"` from the checkout. In the editor select **Connect AI → Memory mode**, copy the updated configuration into the client and restart it. Or run `jottermem-setup --memory-mode smart`. Set `JOTTERMEM_MEMORY_MODE` in a local client configuration to `manual`, `smart` or `automatic`. Old configurations without this setting keep the original four tools. For a [remote connection](mobile.md#optional-remote-mcp), pass the same mode to `jottermem-remote`. Each connection is independent of the browser’s site settings.
+
+- **Manual** asks the client to recall only on request. Writes require the client to report an explicit user request.
+- **Smart** asks for a lookup on related questions and saves clear facts such as “We chose Python.” Uncertain writes return `review_required`.
+- **Automatic** asks for a lookup before substantive replies and permits additional short updates. A relevant writing preference may be included even if the query uses different words.
+
+Smart and Automatic expose `suggest_context`. It ranks up to three matching Markdown bullets from permitted topics, using a brief query. It skips possible secrets and personal details. The assistant can still use the standard read tools to see all content within the approved topics. For writes, mode-aware servers reject likely credentials and opt-outs. They direct flagged personal details to the editor for manual review.
+
+**The client controls tool calls.** It may skip a lookup or save. The server does not see the chat or independently verify the client’s `user_confirmed` flag. Use read-only access and topic limits for enforceable restrictions. Modes do not change the separate SQLite developer server or Google Drive relay.
 
 ## Connect a local MCP client
 

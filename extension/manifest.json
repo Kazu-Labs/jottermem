@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Jottermem",
-  "version": "0.9.0.1",
-  "version_name": "0.9.0 preview 1",
+  "version": "0.9.0.2",
+  "version_name": "0.9.0 preview 2",
   "icons": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" },
   "incognito": "not_allowed",
   "minimum_chrome_version": "127",

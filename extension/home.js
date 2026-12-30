@@ -1,3 +1,4 @@
+import { captures, modeNames } from "./modes.mjs";
 import { category, expired } from "./recall.mjs";
 import { recapOptions, composeRecap } from "./recap.mjs";
 import { sites, experimental } from "./memory.mjs";
@@ -185,10 +186,10 @@ function reviewRecap(group) {
   details.scrollTop = 0;
 }
 
-async function connect(origins, auto = false, summaries = false) {
+async function connect(origins, mode = "review", summaries = false) {
   if (!(await chrome.permissions.request({ origins: origins.map((o) => o + "/*") })))
     throw Error("Site access was declined. You can still use manual notes.");
-  await request({ type: "setup", origins, auto, summaries });
+  await request({ type: "setup", origins, mode, summaries });
   await refresh();
 }
 
@@ -260,18 +261,18 @@ function handoffActions(card, note) {
 }
 
 function starter() {
-  const origin = Object.keys(modes).find((o) => summaries[o]) || Object.keys(modes)[0];
+  const origin = Object.keys(modes).find((o) => summaries[o]) || Object.keys(modes).find(o => captures(modes[o]));
   $("home-title").textContent = "Save your first memory";
   const names = Object.keys(modes)
     .map((o) => sites[o])
     .join(" · ");
-  $("lead").textContent = origin
+  $("lead").textContent = names
     ? "Connected to " + names
     : "Save a detail and copy it into any chat. No site access needed.";
   $("starter").hidden = false;
   $("capture-help").querySelector(".manual-copy")?.remove();
-  $("manage").textContent = origin ? "Manage assistants" : "Connect assistants";
-  $("manage").href = origin ? "settings.html" : "home.html";
+  $("manage").textContent = names ? "Manage assistants" : "Connect assistants";
+  $("manage").href = names ? "settings.html" : "home.html";
   $("capture-help").hidden = !origin;
   if (!origin) return;
   const summary = summaries[origin];
@@ -370,7 +371,7 @@ function renderHome() {
         "span",
         paused
           ? "Paused"
-          : (mode === "review" ? "Ask first" : "Auto-save") + (summaries[origin] ? " · Summaries" : ""),
+          : modeNames[mode] + (summaries[origin] ? " · Summaries" : ""),
         "meta",
       ),
     );
@@ -519,13 +520,31 @@ function onboard() {
     $("enable").disabled = !origins.length;
     $("enable").textContent = origins.length === 1 ? "Connect " + sites[origins[0]] : "Connect assistants";
   };
+  const selectedMode = () => $("onboard").elements.mode.value;
+  const notice = $("mode-notice").textContent;
+  function modeChanged() {
+    const manual = selectedMode() === "manual";
+    $("capture-options").hidden = manual;
+    $("mode-notice").textContent = manual
+      ? "Site access lets you open a draft when you choose. Jottermem won’t monitor chats."
+      : $("ask-first").checked
+        ? "Ask first replaces automatic saves. Review suggestions before saving. Project summaries require Summarize conversations."
+        : notice;
+  }
+  $("memory-modes").onchange = () => {
+    $("ask-first").checked = false;
+    modeChanged();
+  };
+  $("ask-first").onchange = modeChanged;
+  modeChanged();
   $("onboard").onsubmit = async (e) => {
     e.preventDefault();
     const origins = chosen();
     $("enable").disabled = true;
     try {
-      await connect(origins, $("auto").checked, $("summarize").checked);
-      status("Connected. Look for the Jottermem button in your chat.");
+      const mode = selectedMode() === "manual" ? "manual" : $("ask-first").checked ? "review" : selectedMode();
+      await connect(origins, mode, $("summarize").checked);
+      status(mode === "manual" ? "Connected for manual sharing." : "Connected. Look for the Jottermem button in your chat.");
     } catch (error) {
       status(error.message);
     } finally {

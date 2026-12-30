@@ -75,6 +75,7 @@ def check_continuity(browser, route, base, shots=None):
     data = downloaded.value.path().read_bytes()
     assert b"SQLite" not in data and len(code) == 43
     page.goto(base + "settings.html")
+    wait("#sites select")
     click("#automatic summary")
     page.check("#grants input")
     click("#grants button")
@@ -144,6 +145,7 @@ def check_continuity(browser, route, base, shots=None):
         ev("JSON.parse(localStorage.disk).snapshots.filter(n=>!n.deleted).length") == 2
     )
     page.goto(base + "settings.html")
+    wait("#sites select")
     click("#automatic summary")
     wait("#grants input")
     assert not page.is_checked("#grants input"), "Restore must not reactivate a grant"
