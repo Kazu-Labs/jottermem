@@ -24,6 +24,7 @@ dependencies = []
 sentence-transformers = ["sentence-transformers>=2.2.0"]
 sqlite-vec = ["sqlite-vec>=0.1.0"]
 mcp = ["mcp>=2.0.0"]
+remote = ["mcp>=2.4.1,<3", "uvicorn>=0.29", "python-multipart>=0.0.20"]
 relay = [
     "fastapi>=0.110.0",
     "uvicorn>=0.29.0",
@@ -42,6 +43,7 @@ Issues = "https://github.com/Kazu-Labs/jottermem/issues"
 jottermem-mcp = "jottermem.mcp_server:main"
 jottermem-setup = "jottermem.portable.setup:main"
 jottermem-portable-mcp = "jottermem.portable.mcp_server:main"
+jottermem-remote = "jottermem.portable.remote:main"
 jottermem-app = "jottermem.portable.app:main"
 jottermem-relay-admin = "jottermem.relay.admin:main"
 
@@ -61,6 +63,8 @@ module = [
     "sentence_transformers.*",
     "sqlite_vec.*",
     "mcp.*",
+    "starlette.*",
+    "uvicorn.*",
     "googleapiclient.*",
     "google_auth_oauthlib.*",
     "google.*",

@@ -230,3 +230,4 @@ __marimo__/
 *.db-shm
 *.db-journal
 scripts/vendor/node_modules/
+/mobile/ios/*.xcodeproj/

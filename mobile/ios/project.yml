@@ -1,0 +1,60 @@
+name: Jottermem
+options:
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "0.1.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    JOTTER_ID: com.kazulabs.jottermem
+    CODE_SIGN_ENTITLEMENTS: Shared.entitlements
+targets:
+  Jottermem:
+    platform: iOS
+    type: application
+    sources:
+      - App.swift
+      - Storage.swift
+      - path: ../build/index.html
+        buildPhase: resources
+    dependencies:
+      - target: SaveToJottermem
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(JOTTER_ID)
+    info:
+      path: build/App.plist
+      properties:
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+          - UIInterfaceOrientationPortraitUpsideDown
+        JotterGroup: group.$(JOTTER_ID)
+  SaveToJottermem:
+    platform: iOS
+    type: app-extension
+    sources: [Share.swift, Storage.swift]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(JOTTER_ID).share
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+    info:
+      path: build/Share.plist
+      properties:
+        CFBundleDisplayName: Jottermem
+        JotterGroup: group.$(JOTTER_ID)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsText: true

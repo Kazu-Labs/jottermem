@@ -23,6 +23,12 @@
 
 [Watch the handoff video](https://github.com/Kazu-Labs/jottermem/raw/refs/tags/v0.6.0/docs/handoff.mp4) · [Download the Chrome or Edge extension](https://github.com/Kazu-Labs/jottermem/releases/download/v0.6.0/Jottermem-extension.zip)
 
+## On your phone
+
+The [mobile source preview](https://github.com/Kazu-Labs/jottermem/blob/main/docs/mobile.md) lets you review shared text on iPhone or Android, copy selected memories into a chat, and sync with the desktop extension through an encrypted folder. Native chat apps stay private until you share text. This preview requires a separate build and is outside the v0.6.0 downloads.
+
+For compatible assistants, the [optional self-hosted remote MCP server](https://github.com/Kazu-Labs/jottermem/blob/main/docs/mobile.md#optional-remote-mcp) lets you approve access to selected Markdown topics. Access starts read-only.
+
 ## Open the editor
 
 **Desktop beta** · [Download for macOS, Windows or Linux](https://github.com/Kazu-Labs/jottermem/releases/tag/v0.6.0). Extract the archive and open Jottermem. The launcher opens your browser and runs the editor locally. Close the launcher to stop it. These builds include Python and are unsigned. If your system blocks them, use the Python instructions below.

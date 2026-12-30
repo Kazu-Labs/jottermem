@@ -15,7 +15,7 @@ python -m venv .venv
 Activate with `source .venv/bin/activate` on macOS/Linux or `.\.venv\Scripts\Activate.ps1` in Windows PowerShell.
 
 ```sh
-python -m pip install -e ".[dev,mcp,relay]"
+python -m pip install -e ".[dev,mcp,relay,remote]"
 python -m pytest -q
 mypy src/jottermem
 python -m jottermem --path .venv/demo
@@ -28,6 +28,7 @@ Tests use temporary stores and simulated services. No Google credentials are nee
 - [Browser extension](extension/) contains the chat integration, review panel and local memory controls. [Build the demo and extension](#make-a-local-preview-bundle) with Python.
 - [Local editor and Markdown storage](src/jottermem/portable/) include the setup wizard, browser assets and folder MCP server.
 - [Python library](src/jottermem/memory.py) and [SQLite storage](src/jottermem/storage/) implement recall and deduplication. Run `python examples/quickstart.py` for a tour.
+- [Phone companion](mobile/) includes the offline UI, Android app and iOS share extension. Run `python scripts/check_mobile.py` with Playwright installed. [Mobile and remote MCP setup](docs/mobile.md) covers native builds and permissions.
 - [Drive relay](src/jottermem/relay/README.md) is experimental. Keep credentials and local configuration out of Git.
 - [Benchmarks](BENCHMARKS.md) describe the published measurements. The [original design notes](docs/design/) are historical plans.
 
