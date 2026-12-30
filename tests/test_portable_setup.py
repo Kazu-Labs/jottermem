@@ -29,19 +29,19 @@ def test_run_wizard_mcp_json_points_at_the_chosen_folder(tmp_path):
     snippet = json.loads((root / "connect" / "mcp.json").read_text())
     env = snippet["mcpServers"]["jottermem"]["env"]
     assert env["JOTTERMEM_PORTABLE_PATH"] == str(root)
+    assert env["JOTTERMEM_MEMORY_MODE"] == "smart"
 
 
-def test_run_wizard_local_backend_connect_md_says_chatgpt_unsupported(tmp_path):
+def test_run_wizard_local_backend_describes_remote_setup(tmp_path):
     root = run_wizard(backend="local", path=str(tmp_path / "mem"))
     connect_md = (root / "connect" / "CONNECT.md").read_text()
-    assert "Not supported yet for a local folder" in connect_md
+    assert "jottermem-remote" in connect_md and "HTTPS proxy" in connect_md
 
 
 def test_run_wizard_drive_backend_connect_md_points_at_relay(tmp_path):
     root = run_wizard(backend="drive", path=str(tmp_path / "mem"))
     connect_md = (root / "connect" / "CONNECT.md").read_text()
     assert "jottermem-relay" in connect_md
-    assert "Not supported yet for a local folder" not in connect_md
 
 
 def test_run_wizard_is_idempotent_on_existing_folder(tmp_path):

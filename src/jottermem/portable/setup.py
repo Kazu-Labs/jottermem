@@ -17,10 +17,10 @@ import shutil
 from importlib.util import find_spec
 from pathlib import Path
 
-from .access import Access
+from .access import MODES, Access
 from .store import PortableStore
 
-DEFAULT_ACCESS = Access()
+DEFAULT_ACCESS = Access(memory_mode="smart")
 
 
 def _prompt(question: str, default: str | None = None) -> str:
@@ -102,6 +102,7 @@ def _connect_markdown(
         f"Backend: {'Google Drive (synced folder)' if backend == 'drive' else 'local folder'}",
         "",
         f"Access: {mode} ({scope}).",
+        f"Memory mode is {access.memory_mode or 'legacy'}. Your client decides when to call tools.",
         "Each topic is a Markdown file. Back up the entire folder, including index.json.",
         "",
         "## Claude Desktop",
@@ -146,8 +147,9 @@ def _connect_markdown(
         ]
     else:
         lines += [
-            "Automatic access from a remote-only client: Not supported yet for a local folder.",
-            "Keep the editor local. Its browser address is not an MCP endpoint.",
+            "Remote clients need the optional jottermem-remote server, an HTTPS proxy",
+            "and a compatible OAuth client. Keep the editor itself local.",
+            "[Remote setup](https://github.com/Kazu-Labs/jottermem/blob/main/docs/mobile.md#optional-remote-mcp)",
         ]
     lines += [
         "",
@@ -295,13 +297,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Set up a jottermem memory folder.")
     parser.add_argument("--backend", choices=["local", "drive"], default=None)
     parser.add_argument("--path", default=None)
+    parser.add_argument("--memory-mode", choices=MODES, default="smart")
     parser.add_argument("--read-only", action="store_true", help="Omit the write tool")
     parser.add_argument(
         "--topics", help="Comma-separated topic slugs, e.g. work,learning"
     )
     args = parser.parse_args()
     try:
-        access = Access.parse("1" if args.read_only else "0", args.topics)
+        access = Access.parse("1" if args.read_only else "0", args.topics, args.memory_mode)
     except ValueError as exc:
         parser.error(str(exc))
     run_wizard(backend=args.backend, path=args.path, access=access)

@@ -18,8 +18,9 @@ from __future__ import annotations
 import os
 from typing import TYPE_CHECKING, Any
 
-from .access import READ_ONLY, TOPICS, Access
+from .access import MEMORY_MODE, READ_ONLY, TOPICS, Access
 from .format import slugify
+from .modes import instructions, review_reason, suggest
 from .store import PortableStore
 
 if TYPE_CHECKING:
@@ -46,23 +47,32 @@ def _default_store() -> PortableStore:
     return PortableStore(path)
 
 
-def create_server(store: PortableStore | None = None) -> MCPServer:
+def create_server(
+    store: PortableStore | None = None, *, access: Access | None = None, **options: Any
+) -> MCPServer:
     from mcp.server.mcpserver import MCPServer
     from mcp.server.mcpserver.exceptions import ToolError
 
-    access = Access.parse(os.environ.get(READ_ONLY, "0"), os.environ.get(TOPICS))
+    policy = access or Access.parse(
+        os.environ.get(READ_ONLY, "0"),
+        os.environ.get(TOPICS),
+        os.environ.get(MEMORY_MODE),
+    )
     mem = store or _default_store()
     server = MCPServer(
         name="jottermem-portable",
         instructions=(
-            "Read only. Use list_memory, search_memory and read_memory for permitted topics."
-            if access.read_only
+            instructions(policy)
+            if policy.memory_mode
+            else "Read only. Use list_memory, search_memory and read_memory for permitted topics."
+            if policy.read_only
             else SERVER_INSTRUCTIONS
         ),
+        **options,
     )
 
     def require_access(topic: str) -> None:
-        if not access.allows(topic):
+        if not policy.allows(topic):
             raise ToolError("Topic is outside this connection’s allowed topics.")
 
     def write_memory(topic: str, text: str) -> dict[str, Any]:
@@ -77,8 +87,39 @@ def create_server(store: PortableStore | None = None) -> MCPServer:
         added = mem.write(topic, text)
         return {"topic": topic, "added": added}
 
-    if not access.read_only:
-        server.tool()(write_memory)
+    def guided_write(
+        topic: str, text: str, user_confirmed: bool = False
+    ) -> dict[str, Any]:
+        """Save one short user fact. Set user_confirmed only when the user explicitly
+        requested or approved saving the exact text. Never retry a blocked save automatically.
+        """
+        require_access(topic)
+        reason = review_reason(policy.memory_mode, topic, text, user_confirmed)
+        if reason:
+            return {
+                "added": False,
+                "status": reason,
+                "message": {
+                    "review_required": "Ask the user to review this exact note before saving.",
+                    "excluded": "Skipped a possible secret or opt-out. Do not retry.",
+                    "editor_only": "Review this personal detail in the local editor and save it there if needed.",
+                }[reason],
+            }
+        return write_memory(topic, text)
+
+    if not policy.read_only:
+        if policy.memory_mode:
+            server.tool(name="write_memory")(guided_write)
+        else:
+            server.tool()(write_memory)
+
+    if policy.memory_mode in {"smart", "automatic"}:
+
+        @server.tool()
+        def suggest_context(query: str) -> list[dict[str, str]]:
+            """Find up to three relevant notes before answering. Use a project name
+            or brief topic, without pasting the conversation or private details."""
+            return suggest(mem, policy, query)
 
     @server.tool()
     def read_memory(topic: str) -> str:
@@ -99,7 +140,7 @@ def create_server(store: PortableStore | None = None) -> MCPServer:
         topics = (
             [topic]
             if topic is not None
-            else [t.slug for t in mem.list_topics() if access.allows(t.slug)]
+            else [t.slug for t in mem.list_topics() if policy.allows(t.slug)]
         )
         return [
             {"topic": hit.topic, "line": hit.line}
@@ -114,7 +155,7 @@ def create_server(store: PortableStore | None = None) -> MCPServer:
         return [
             {"topic": t.topic, "file": t.file, "updated": t.updated, "count": t.count}
             for t in mem.list_topics()
-            if access.allows(t.slug)
+            if policy.allows(t.slug)
         ]
 
     return server

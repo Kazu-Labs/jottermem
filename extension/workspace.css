@@ -155,3 +155,12 @@ dialog::backdrop { background:#17151165 }
 #picker button,#import-review button { white-space:normal }
 #import-review .row + #candidates { margin-top:14px }
 #candidates + p { margin:14px 0 }
+
+#memory-modes { border:0; margin:0 0 18px; padding:0; min-width:0 }
+#memory-modes legend { padding:0; margin:0 0 8px; font-weight:550 }
+#memory-modes label, #capture-options label { display:flex; gap:10px; cursor:pointer; margin:0; font-size:15px; align-items:baseline }
+#memory-modes label { border:1px solid transparent; padding:10px 12px; border-radius:12px }
+#memory-modes label:has(:checked) { background:var(--subtle); border-color:var(--line) }
+#memory-modes small { display:block; font-weight:400; color:var(--muted); font-size:14px }
+#memory-modes em { color:var(--accent); font:500 12px system-ui; margin-left:5px }
+#capture-options p { margin:2px 0 10px 27px }

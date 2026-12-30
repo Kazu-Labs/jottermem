@@ -1,3 +1,4 @@
+import { flagged, modeNames, captures, tracksProjects, canSave, canSaveSummary } from "./modes.mjs";
 import { openReview } from "./sidebar.mjs";
 import {
   activeScope,
@@ -134,7 +135,7 @@ async function update(tabId, state) {
   await chrome.action.setBadgeText({ tabId, text: count ? String(count) : "" }).catch(() => {});
 }
 
-async function rollSummary(data, state, request, mode) {
+async function rollSummary(data, state, request, mode, includeReplies) {
   const reply = request.type === "reply";
   const prefix = "summary-" + sites[state.origin] + "-";
   const fingerprint = /^[a-f0-9]{64}$/;
@@ -171,7 +172,7 @@ async function rollSummary(data, state, request, mode) {
   if (candidate && (candidate.target?.id !== target?.id || candidate.target?.version !== target?.version))
     return;
   const previous = candidate?.text || old?.text || "";
-  let text = summarize(previous, sites[state.origin], request.text, reply);
+  let text = summarize(previous, sites[state.origin], request.text, reply, !includeReplies);
   if (!reply && text && !text.includes("\nProject — ")) {
     const linked =
       state.context?.thread === request.thread &&
@@ -180,17 +181,18 @@ async function rollSummary(data, state, request, mode) {
     if (title) text = text.replace("\n", "\nProject — " + title + "\n");
   }
   if (!text) return;
-  if (!reply) state.reply = { binding, turn: crypto.randomUUID() };
+  if (!reply && includeReplies) state.reply = { binding, turn: crypto.randomUUID() };
   if (text === previous) return { saved: 0, text, unchanged: true };
   const item = { name: "Chat summaries", text };
-  if (mode === "auto") {
+  if (!candidate && canSaveSummary(mode, text, request.text, reply)) {
     state.latest = old?.id || crypto.randomUUID();
     await save(data, state.latest, item, { binding, scope: state.scope });
     return { saved: 1, text };
   }
   if (candidate) state.pending.splice(state.pending.indexOf(candidate), 1);
   if (state.pending.length >= 6) return;
-  state.pending.unshift({ ...item, binding, target, id: crypto.randomUUID() });
+  const sensitive = flagged(request.text) || flagged(text) || candidate?.sensitive;
+  state.pending.unshift({ ...item, binding, target, sensitive, id: crypto.randomUUID() });
   return { saved: 0, text };
 }
 
@@ -205,7 +207,10 @@ async function chat(request, sender) {
     return;
   const tabId = sender.tab.id;
   const { modes = {}, summaries = {}, paused } = await local.get(["modes", "summaries", "paused"]);
-  if (paused || !modes[origin]) return;
+  if (paused || !captures(modes[origin])) return;
+  const includeReplies = !!summaries[origin];
+  const projects = includeReplies || tracksProjects(modes[origin]);
+  if (request.type === "reply" && !includeReplies) return;
   const scope = await track({ ...sender.tab, url: sender.tab.url || sender.url });
   const muted = !!(await local.get("muted")).muted?.[scope?.key];
   if (request.type === "scope") {
@@ -256,7 +261,7 @@ async function chat(request, sender) {
     state.ids = [];
     delete state.reply;
     if (state.context?.thread !== request.thread) delete state.context;
-    if (summaries[origin] && typeof request.text === "string" && request.text.includes(recapPrefix)) {
+    if (projects && typeof request.text === "string" && request.text.includes(recapPrefix)) {
       const header = request.text.split(recapPrefix)[1].split("\n")[0].trim();
       const match = data.snapshots.find((n) => !n.deleted && header && project(n) === header);
       if (match && request.thread) state.context = { id: match.id, thread: request.thread };
@@ -277,12 +282,12 @@ async function chat(request, sender) {
       );
       const note = share && data.snapshots.find((n) => !n.deleted && n.id === share.ids[0] && source(n));
       if (note) {
-        if (summaries[origin] && request.thread) state.context = { id: note.id, thread: request.thread };
+        if (projects && request.thread) state.context = { id: note.id, thread: request.thread };
         await update(tabId, state);
         return;
       }
     }
-    if (summaries[origin] && request.thread && safeTurn(request.text)) {
+    if (projects && request.thread && safeTurn(request.text)) {
       const name = mentionedProject(request.text, data.snapshots);
       const match = name && data.snapshots.find((n) => !n.deleted && project(n) === name);
       if (match) state.context = { id: match.id, thread: request.thread };
@@ -290,7 +295,7 @@ async function chat(request, sender) {
     // An inserted summary is already stored. Remember only its ID for the
     // next turn in this tab, so the destination can join the project.
     if (
-      summaries[origin] &&
+      projects &&
       typeof request.text === "string" &&
       request.text.includes("Conversation summary ·")
     ) {
@@ -303,7 +308,7 @@ async function chat(request, sender) {
       return;
     }
   }
-  const summary = summaries[origin] && (await rollSummary(data, state, request, modes[origin]));
+  const summary = projects ? await rollSummary(data, state, request, modes[origin], includeReplies) : null;
   let saved = summary?.saved || 0;
   const items = sent && safeTurn(request.text) ? extract(request.text) : [];
   if (sent && summaries[origin] && !summary && !items.length && safeTurn(request.text)) {
@@ -315,12 +320,12 @@ async function chat(request, sender) {
     if ([...data.snapshots, ...state.pending].some((n) => !n.deleted && equivalent(n.text, item.text)))
       continue;
     const conflict = conflicts(item, data.snapshots)[0];
-    if (modes[origin] === "auto" && !conflict && !item.inferred) {
+    if (canSave(modes[origin], { ...item, conflict }, request.text)) {
       state.latest = crypto.randomUUID();
       await save(data, state.latest, item, { site: sites[origin], scope: scope.key });
       saved++;
     } else if (state.pending.length < 6) {
-      state.pending.push({ ...item, conflict, id: crypto.randomUUID() });
+      state.pending.push({ ...item, conflict, sensitive: flagged(request.text), id: crypto.randomUUID() });
     }
   }
   await update(tabId, state);
@@ -337,7 +342,7 @@ async function chat(request, sender) {
 }
 
 async function configure(origin, mode, summarizeSite) {
-  if (!Object.hasOwn(sites, origin) || !["off", "review", "auto"].includes(mode))
+  if (!Object.hasOwn(sites, origin) || (mode !== "off" && !Object.hasOwn(modeNames, mode)))
     throw Error("Unknown site or mode.");
   const { modes = {}, summaries = {}, paused } = await local.get(["modes", "summaries", "paused"]);
   const matches = [origin + "/*"];
@@ -346,15 +351,16 @@ async function configure(origin, mode, summarizeSite) {
   // Revoke outstanding reply authorizations and discard unapproved suggestions
   // before switching modes. Ask-first text must never flow into auto-save.
   if (mode !== "off" && !(await allowed(origin))) throw Error("Site access was not granted.");
-  if (summarizeSite === true && mode !== "off") summaries[origin] = true;
+  if (summarizeSite === true && captures(mode)) summaries[origin] = true;
   else delete summaries[origin];
   for (const [key, item] of Object.entries(await session.get(null))) {
     if (key.startsWith("tab-") && item.origin === origin)
       await update(Number(key.slice(4)), { pending: [], ids: [] });
   }
-  if (mode === "off" || paused) {
-    if (mode === "off") {
-      delete modes[origin];
+  if (!captures(mode) || paused) {
+    if (!captures(mode)) {
+      if (mode === "off") delete modes[origin];
+      else modes[origin] = mode;
       const { trusted = {} } = await local.get("trusted");
       delete trusted[origin];
       await local.set({ trusted });
@@ -420,7 +426,7 @@ async function ui(r) {
   if (r.type === "trust") {
     const { modes = {}, trusted = {} } = await local.get(["modes", "trusted"]);
     const data = await library();
-    if (!Object.hasOwn(freshPaths, r.origin) || !modes[r.origin]) throw Error("Connect the assistant first.");
+    if (!Object.hasOwn(freshPaths, r.origin) || !captures(modes[r.origin])) throw Error("Enable capture for this assistant first.");
     const selected = data.snapshots.filter((n) => r.refs.some((g) => sameVersion(n, g)));
     if (
       selected.length !== r.refs.length ||
@@ -529,8 +535,10 @@ async function ui(r) {
     if (!Array.isArray(r.origins) || !r.origins.length || !r.origins.every((o) => Object.hasOwn(sites, o)))
       throw Error("Select an assistant.");
     const { modes = {} } = await local.get("modes");
+    const mode = r.mode ?? (r.auto === true ? "auto" : "review");
+    if (!Object.hasOwn(modeNames, mode)) throw Error("Choose a memory mode.");
     for (const origin of r.origins) {
-      if (!modes[origin]) await configure(origin, r.auto === true ? "auto" : "review", r.summaries === true);
+      if (!modes[origin]) await configure(origin, mode, r.summaries === true);
     }
     return;
   }
@@ -656,7 +664,7 @@ chrome.tabs.onUpdated.addListener((id, change, tab) => {
   if (change.url && tab.url)
     enqueue(async () => {
       const { modes = {} } = await local.get("modes");
-      if (modes[new URL(tab.url).origin]) await track(tab);
+      if (captures(modes[new URL(tab.url).origin])) await track(tab);
     });
   if (change.status === "complete" && localOrigin(tab.url) && tab.title?.endsWith(" · Jottermem")) {
     enqueue(() => editorSync(localOrigin(tab.url)));

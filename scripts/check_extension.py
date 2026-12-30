@@ -109,7 +109,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     p.wait_for_selector("text=Code copied", timeout=3000)
     code = p.evaluate("navigator.clipboard.readText()")
     assert len(code) == 43
-    sel.select_option("auto")
+    sel.select_option("automatic")
     p.wait_for_function("localStorage.disk.includes('auto')")
     p.evaluate("chat({type:'sent',text:'I use Rust.'})")
     p.evaluate("chat({type:'sent',text:'I use Rust.'})")
@@ -165,6 +165,10 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     print(
         "Review, edit, ignore, recall, automatic save, deduplication, origin checks, bidirectional encrypted sync and deletion passed"
     )
+    from check_modes import check_modes
+
+    check_modes(b, route, base)
+
     from check_link import check_link
 
     check_link(b, route)

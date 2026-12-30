@@ -23,6 +23,12 @@
 
 [Watch the handoff video](https://github.com/Kazu-Labs/jottermem/raw/refs/tags/v0.6.0/docs/handoff.mp4) · [Download the Chrome or Edge extension](https://github.com/Kazu-Labs/jottermem/releases/download/v0.6.0/Jottermem-extension.zip)
 
+## On your phone
+
+The [mobile source preview](https://github.com/Kazu-Labs/jottermem/blob/main/docs/mobile.md) lets you review shared text on iPhone or Android, copy selected memories into a chat, and sync with the desktop extension through an encrypted folder. Native chat apps stay private until you share text. This preview requires a separate build and is outside the v0.6.0 downloads.
+
+For compatible assistants, the [optional self-hosted remote MCP server](https://github.com/Kazu-Labs/jottermem/blob/main/docs/mobile.md#optional-remote-mcp) lets you approve access to selected Markdown topics. Access starts read-only.
+
 ## Open the editor
 
 **Desktop beta** · [Download for macOS, Windows or Linux](https://github.com/Kazu-Labs/jottermem/releases/tag/v0.6.0). Extract the archive and open Jottermem. The launcher opens your browser and runs the editor locally. Close the launcher to stop it. These builds include Python and are unsigned. If your system blocks them, use the Python instructions below.
@@ -62,6 +68,18 @@ The files are plain text. Anyone with file access can read them. The editor make
 
 ## Connect an assistant
 
+### Choose a memory mode · Source preview
+
+The [new preview](https://github.com/Kazu-Labs/jottermem/blob/main/docs/assistants.md#what-happens-automatically) adds three choices in extension setup and **Connect AI** for Markdown MCP clients. Build from this checkout to try them. The v0.6.0 downloads use the previous controls.
+
+| Mode | When to use it |
+| --- | --- |
+| **Manual** | Save and bring back details only when you ask. |
+| **Smart** (recommended) | Keep clear preferences, decisions and progress. Review uncertain suggestions. |
+| **Automatic** | Save more recognized facts and proactively look for useful context. |
+
+Choose separately for each site or MCP connection. The extension works locally on connected desktop sites. MCP clients decide when to call tools. Remote access starts read-only. Native phone apps still require sharing text or using a compatible connector.
+
 **Copy context** works with any chat. The [desktop browser extension](https://github.com/Kazu-Labs/jottermem/blob/main/docs/assistants.md#browser-extension) can insert a saved memory into a ChatGPT, Claude or Gemini draft when you choose.
 
 ### Browser extension · v0.9 preview
@@ -72,7 +90,7 @@ The files are plain text. Anyone with file access can read them. The editor make
 2. On **Home**, choose **Try a sample handoff** to see the flow without granting access. Then connect ChatGPT and Claude, or choose **Start without site access**. Keep the example or write your own preference and choose **Save memory**.
 3. Review the saved text. Choose **Continue in Claude** to open it in a new draft, or **Copy draft** to paste it yourself. Jottermem never presses Send.
 
-**Want to continue a real project?** Enable **Summarize conversations** during setup or **Summaries** for ChatGPT in Settings. Try “I’m building Wander. We chose Next.js. We finished the map. Should we add offline mode?” Open the extension and choose **Save summary**. On Home, use **Choose details** to leave anything private out of the next draft.
+**Want to continue a real project?** For a review before each update, select **Ask first** and enable **Summaries** for ChatGPT in Settings. Try “I’m building Wander. We chose Next.js. We finished the map. Should we add offline mode?” Open the extension and choose **Save summary**. On Home, use **Choose details** to leave anything private out of the next draft.
 
 **Already in Claude?** Type “Continue Wander” in a connected chat. Open the Jottermem button to review the match. Use **Choose details** to leave out lines, then **Add context here** or **Dismiss**. The website can read text as soon as it enters the draft.
 

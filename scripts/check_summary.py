@@ -114,7 +114,7 @@ def check_summary(browser, route, base):
     p.goto(base + "settings.html")
     p.wait_for_selector("#sites select")
     turn("We finished an unapproved feature.")
-    mode.select_option("auto")
+    mode.select_option("automatic")
     p.wait_for_function("localStorage.disk.includes('auto')")
     turn("We finished the itinerary.")
     token = turn("We chose Rust.", thread="e")["turn"]

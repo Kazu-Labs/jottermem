@@ -18,12 +18,19 @@
       <h2>Where do you chat?</h2>
       <p id="choice-hint">Choose one or more. You can connect others in Settings.</p>
       <div id="choices" role="group" aria-label="Assistants" aria-describedby="choice-hint"></div>
-      <label><input type="checkbox" id="summarize">Summarize conversations</label>
-      <p>Include new replies to track project decisions, progress and next steps.</p>
-      <label><input type="checkbox" id="auto">Save automatically</label>
-      <p>Leave this off to review each suggestion before saving.</p>
+      <fieldset id="memory-modes">
+        <legend>How should Jottermem remember?</legend>
+        <label><input type="radio" name="mode" value="manual"><span>Manual<small>Save and share by hand. No background matching.</small></span></label>
+        <label><input type="radio" name="mode" value="smart" checked><span>Smart <em>Recommended</em><small>Save clear writing preferences and project updates. Review other suggestions.</small></span></label>
+        <label><input type="radio" name="mode" value="automatic" id="auto"><span>Automatic<small>Also save other recognized facts. Review conflicts and flagged personal details.</small></span></label>
+      </fieldset>
+      <div id="capture-options">
+        <label><input type="checkbox" id="summarize">Summarize conversations</label>
+        <p>Also include new assistant replies and open questions.</p>
+        <label><input type="checkbox" id="ask-first">Review every save</label>
+      </div>
       <div class="line"></div>
-      <p>Jottermem reads drafts and new messages on the sites you allow. Pause capture before private chats.</p>
+      <p id="mode-notice">Jottermem reads drafts for matches and saves details from new messages. Saved notes sync to connected devices. Pause before private chats.</p>
       <button class="primary" id="enable" disabled>Connect assistants</button>
       <a href="#manual">Start without site access</a>
     </form>

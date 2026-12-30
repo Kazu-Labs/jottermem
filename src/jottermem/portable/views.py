@@ -314,10 +314,17 @@ def dialogs(store: PortableStore, names: dict[str, str], token: str) -> str:
           <option value="codex">Codex</option>
           <option value="cursor">Cursor</option>
         </select></label>
+        <label>Memory mode
+        <select id="memory-mode" aria-describedby="mode-help">
+          <option value="manual">Manual</option>
+          <option value="smart" selected>Smart · Recommended</option>
+          <option value="automatic">Automatic</option>
+        </select></label>
+        <p id="mode-help" aria-live="polite">Recall related notes and save clear preferences and decisions. Review uncertain details first.</p>
         <label class="check"><input type="checkbox" id="readonly">Read only</label>
         <label class="check"><input type="checkbox" id="restrict">Limit topics</label>
         <div id="scope" hidden>{"".join(f'<label class="check"><input type="checkbox" value="{s}">{esc(n)}</label>' for s, n in names.items())}</div>
-        <p>By default clients can read and write all topics. Only connect clients you trust.</p>
+        <p>Your assistant decides when to call tools. Modes guide behavior. Use Read only and Limit topics to enforce access.</p>
         <p id="config-guide" aria-live="polite">Merge this configuration into your client’s MCP settings, then restart the client.</p>
         <pre>{snippet}</pre><button data-copy="pre">{icon("copy")}Copy config</button>""",
     )

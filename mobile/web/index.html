@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'SCRIPT_HASH'; base-uri 'none'; form-action 'none'">
+<title>Jottermem</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header><strong><!--MARK--> Jottermem</strong><button id="connect">Sync devices</button></header>
+<main>
+<h1>Memories</h1>
+<div id="warning" role="alert"></div>
+<button id="inbox" hidden>Review shared text</button>
+<div id="searchBox" hidden>
+  <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+    <input type="search" id="search" aria-label="Search memories" placeholder="Search memories" autocomplete="off">
+  </label>
+</div>
+<section id="intro">
+  <h2>Pick up where you left off.</h2>
+  <p>Save a detail once. Tap <b>Copy</b> to bring it into Claude, ChatGPT or Gemini.</p>
+  <article>
+    <span class="topic">Example · Travel</span>
+    <p>We’re staying near Kyoto Station. Plan quiet mornings for $60 a day.</p>
+    <button id="example">Try this example</button>
+  </article>
+  <p class="hint">You can also share text from another app to Jottermem and review it here.</p>
+</section>
+<div id="toolbar" hidden><span id="count"></span><button id="select">Select</button></div>
+<div id="notes"></div>
+</main>
+<footer><button class="primary" id="add">＋ New memory</button></footer>
+<dialog id="edit">
+  <h2 id="editTitle">New memory</h2>
+  <label>Topic<input id="topic" maxlength="150" placeholder="Travel, work, preferences…" autocomplete="off"></label>
+  <label>Memory<textarea id="text" maxlength="10000" rows="6" placeholder="What should your next chat know?"></textarea></label>
+  <p class="hint" id="sharing"></p>
+  <button class="primary" id="save">Save memory</button>
+  <div class="row"><button id="cancel">Cancel</button><button class="danger" id="remove" hidden>Delete</button></div>
+</dialog>
+<dialog id="review">
+  <h2>Ready to paste</h2>
+  <p>Review the text, then paste it in your chat.</p>
+  <textarea aria-label="Context" rows="9" id="draft"></textarea>
+  <button id="copyAll" class="primary">Copy context</button>
+  <button class="back">Back</button>
+</dialog>
+<dialog id="sync">
+  <h2>Sync devices</h2>
+  <section id="pair">
+    <p>On your computer, open the Jottermem extension and go to <b>Settings → Sync devices</b>.</p>
+    <label>Sync code<input type="password" autocomplete="off" id="code" placeholder="Paste your code" spellcheck="false"></label>
+    <p class="hint">Choose the same synced folder. Joining merges all your memories, including future edits and deletions. The files in that folder are encrypted.</p>
+    <button id="join" class="primary">Choose folder and join</button>
+  </section>
+  <section id="paired">
+    <p id="last"></p>
+    <p class="hint">Sync runs when you open the app or save a change. Disconnecting keeps existing copies on each device.</p>
+    <button id="refresh" class="primary">Sync now</button>
+    <button id="stop" class="danger">Disconnect</button>
+  </section>
+  <button class="back">Close</button>
+</dialog>
+<dialog id="confirm">
+  <h2>Delete memory?</h2>
+  <p>This also removes the memory from synced devices. You can’t undo this here.</p>
+  <button id="delete" class="primary">Delete memory</button>
+  <button class="back">Cancel</button>
+</dialog>
+<div id="notice" role="status" hidden></div>
+<script>/*CODE*/</script>
+</body>
+</html>

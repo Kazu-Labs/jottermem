@@ -1,3 +1,4 @@
+import { modeNames, reviewHint } from "./modes.mjs";
 import { sites } from "./memory.mjs";
 import { headline, project, source } from "./insights.mjs";
 import { selectedText } from "./handoff.mjs";
@@ -62,6 +63,7 @@ function review(data, call, previous) {
         ? "Review summary"
         : "Remember this?";
   content.append(el("h1", title));
+  if (candidate.sensitive) content.append(el("p", reviewHint));
   if (candidate.conflict)
     content.append(el("p", "Currently saved"), el("div", candidate.conflict.text, "quote"));
   content.append(
@@ -305,11 +307,7 @@ async function refresh(force = false, preferred, previous) {
     " · " +
     (data.paused || data.muted
       ? "Capture paused"
-      : data.modes[origin] === "auto"
-        ? "Auto-save"
-        : data.modes[origin]
-          ? "Ask before saving"
-          : "Manual only");
+      : modeNames[data.modes[origin]] || "Manual only");
   privacy(data, call);
   if (data.paused || data.muted) {
     status("");

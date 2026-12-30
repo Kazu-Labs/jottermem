@@ -70,7 +70,7 @@ def check_link(browser, route):
             """
             )
             p.goto(base + "settings.html")
-            p.locator("#sites select").first.select_option("auto")
+            p.locator("#sites select").first.select_option("automatic")
             p.wait_for_function("localStorage.disk?.includes('auto')")
             p.evaluate("chat({type:'sent',text:'I prefer tea.'})")
             p.goto(base + "popup.html")
@@ -102,7 +102,7 @@ def check_link(browser, route):
             summary = store.read("Chat summaries")
             assert summary.count("Wander") == 1 and "finished the map" in summary
         # Queue a change while the editor is stopped. Another open library must not receive it.
-        p.evaluate("chat({type:'sent',text:'I work at Example.'})")
+        p.evaluate("chat({type:'sent',text:'I work with Example.'})")
         p.wait_for_selector(
             "text=Saved locally. Open the editor to sync.", state="attached"
         )
@@ -119,9 +119,9 @@ def check_link(browser, route):
             assert not PortableStore(unrelated).list_topics()
         with editor(root) as reopened:
             open_editor(reopened)
-            assert store.read("Work").count("I work at Example.") == 1
+            assert store.read("Work").count("I work with Example.") == 1
             p.evaluate("chrome.runtime.sendMessage({type:'unlinkEditor'})")
-            p.evaluate("chat({type:'sent',text:'I work at Another.'})")
+            p.evaluate("chat({type:'sent',text:'I work with Another.'})")
             p.evaluate("chrome.runtime.sendMessage({type:'list'})")
             assert "Another" not in store.read("Work")
     assert not errors, errors

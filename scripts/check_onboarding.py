@@ -57,6 +57,7 @@ def check_onboarding(browser, route, base, shots=None):
 
     p = start()
     p.get_by_label("ChatGPT", exact=True).check()
+    p.check("#ask-first")
     p.click("#enable")
     p.wait_for_selector("#starter-text")
     p.click("#capture-help summary")
@@ -104,6 +105,7 @@ def check_onboarding(browser, route, base, shots=None):
 
     p = start()
     p.get_by_label("ChatGPT", exact=True).check()
+    p.check("#ask-first")
     p.check("#summarize")
     p.click("#enable")
     p.wait_for_selector("#starter")
